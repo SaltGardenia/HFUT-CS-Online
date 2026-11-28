@@ -7,6 +7,13 @@ import { IconCheck, IconReset, IconStar, IconX } from '../../components/icons';
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 const normalize = (s: string) => s.replace(/\s+/g, '').replace(/　/g, '');
 
+/** 填空答案可能是多个可接受写法（半角/全角分号、全角竖线分隔）；任写一种即算对 */
+export const fillVariantsOf = (answer: unknown): string[] =>
+  String(answer)
+    .split(/[;；｜]/)
+    .map(normalize)
+    .filter(Boolean);
+
 /** 判分展示文本（字母 / 正确错误 / 填空原文） */
 export const answerTextOf = (q: QuizQuestion): string => {
   if (q.kind === 'fill') return String(q.answer);
@@ -77,7 +84,7 @@ export default function QuestionCard({ q, onGrade, onNext, fav, cornerAction, st
 
   const checkFill = () => {
     if (locked || !fillInput.trim()) return;
-    const ok = normalize(fillInput) === normalize(String(q.answer));
+    const ok = fillVariantsOf(q.answer).includes(normalize(fillInput));
     if (!ok) setFillWrong(true);
     judge(ok);
   };
