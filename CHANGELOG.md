@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.7.2 (2026-11-28)
+
+<!-- Release notes generated using configuration in .github/release.yml at main -->
+
+## What's Changed
+### 修复
+* fix(quiz): 填空多答案题答出任一写法即判对 by @SaltGardenia in https://github.com/SaltGardenia/HFUT-CS-Online/pull/68
+* fix(quiz): 填空回车检查答案后会立刻翻页——全局回车忽略输入框 by @SaltGardenia in https://github.com/SaltGardenia/HFUT-CS-Online/pull/70
+* fix(quiz): 题库总进度条改用课程主题色 by @SaltGardenia in https://github.com/SaltGardenia/HFUT-CS-Online/pull/71
+
+
+**Full Changelog**: https://github.com/SaltGardenia/HFUT-CS-Online/compare/v2.7.1...v2.7.2
+
 ## 2.7.1 (2026-11-28)
 
 <!-- Release notes generated using configuration in .github/release.yml at main -->
