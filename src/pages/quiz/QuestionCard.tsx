@@ -126,6 +126,9 @@ export default function QuestionCard({ q, onGrade, onNext, fav, cornerAction, st
     if (!locked || !onNext) return;
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.key !== 'Enter') return;
+      // 输入框里的回车归输入框（检查答案），不要在同一次按键里再翻到下一题
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
       e.preventDefault();
       onNext();
     };
@@ -212,7 +215,12 @@ export default function QuestionCard({ q, onGrade, onNext, fav, cornerAction, st
             value={fillInput}
             placeholder="输入你的答案…"
             onChange={(e) => setFillInput(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && checkFill()}
+            onKeyDown={(e) => {
+              // 输入法候选确认的回车不算提交；其余回车等同于点「检查」
+              if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+              e.preventDefault();
+              checkFill();
+            }}
             aria-label="填空答案"
           />
           <button className="btn primary" onClick={checkFill}>检查</button>
