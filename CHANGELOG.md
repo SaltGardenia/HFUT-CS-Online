@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.7.1 (2026-11-28)
+
+<!-- Release notes generated using configuration in .github/release.yml at main -->
+
+## What's Changed
+### 修复
+* fix(quiz): 多选勾选后没有任何提示——补 selected 选中态 by @SaltGardenia in https://github.com/SaltGardenia/HFUT-CS-Online/pull/66
+
+
+**Full Changelog**: https://github.com/SaltGardenia/HFUT-CS-Online/compare/v2.7.0...v2.7.1
+
 ## 2.7.0 (2026-11-28)
 
 <!-- Release notes generated using configuration in .github/release.yml at main -->
