@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.7.3 (2026-11-28)
+
+<!-- Release notes generated using configuration in .github/release.yml at main -->
+
+## What's Changed
+### 文档
+* docs(net): 更新计网内容，已核对至第六章 PPT 1 by @Junpgle in https://github.com/SaltGardenia/HFUT-CS-Online/pull/72
+
+
+**Full Changelog**: https://github.com/SaltGardenia/HFUT-CS-Online/compare/v2.7.2...v2.7.3
+
 ## 2.7.2 (2026-11-28)
 
 <!-- Release notes generated using configuration in .github/release.yml at main -->
