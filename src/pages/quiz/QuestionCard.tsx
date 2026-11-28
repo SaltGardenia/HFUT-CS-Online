@@ -109,6 +109,8 @@ export default function QuestionCard({ q, onGrade, onNext, fav, cornerAction, st
     if (locked && !correct && !picked.includes(letter)) return 'dim';
     if (revealed && correct) return 'correct';
     if (revealed && !correct) return 'dim';
+    // 多选未提交前标出已勾选的项（单判题点选即判分，走不到这里）
+    if (picked.includes(letter)) return 'selected';
     return '';
   };
 
