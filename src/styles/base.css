@@ -5226,6 +5226,8 @@ pre.code .cl-code:empty + .cl-com {
   background: var(--panel-strong);
   box-shadow: var(--shadow-1);
 }
+/* 题库总进度条填色用课程主题色（练习页保持中性墨色） */
+.mq-main .pq-progress-bar span { background: var(--deck-accent); }
 
 /* 到期柱状图 */
 .mq-chart { display: flex; gap: 6px; }
