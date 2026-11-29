@@ -86,4 +86,20 @@ describe('顶栏单元下拉菜单', () => {
     expect(menu()).not.toBeNull(); // 立即仍在（留给指针跨越的时间）
     await waitFor(() => expect(menu()).toBeNull(), { timeout: 1000 });
   });
+
+  it('同一时刻只展开一个单元的菜单', () => {
+    const view = show();
+    const groups = [...view.container.querySelectorAll<HTMLElement>('.deck-tab-group')];
+    const menus = () => [...view.container.querySelectorAll<HTMLElement>('.deck-menu')];
+    expect(groups.length).toBeGreaterThanOrEqual(2);
+
+    fireEvent.mouseEnter(groups[0]);
+    expect(menus()).toHaveLength(1);
+    expect(menus()[0].getAttribute('aria-label')).toBe('电路部分');
+
+    // 移到另一个单元：前一个菜单立即收起，而不是在宽限期里和新的同时挂着
+    fireEvent.mouseEnter(groups[1]);
+    expect(menus()).toHaveLength(1);
+    expect(menus()[0].getAttribute('aria-label')).toBe('模电部分');
+  });
 });

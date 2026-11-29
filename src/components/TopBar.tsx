@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { Link, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { getSearchOrigin, rememberSearchOrigin, type SearchOrigin } from '../lib/searchNavigation';
@@ -67,6 +67,11 @@ function SiteTabs({ tabs }: { tabs: CourseTab[] }) {
   const [hoverTo, setHoverTo] = useState<string | null>(null);
   const hovered = hoverTo && tabs.some((t) => t.to === hoverTo) ? hoverTo : null;
   const pillTo = hovered ?? tabs.find((t) => t.active)?.to ?? null;
+  // 单元菜单也只有一个：打开一个分组会立即收起其它分组，避免两套菜单同时挂在屏幕上
+  const [openTo, setOpenTo] = useState<string | null>(null);
+  const setGroupOpen = useCallback((to: string, next: boolean) => {
+    setOpenTo((current) => (next ? to : current === to ? null : current));
+  }, []);
 
   return (
     <nav
@@ -83,6 +88,8 @@ function SiteTabs({ tabs }: { tabs: CourseTab[] }) {
             tab={t}
             reduced={reduced}
             hasPill={hasPill}
+            open={openTo === t.to}
+            onOpenChange={(next) => setGroupOpen(t.to, next)}
             onHover={() => setHoverTo(t.to)}
           />
         ) : (
@@ -112,15 +119,21 @@ function TabGroup({
   tab,
   reduced,
   hasPill,
+  open,
+  onOpenChange,
   onHover,
 }: {
   tab: CourseTab;
   reduced: boolean | null;
   hasPill: boolean;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   onHover: () => void;
 }) {
-  const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  // 菜单的展开由 SiteTabs 统一持有（同一时刻只允许一个），这里只保留收起宽限期
+  const changeRef = useRef(onOpenChange);
+  changeRef.current = onOpenChange;
   // 按钮与菜单之间有 8px 间距：鼠标经过时分组会先收到 mouseleave，
   // 立刻收起会让菜单「还没来得及点就没了」——给一段宽限期，进入分组/菜单即取消。
   const closeTimer = useRef<number | null>(null);
@@ -134,15 +147,20 @@ function TabGroup({
   const openNow = () => {
     cancelClose();
     onHover();
-    setOpen(true);
+    onOpenChange(true);
   };
   const closeSoon = () => {
     cancelClose();
     closeTimer.current = window.setTimeout(() => {
       closeTimer.current = null;
-      setOpen(false);
+      changeRef.current(false);
     }, 220);
   };
+
+  // 被别的分组顶掉时，取消自己挂起的收起定时器（它的回调只对当前分组生效，留着也无害）
+  useEffect(() => {
+    if (!open) cancelClose();
+  }, [open]);
 
   useEffect(() => () => {
     if (closeTimer.current !== null) window.clearTimeout(closeTimer.current);
@@ -152,10 +170,10 @@ function TabGroup({
   useEffect(() => {
     if (!open) return;
     const onDown = (e: globalThis.MouseEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+      if (!ref.current?.contains(e.target as Node)) changeRef.current(false);
     };
     const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key === 'Escape') changeRef.current(false);
     };
     document.addEventListener('mousedown', onDown);
     document.addEventListener('keydown', onKey);
@@ -178,7 +196,7 @@ function TabGroup({
         aria-haspopup="menu"
         aria-expanded={open}
         data-title={tab.tip}
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => onOpenChange(!open)}
       >
         {hasPill && <TabPill reduced={reduced} />}
         <span className="deck-tab-no">
@@ -195,7 +213,7 @@ function TabGroup({
               role="menuitem"
               className={`deck-menu-item${m.active ? ' active' : ''}`}
               title={m.tip}
-              onClick={() => setOpen(false)}
+              onClick={() => onOpenChange(false)}
             >
               <span className="deck-menu-label">{m.label}</span>
             </Link>
