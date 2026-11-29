@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.9.0 (2026-11-29)
+
+<!-- Release notes generated using configuration in .github/release.yml at main -->
+
+## What's Changed
+### 杂项
+* feat(quiz): 增加「不学填空题」开关，学习与复习跳过填空题 by @SaltGardenia in https://github.com/SaltGardenia/HFUT-CS-Online/pull/81
+
+
+**Full Changelog**: https://github.com/SaltGardenia/HFUT-CS-Online/compare/v2.8.0...v2.9.0
+
 ## 2.8.0 (2026-11-29)
 
 <!-- Release notes generated using configuration in .github/release.yml at main -->
