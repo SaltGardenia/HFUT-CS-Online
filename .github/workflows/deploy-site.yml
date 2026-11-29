@@ -1,8 +1,9 @@
 name: Deploy site
 
-# 主站 + 全部分支预览构建成一个 Pages 产物后发布。
-# 主站构建哪个提交由 main-ref 决定：发版传刚发布的 tag，push 传空（取最近一次 Release）。
-# 调用方：deploy-release.yml（Release 发布）与 deploy-preview.yml（每次 push 刷新预览）。
+# 主站 + 开着的 PR 的预览构建成一个 Pages 产物后发布。
+# 主站内容只随发版推进：main-ref 留空时取最近一次 Release；push 分支不再触发部署。
+# 调用方：release-please.yml（发版）、deploy-release.yml（手动补发/回滚）、
+#         preview-pr-build.yml（PR 打开/更新时构建，publish: false 交给 publish 作业发布）。
 
 on:
   workflow_call:
@@ -23,7 +24,6 @@ on:
 env:
   SITE_BASE: /HFUT-CS-Online/
   PREVIEW_MAX: '8'
-  PREVIEW_TTL_DAYS: '14'
 
 jobs:
   build:
@@ -100,7 +100,7 @@ jobs:
             npm ci
           fi
 
-      - name: 构建分支预览
+      - name: 构建 PR 预览
         if: steps.targets.outputs.count != '0'
         env:
           SITE_BASE: ${{ env.SITE_BASE }}

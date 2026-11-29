@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 逐个构建分支预览，产物落到 <dist>/preview/<slug>/。
+# 逐个构建 PR 预览，产物落到 <dist>/preview/<slug>/。
 # 由 .github/workflows/deploy.yml 调用：build-previews.sh <targets.json> <dist 目录>
 # 依赖 preview-targets.mjs 的产物；单个分支构建失败只跳过该预览，不影响主站部署。
 set -euo pipefail

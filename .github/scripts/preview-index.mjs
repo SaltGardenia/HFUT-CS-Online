@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* 生成 <dist>/preview/index.html —— 分支预览索引页。
+/* 生成 <dist>/preview/index.html —— PR 预览索引页。
  * 用法：preview-index.mjs <targets.json> <built.txt> <dist 目录>
  * built.txt 是 build-previews.sh 记录的「真正构建成功」的 slug，失败的分支不列入。 */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -45,7 +45,7 @@ const html = `<!doctype html>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
-    <title>分支预览 · HFUT-CS-Online</title>
+    <title>PR 预览 · HFUT-CS-Online</title>
     <style>
       :root {
         color-scheme: light dark;
@@ -121,7 +121,7 @@ const html = `<!doctype html>
   </head>
   <body>
     <main>
-      <h1>分支预览</h1>
+      <h1>PR 预览</h1>
       <p class="sub">${rows.length} 个分支 · <a href="../">回到主站</a></p>
       <div class="list">
 ${body}

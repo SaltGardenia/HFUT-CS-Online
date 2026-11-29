@@ -1,8 +1,9 @@
 name: Preview PR (build)
 
-# 外部 fork 的 PR 不会触发本仓库的 push 工作流，所以单独按 pull_request 事件构建：
-# 这里只有 contents: read，负责跑 PR 代码并上传产物；发布交给 Preview PR (publish)。
-# 同一个 PR 连推取消旧构建；PR 关闭后不再有 synchronize，自然不会重建它的预览。
+# 预览只由 PR 驱动：PR 打开/更新时构建整站产物，发布交给 Preview PR (publish)，
+# 再由 publish 把 /preview/pr-<n>/ 链接回贴到 PR。push 分支不再触发预览。
+# 这里只有 contents: read，负责跑 PR 代码并上传产物；同一个 PR 连推取消旧构建，
+# PR 关闭后不再有 synchronize，自然不会重建它的预览。
 
 on:
   pull_request:

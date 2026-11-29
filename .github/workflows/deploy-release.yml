@@ -19,7 +19,7 @@ permissions:
   id-token: write
   pull-requests: read
 
-# 与 deploy-preview.yml 共用 pages 组，两次发布的产物不会互相覆盖
+# 与 preview-pr-publish.yml 共用 pages 组，两次发布的产物不会互相覆盖
 concurrency:
   group: pages
   # 不取消正在跑的发布：一次运行会产出完整站点，取消只会让提交挂一个假的红叉；
