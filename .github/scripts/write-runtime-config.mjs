@@ -21,8 +21,18 @@ if (!dirs.length) {
 
 const url = (process.env.VITE_SUPABASE_URL ?? '').trim();
 const anonKey = (process.env.VITE_SUPABASE_ANON_KEY ?? '').trim();
+
+/* 官方主站不接受「缺配置也照发」：仓库变量缺失时宁可失败，也不让账号入口悄悄消失。
+ * 发布作业（Preview PR publish）不经过 deploy-site 的构建前检查，这里是可信路径唯一的一道闸。
+ * fork 复用这套工作流时只告警——没配 Variables 的仓库不该完全发不出去。 */
+const OFFICIAL_REPO = 'saltgardenia/hfut-cs-online';
 if (!url || !anonKey) {
-  console.warn('::warning::VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY 为空，站点将以纯本地游客模式发布');
+  const detail = 'VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY 为空，站点会退回纯本地游客模式';
+  if ((process.env.GITHUB_REPOSITORY ?? '').toLowerCase() === OFFICIAL_REPO) {
+    console.error(`::error::${detail}，停止发布以保留现有站点`);
+    process.exit(1);
+  }
+  console.warn(`::warning::${detail}`);
 }
 const payload = JSON.stringify({ supabaseUrl: url, supabaseAnonKey: anonKey }).replace(/</g, '\\u003c');
 const inline = `window.__HFUT_CONFIG__=${payload};`;
