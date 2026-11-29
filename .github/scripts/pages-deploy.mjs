@@ -41,9 +41,21 @@ async function api(url, init = {}) {
   return res.json();
 }
 
-/* 1) 取本次运行上传的 Pages 产物 id */
-const list = await api(`${API}/repos/${REPO}/actions/runs/${RUN_ID}/artifacts?name=${encodeURIComponent(ARTIFACT_NAME)}`);
-const artifact = list.artifacts?.find((a) => a.name === ARTIFACT_NAME);
+/* 1) 取本次运行上传的 Pages 产物 id。
+ * 刚上传完的产物在列表接口里可能还不可见（实测 16 秒后就查不到），
+ * 这里轮询几次，避免把一次成功的上传误判成失败。 */
+const listArtifacts = () =>
+  api(`${API}/repos/${REPO}/actions/runs/${RUN_ID}/artifacts?name=${encodeURIComponent(ARTIFACT_NAME)}`);
+let artifact;
+for (let attempt = 1; attempt <= 6; attempt++) {
+  const list = await listArtifacts();
+  artifact = list.artifacts?.find((a) => a.name === ARTIFACT_NAME && a.size_in_bytes > 0);
+  if (artifact) break;
+  if (attempt < 6) {
+    console.log(`[pages-deploy] 产物尚未可见，5 秒后重试（第 ${attempt} 次）`);
+    await sleep(5000);
+  }
+}
 if (!artifact) throw new Error(`本次运行里没有名为 ${ARTIFACT_NAME} 的产物`);
 console.log(`[pages-deploy] 产物 #${artifact.id}，${artifact.size_in_bytes} 字节`);
 

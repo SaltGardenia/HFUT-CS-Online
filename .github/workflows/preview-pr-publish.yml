@@ -43,8 +43,12 @@ jobs:
       url: https://saltgardenia.github.io/HFUT-CS-Online/
     env:
       SITE: https://saltgardenia.github.io/HFUT-CS-Online
+      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: 解析构建信息
         id: meta
@@ -75,17 +79,46 @@ jobs:
           echo "PR_NUMBER=$pr" >> "$GITHUB_ENV"
           echo "构建运行：$run，版本 $sha，PR ${pr:-（待反查）}"
 
+      # 主站根必须在可信上下文重建：PR 构建所在的 pull_request 工作流拿不到仓库
+      # Variables（账号入口会消失），构建脚本也可能是 PR 自己改过的。这里只从
+      # PR 产物里取 /preview/<slug>/ 子目录，其余一律由本作业重新构建。
+      - name: 准备部署脚本
+        run: cp -R .github/scripts "$RUNNER_TEMP/scripts"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: 选择主站版本
+        id: mainref
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node "$RUNNER_TEMP/scripts/main-ref.mjs"
+
+      - name: 构建主站
+        run: |
+          git checkout -f --detach "${{ steps.mainref.outputs.ref }}"
+          npm ci
+          npm run build
+
       - uses: actions/download-artifact@v8
         with:
           name: site-dist
-          path: ${{ runner.temp }}
+          path: ${{ runner.temp }}/pr-site
           run-id: ${{ steps.meta.outputs.run_id }}
           github-token: ${{ github.token }}
 
-      - name: 解包产物
+      - name: 只合并 PR 预览
         run: |
-          mkdir -p dist
-          tar -xf "$RUNNER_TEMP/site-dist.tar" -C dist
+          mkdir -p "$RUNNER_TEMP/pr-site/dist" dist/preview
+          tar -xf "$RUNNER_TEMP/pr-site/site-dist.tar" -C "$RUNNER_TEMP/pr-site/dist"
+          if [ -d "$RUNNER_TEMP/pr-site/dist/preview" ]; then
+            cp -R "$RUNNER_TEMP/pr-site/dist/preview/." dist/preview/
+          fi
+
+      - name: 写入运行期配置
+        run: node "$RUNNER_TEMP/scripts/write-runtime-config.mjs" dist dist/preview/*/
 
       - uses: actions/upload-pages-artifact@v5
         with:
@@ -95,7 +128,7 @@ jobs:
       - name: 发布（显式版本号，避免 Pages 按 SHA 去重）
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: node .github/scripts/pages-deploy.mjs
+        run: node "$RUNNER_TEMP/scripts/pages-deploy.mjs"
 
       # 在 PR 里留一条会随提交更新的预览评论；PR 已关闭时不评论
       - name: 回贴预览链接

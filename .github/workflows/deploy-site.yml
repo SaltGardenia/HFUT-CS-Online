@@ -113,6 +113,12 @@ jobs:
           PREVIEW_TARGETS_FILE: ${{ steps.targets.outputs.file }}
         run: node "$RUNNER_TEMP/scripts/preview-index.mjs" "$PREVIEW_TARGETS_FILE" "${RUNNER_TEMP}/preview-built.txt" dist
 
+      # 账号配置在部署时注入，不依赖构建期 env：fork PR 的构建拿不到仓库 Variables，
+      # 产物带空配置时整站发布会让账号入口静默消失（见 write-runtime-config.mjs）。
+      - name: 写入运行期配置
+        if: ${{ inputs.publish }}
+        run: node "$RUNNER_TEMP/scripts/write-runtime-config.mjs" dist dist/preview/*/
+
       - name: 打包产物（交给调用方发布）
         if: ${{ !inputs.publish }}
         run: tar -C dist -cf "$RUNNER_TEMP/site-dist.tar" .
