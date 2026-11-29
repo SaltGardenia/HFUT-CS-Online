@@ -151,6 +151,10 @@ describe('ExamInsights 组件渲染', () => {
     // 矩阵：两行卷；deck 3 不在 chapterNames 表内，列被过滤，非零格 = A 卷第2章 + B 卷第1章
     expect(container.querySelectorAll('.ei-matrix tbody tr')).toHaveLength(2);
     expect(container.querySelectorAll('.ei-matrix tbody td.ei-m-cell')).toHaveLength(2);
+    // 表头章号带完整章名（abbr 给读屏，悬浮浮层给鼠标）
+    const chHeads = [...container.querySelectorAll('.ei-m-ch')];
+    expect(chHeads.map((th) => th.getAttribute('abbr'))).toEqual(['绪论', '进程管理']);
+    expect(chHeads.map((th) => th.querySelector('.ei-m-tip')?.textContent)).toEqual(['绪论', '进程管理']);
     expect(container.textContent).toContain('2022 期末卷');
   });
 

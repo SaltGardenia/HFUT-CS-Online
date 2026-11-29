@@ -188,11 +188,15 @@ export default function ExamInsights({
               <thead>
                 <tr>
                   <th scope="col">试卷</th>
-                  {decks.map(({ deck }) => (
-                    <th key={deck} scope="col" className="ei-m-ch" title={chapterNames?.[deck]}>
-                      {deck}
-                    </th>
-                  ))}
+                  {decks.map(({ deck }) => {
+                    const name = chapterNames?.[deck];
+                    return (
+                      <th key={deck} scope="col" className="ei-m-ch" {...(name ? { abbr: name } : {})}>
+                        {deck}
+                        {name && <span className="ei-tip ei-m-tip" aria-hidden="true">{name}</span>}
+                      </th>
+                    );
+                  })}
                   <th scope="col">合计</th>
                 </tr>
               </thead>

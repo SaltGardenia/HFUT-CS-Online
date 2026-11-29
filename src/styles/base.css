@@ -4668,6 +4668,16 @@ pre.code .cl-code:empty + .cl-com {
 .ei-tag-row:hover .ei-tip {
   display: flex;
 }
+/* 历年分布表头：章号只有一个数字，章名太长塞不进去——悬浮在数字下方弹出完整章名，
+   与上面两处行明细同一套浮层样式（position 相对 th，浮层落在表格行内，不会被滚动容器裁掉） */
+.ei-m-ch:hover .ei-tip {
+  display: flex;
+}
+.ei-m-tip {
+  left: 50%;
+  top: calc(100% + 6px);
+  translate: -50% 0;
+}
 
 /* 卷×章矩阵 */
 .ei-matrix-wrap {
@@ -4694,7 +4704,11 @@ pre.code .cl-code:empty + .cl-com {
   background: var(--panel-2);
 }
 .ei-m-ch {
+  position: relative;
   width: 44px;
+}
+.ei-m-ch:hover {
+  z-index: 6;
 }
 .ei-m-paper {
   max-width: 220px;
