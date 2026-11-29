@@ -4616,25 +4616,16 @@ pre.code .cl-code:empty + .cl-com {
   margin-right: 5px;
 }
 
-/* 高频考点行：可点跳课件，卡片式悬浮（放大+阴影，不加色底） */
+/* 高频考点行：可点跳课件；悬浮与「考点分布」一致——只弹明细，不放大、不抬影 */
 .ei-tag-row {
   text-decoration: none;
   color: inherit;
-  transition: transform 100ms var(--press-ease), box-shadow 140ms;
-}
-.ei-tag-row:hover {
-  transform: scale(1.01);
-  box-shadow: var(--shadow-2);
-  text-decoration: none;
 }
 /* 行内弹窗要盖过相邻行：行是 relative + z-auto，按 DOM 序绘制，后面的行会整层
    压住悬浮行（含其 z-30 的弹窗），悬浮时必须把整行抬到同层最上 */
 .ei-tag-row:hover,
 .ei-row:hover {
   z-index: 50;
-}
-.ei-tag-row:hover .ei-row-name {
-  color: var(--deck-accent);
 }
 .ei-dot {
   flex: none;
@@ -4763,11 +4754,6 @@ pre.code .cl-code:empty + .cl-com {
 @media (prefers-reduced-motion: reduce) {
   .ei-fill {
     animation: none;
-  }
-  .ei-tag-row,
-  .ei-tag-row:hover {
-    transition: none;
-    transform: none;
   }
 }
 

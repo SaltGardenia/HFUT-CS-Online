@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { buildExamInsights, buildWeakPoints, type InsightPaper } from '../../lib/exam-insights';
 
 /** 题型系列色的固定槽位顺序（未列出的题型按首现顺序追加在后面） */
@@ -155,7 +156,7 @@ export default function ExamInsights({
           <ul className="ei-tags">
             {topTags.map((t, i) => (
               <li key={t.text}>
-                <a className="ei-tag-row" href={tagHref(t.deck, t.sec)}>
+                <Link className="ei-tag-row" to={tagHref(t.deck, t.sec)}>
                   <i className="ei-dot" data-on={t.papers >= 2} aria-hidden="true" />
                   <span className="ei-row-name">{t.text}</span>
                   <span className="ei-track" aria-hidden="true">
@@ -168,7 +169,7 @@ export default function ExamInsights({
                     <b>{t.count}</b> 题 · {t.papers} 卷
                   </span>
                   <span className="ei-tip">{tipPaper(t.byPaper)}</span>
-                </a>
+                </Link>
               </li>
             ))}
           </ul>
@@ -238,7 +239,7 @@ export default function ExamInsights({
           <ul className="ei-tags">
             {weak.map((w) => (
               <li key={w.text}>
-                <a className="ei-tag-row" href={tagHref(w.deck, w.sec)}>
+                <Link className="ei-tag-row" to={tagHref(w.deck, w.sec)}>
                   <i className="ei-dot ei-dot-warn" aria-hidden="true" />
                   <span className="ei-row-name">{w.text}</span>
                   <span className="ei-track" aria-hidden="true">
@@ -247,7 +248,7 @@ export default function ExamInsights({
                   <span className="ei-row-nums">
                     错 <b>{w.wrong}</b> / 答 {w.answered}
                   </span>
-                </a>
+                </Link>
               </li>
             ))}
           </ul>

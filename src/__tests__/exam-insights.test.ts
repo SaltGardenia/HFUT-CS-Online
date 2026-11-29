@@ -4,12 +4,13 @@
  * 2) 排序契约：章按题数降序（同数按章号升），考点按覆盖卷数、题数降序；
  * 3) 卷×章矩阵与 maxCell；chapterNamesFrom 的章号解析；
  * 4) 个人易错考点：只含有错题的考点、keyOf 兼容 `${paperId}:${qid}`；
- * 5) 组件渲染：三个数据块 + 图例 + 易错块按进度出现，真实 OS 试卷数据可渲染。
+ * 5) 组件渲染：三个数据块 + 图例 + 易错块按进度出现，真实 OS 试卷数据可渲染；
+ * 6) 考点行是路由链接：点击走 SPA 跳转（与题目的知识点标签同一链路）。
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, fireEvent, render } from '@testing-library/react';
 import { createElement } from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, RouterProvider, createMemoryRouter } from 'react-router-dom';
 import {
   buildExamInsights,
   buildWeakPoints,
@@ -129,12 +130,14 @@ describe('ExamInsights 组件渲染', () => {
 
   it('三块图齐全：章级排行（含图例与题型堆叠）、高频考点、卷×章矩阵', () => {
     const { container } = render(
-      createElement(ExamInsights, {
-        papers,
-        kindLabel: KIND_LABEL,
-        tagHref: (deck, sec) => `/x/chapter/ch${deck}?s=${sec}`,
-        chapterNames: { 1: '绪论', 2: '进程管理' },
-      }),
+      createElement(MemoryRouter, null,
+        createElement(ExamInsights, {
+          papers,
+          kindLabel: KIND_LABEL,
+          tagHref: (deck, sec) => `/x/chapter/ch${deck}?s=${sec}`,
+          chapterNames: { 1: '绪论', 2: '进程管理' },
+        }),
+      ),
     );
     expect(container.querySelector('.exam-insights')).toBeTruthy();
     expect(container.textContent).toContain('考点分析');
@@ -151,6 +154,30 @@ describe('ExamInsights 组件渲染', () => {
     expect(container.textContent).toContain('2022 期末卷');
   });
 
+  it('点击考点行走 SPA 路由跳转（与知识点标签同一链路）', () => {
+    const router = createMemoryRouter(
+      [
+        {
+          path: '/practice',
+          element: createElement(ExamInsights, {
+            papers,
+            kindLabel: KIND_LABEL,
+            tagHref: (deck, sec) => `/x/chapter/ch${deck}?s=${sec}`,
+            chapterNames: { 1: '绪论', 2: '进程管理' },
+          }),
+        },
+        { path: '/x/chapter/:id', element: createElement('p', null, '章节页') },
+      ],
+      { initialEntries: ['/practice'] },
+    );
+    const { container } = render(createElement(RouterProvider, { router }));
+
+    fireEvent.click(container.querySelector('.ei-tags .ei-tag-row')!);
+
+    expect(router.state.location.pathname).toBe('/x/chapter/ch2');
+    expect(router.state.location.search).toBe('?s=sec-ch2');
+  });
+
   it('有错题进度时出现「我的易错考点」，全对时不出现', () => {
     const props = {
       papers,
@@ -158,23 +185,35 @@ describe('ExamInsights 组件渲染', () => {
       tagHref: (deck: number, sec: string) => `/x/chapter/ch${deck}?s=${sec}`,
       chapterNames: { 1: '绪论', 2: '进程管理' } as Record<number, string>,
     };
-    const withWrong = render(createElement(ExamInsights, { ...props, progress: { a1: 'wrong' } }));
+    const withWrong = render(
+      createElement(MemoryRouter, null, createElement(ExamInsights, { ...props, progress: { a1: 'wrong' } })),
+    );
     expect(withWrong.container.textContent).toContain('我的易错考点');
     expect(withWrong.container.textContent).toContain('错 1 / 答 1');
+    // 易错行同样是路由链接
+    const weakBlock = [...withWrong.container.querySelectorAll('.ei-block')].find((b) =>
+      b.querySelector('h3')?.textContent?.includes('我的易错考点'),
+    );
+    const weakRow = weakBlock?.querySelector('.ei-tag-row') as HTMLAnchorElement;
+    expect(weakRow.getAttribute('href')).toBe('/x/chapter/ch2?s=sec-ch2');
     withWrong.unmount();
 
-    const allRight = render(createElement(ExamInsights, { ...props, progress: { a1: 'right', b1: 'right' } }));
+    const allRight = render(
+      createElement(MemoryRouter, null, createElement(ExamInsights, { ...props, progress: { a1: 'right', b1: 'right' } })),
+    );
     expect(allRight.container.textContent).not.toContain('我的易错考点');
   });
 
   it('单卷课程隐藏矩阵（与章级排行重复）', () => {
     const single = [papers[0]];
     const { container } = render(
-      createElement(ExamInsights, {
-        papers: single,
-        kindLabel: KIND_LABEL,
-        tagHref: (deck, sec) => `/x/chapter/ch${deck}?s=${sec}`,
-      }),
+      createElement(MemoryRouter, null,
+        createElement(ExamInsights, {
+          papers: single,
+          kindLabel: KIND_LABEL,
+          tagHref: (deck, sec) => `/x/chapter/ch${deck}?s=${sec}`,
+        }),
+      ),
     );
     expect(container.querySelector('.ei-matrix')).toBeNull();
     expect(container.querySelectorAll('.ei-bars .ei-row')).toHaveLength(1);
