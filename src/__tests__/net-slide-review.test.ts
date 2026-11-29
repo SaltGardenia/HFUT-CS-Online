@@ -111,6 +111,14 @@ describe('2025 计网课件主线', () => {
       ['ospf', ['24字节', '完全邻接', '40秒', '600年', 'RIP 与 OSPF 的重点对比']],
     ] as const) for (const value of values) expect(html(key)).toContain(value);
   });
+  it('第7章正文与目录不显示课件页码，旧目录锚点仍可访问', () => {
+    const { chapter, resolve } = buildSlideReview(netChapters[6]);
+    const html = chapter.sections.flatMap(s => s.blocks).filter(b => b.type === 'html').map(b => b.html).join('');
+    const visible = html.replace(/<[^>]*>/g, '') + chapter.toc.map(e => e.text).join(' ');
+    expect(visible).not.toMatch(/(?:第\s*)?\d+(?:[—–－\-~～至到、]\s*\d+)*\s*页/);
+    expect(resolve('sec-ch7-detail-header-gge6ie')).toBe('sec-ch7-detail-header-e9cfbz');
+    expect(resolve('sec-ch7-detail-congestion-xztcfj')).toBe('sec-ch7-detail-congestion-5ed4l0');
+  });
   it('第7章补齐课件字段、原始算例与时序，并保留全部主线单元', () => {
     const { chapter } = buildSlideReview(netChapters[6]);
     const html = (key: string) => chapter.sections.find(s => s.id === 'sec-ch7-src-' + key)!.blocks.filter(b => b.type === 'html').map(b => b.html).join('');
@@ -120,9 +128,9 @@ describe('2025 计网课件主线', () => {
       ['tcp', ['7-byte-stream', '套接字']],
       ['reliable', ['7-stop-normal', '7-stop-error', '7-stop-wait', '7-stop-delayed', '7-pipeline', '确认迟到']],
       ['header', ['7-tcp-header', '32 bit', '捎带确认']],
-      ['window', ['第53页', '四个窗口']],
+      ['window', ['TCP可靠通信的具体实现包括四项', '四个窗口']],
       ['flow', ['7-window-900', '7-flow-400', 'ack=601，rwnd=0']],
-      ['rtt', ['第73页', '272.5 ms', '1090 ms']],
+      ['rtt', ['学习要求', '272.5 ms', '1090 ms']],
       ['connect', ['7-handshake', '7-close', 'x+1', '2MSL']],
       ['congestion', ['7-throughput', '7-cwnd-timeout', '7-fast-retransmit', '7-reno-tahoe', 'min(rwnd,cwnd)']],
     ] as const;
@@ -145,7 +153,7 @@ describe('2025 计网课件主线', () => {
   });
   it('图像型课件中易漏的重点保留在主线且归属正确', () => {
     const html=(n:number,k:string)=>buildSlideReview(netChapters[n-1]).chapter.sections.find(s=>s.id==='sec-ch'+n+'-src-'+k)!.blocks.filter(b=>b.type==='html').map(b=>b.html).join('');
-    for(const [n,k,word] of [[1,'classify','第一个路由器'],[1,'performance','838.8608'],[2,'building','多播／组播地址'],[3,'encoding','01001100011'],[3,'pcm','011 100 011 011 001 100'],[3,'pcm','差分脉码调制'],[3,'capacity','码间串扰'],[3,'t1e1','274.176'],[4,'frame','Start Of Header'],[5,'vlan','广播风暴'],[6,'address','221.45.71.255'],[6,'routing','内部网关协议'],[6,'ospf','600年'],[7,'flow','900字节滑动窗口'],[7,'congestion','闭环控制的三项措施'],[7,'congestion','第134页 TCP 拥塞控制流程图'],[8,'search','分类检索的界面示例']] as const){
+    for(const [n,k,word] of [[1,'classify','第一个路由器'],[1,'performance','838.8608'],[2,'building','多播／组播地址'],[3,'encoding','01001100011'],[3,'pcm','011 100 011 011 001 100'],[3,'pcm','差分脉码调制'],[3,'capacity','码间串扰'],[3,'t1e1','274.176'],[4,'frame','Start Of Header'],[5,'vlan','广播风暴'],[6,'address','221.45.71.255'],[6,'routing','内部网关协议'],[6,'ospf','600年'],[7,'flow','900字节滑动窗口'],[7,'congestion','闭环控制的三项措施'],[7,'congestion','TCP 拥塞控制流程图'],[8,'search','分类检索的界面示例']] as const){
       expect(html(n,k), '第'+n+'章 '+k).toContain(word);
     }
     const {chapter}=buildSlideReview(netChapters[2]);
@@ -273,7 +281,7 @@ describe('2025 计网课件主线', () => {
     };
     ordered(1, ['第一阶段：远程联机系统','远程联机系统的两种线路连接方式','远程联机系统：三个改进结构','第二阶段：多机互联网络','ARPANET 的特点与贡献','第三阶段：标准化网络','第四阶段：互联与高速网络']);
     ordered(5, ['物理层扩展','数据链路层扩展','自学习算法','单台四端口交换机','两台交换机互连']);
-    ordered(7, ['为何单独增加一种资源','拥塞控制与流量控制的区别','拥塞控制曲线中的四种情形','开环控制与闭环控制','慢开始与拥塞避免','慢开始的逐报文确认','原始拥塞控制曲线','快重传、快恢复','第134页 TCP 拥塞控制流程图']);
+    ordered(7, ['为何单独增加一种资源','拥塞控制与流量控制的区别','拥塞控制曲线中的四种情形','开环控制与闭环控制','慢开始与拥塞避免','慢开始的逐报文确认','原始拥塞控制曲线','快重传、快恢复','TCP 拥塞控制流程图']);
     ordered(8, ['面向事务、请求响应与 TCP 连接','点击链接后的完整访问实例','三种 HTTP 连接方式','HTTP 流水线图示']);
   });
   it('独立补充区不占主线编号、不混入荧光笔重点，未知锚点不误跳', () => {
