@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.8.0 (2026-11-29)
+
+<!-- Release notes generated using configuration in .github/release.yml at main -->
+
+## What's Changed
+### 新功能
+* feat(reading): 优化搜索返回与继续阅读体验 by @Junpgle in https://github.com/SaltGardenia/HFUT-CS-Online/pull/75
+* feat(account): 完善账户学习数据总览与同步状态 by @SaltGardenia in https://github.com/SaltGardenia/HFUT-CS-Online/pull/79
+### 修复
+* fix(ci): 修复 fork PR 预览部署导致主站 Supabase 配置丢失 by @Junpgle in https://github.com/SaltGardenia/HFUT-CS-Online/pull/76
+* fix(deploy): 账号配置运行期注入、预览只由 PR 触发 by @SaltGardenia in https://github.com/SaltGardenia/HFUT-CS-Online/pull/78
+
+
+**Full Changelog**: https://github.com/SaltGardenia/HFUT-CS-Online/compare/v2.7.3...v2.8.0
+
 ## 2.7.3 (2026-11-28)
 
 <!-- Release notes generated using configuration in .github/release.yml at main -->
