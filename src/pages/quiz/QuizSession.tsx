@@ -9,7 +9,9 @@ import {
   gradeCard,
   learnQueue,
   readGroupSize,
+  readSkipFill,
   reviewPool,
+  studyBank,
   takeGroup,
   takeReviewQueue,
   useQuizState,
@@ -31,11 +33,12 @@ export default function QuizSession({ course }: { course: QuizCourse }) {
   const [idx, setIdx] = useState(0);
   const [tally, setTally] = useState({ good: 0, bad: 0 });
 
-  // 题库按需加载；加载完成后按模式与「每组题数」定格本组
+  // 题库按需加载；开着「不学填空题」时整门课的填空题都不进本轮学习/复习
   useEffect(() => {
     let alive = true;
-    loadQuizBank(course).then((b) => {
+    loadQuizBank(course).then((raw) => {
       if (!alive) return;
+      const b = studyBank(raw, readSkipFill());
       setBank(b);
       const state = live;
       let full: QuizQuestion[];
@@ -147,7 +150,7 @@ export default function QuizSession({ course }: { course: QuizCourse }) {
               <IconArrowLeft size={16} />
               <b>返回总览</b>
             </span>
-            <span>已学 {Object.keys(live.cards).length} / {course.count} 题</span>
+            <span>已学 {bank ? bank.filter((item) => live.cards[item.id]).length : 0} / {bank?.length ?? course.count} 题</span>
           </Link>
           {endActions.learnLeft > 0 && (
             <button type="button" className="mq-mode" onClick={() => startGroup('learn')}>

@@ -20,6 +20,9 @@
  *   复习候选池 = st1/st2 且到期，优先级：薄弱 > 刚学不久（ivl 小）> 长期熟词；
  *   单日复习保护上限 REVIEW_DAILY_CAP，溢出的到期卡 due 顺延一天（分摊，不删除）；
  *   学习队列不限量（新词按用户要求不设每日上限）。
+ *
+ * 偏好（均存本地、不参与云端同步）：每组题数学习/复习各一份；「不学填空题」全局一份，
+ * 开启后学习与复习的题库剔除填空题（进度保留，关掉即恢复）。
  */
 import { useSyncExternalStore } from 'react';
 import { emitQuizDirty } from './sync/local';
@@ -180,6 +183,48 @@ export function useQuizState(slug: string): QuizState {
 }
 
 const groupListeners = new Set<() => void>();
+
+/* ------------------------------------------------ 不学填空题（全局偏好） */
+
+/** 开关存放在一个全局键里：填空题要打字，多数人整库跳过，不分课（与每组题数同约定） */
+export const QUIZ_SKIP_FILL_KEY = 'hb-maquiz-skip-fill';
+
+/** 是否跳过填空题（默认不跳过） */
+export function readSkipFill(): boolean {
+  try {
+    return localStorage.getItem(QUIZ_SKIP_FILL_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+/** 写入是否跳过填空题，返回生效值（隐私模式下仅在本次会话生效） */
+export function writeSkipFill(on: boolean): boolean {
+  try {
+    localStorage.setItem(QUIZ_SKIP_FILL_KEY, on ? '1' : '0');
+  } catch {
+    /* 写失败：内存里生效 */
+  }
+  groupListeners.forEach((l) => l());
+  return on;
+}
+
+/** 订阅「不学填空题」开关（总览页的设置控件用） */
+export function useSkipFill(): boolean {
+  return useSyncExternalStore(
+    (l) => {
+      groupListeners.add(l);
+      return () => groupListeners.delete(l);
+    },
+    readSkipFill,
+    readSkipFill,
+  );
+}
+
+/** 学习/复习生效的题库：开启后剔除填空题（已学记录保留，关掉即恢复） */
+export function studyBank(bank: QuizQuestion[], skipFill: boolean): QuizQuestion[] {
+  return skipFill ? bank.filter((q) => q.kind !== 'fill') : bank;
+}
 
 /** 读取某模式的每组题数（每次取快照都读 localStorage，跨标签页改动能即时反映） */
 export function readGroupSize(mode: QuizGroupMode): number {
