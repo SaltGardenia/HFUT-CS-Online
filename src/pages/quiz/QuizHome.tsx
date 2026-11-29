@@ -12,6 +12,9 @@ import {
   GROUP_SIZE_MAX,
   useQuizGroupSize,
   writeGroupSize,
+  useSkipFill,
+  writeSkipFill,
+  studyBank,
   type QuizGroupMode,
 } from '../../lib/maoquiz';
 import { useCourseQMarks } from '../../lib/sync';
@@ -94,6 +97,7 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
   const navigate = useNavigate();
   const state = useQuizState(course.slug);
   const marks = useCourseQMarks(course.slug);
+  const skipFill = useSkipFill();
   const [bank, setBank] = useState<QuizQuestion[] | null>(null);
 
   useEffect(() => {
@@ -107,7 +111,9 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
   }, [course]);
 
   const now = Date.now();
-  const data = bank ?? [];
+  // 学习/复习生效的题库：开着「不学填空题」时统计与队列都不含填空题
+  const data = useMemo(() => studyBank(bank ?? [], skipFill), [bank, skipFill]);
+  const hasFill = useMemo(() => (bank ?? []).some((q) => q.kind === 'fill'), [bank]);
   const stats = useMemo(() => countsOf(data, state, now), [data, state]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const bookCount = (kind: 'fav' | 'wrong') => Object.values(marks[kind]).filter((m) => m.on).length;
@@ -122,9 +128,9 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
       t: start.getTime() + i * DAY,
       n: 0,
     }));
-    for (const id of Object.keys(state.cards)) {
-      const rec = state.cards[id];
-      if (rec.st === 0 || rec.st === 3) continue;
+    for (const q of data) {
+      const rec = state.cards[q.id];
+      if (!rec || rec.st === 0 || rec.st === 3) continue;
       for (const d of days) {
         if (rec.due >= d.t && rec.due < d.t + DAY) {
           d.n += 1;
@@ -134,7 +140,7 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
     }
     return days;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state]);
+  }, [data, state]);
 
   // 章节进度：按题库中章节首次出现顺序（各课命名不同：导论、第一章、第一讲…）
   const chapters = useMemo(() => {
@@ -159,16 +165,16 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, state]);
 
-  // 题型进度（已学会 = 至少进入复习阶段）
+  // 题型进度（已学会 = 至少进入复习阶段）；跳过填空题时不再展示该行
   const kinds = useMemo(
     () =>
-      QUIZ_KINDS.map(({ kind, label }) => {
+      QUIZ_KINDS.filter(({ kind }) => !skipFill || kind !== 'fill').map(({ kind, label }) => {
         const group = data.filter((q) => q.kind === kind);
         const done = group.filter((q) => (state.cards[q.id]?.st ?? 0) >= 1).length;
         return { kind, label, total: group.length, done };
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [data, state],
+    [data, state, skipFill],
   );
   void QUIZ_KIND_WEIGHTS;
 
@@ -214,13 +220,27 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
         <Stat label="已掌握" value={stats.graduated} />
       </div>
 
-      {/* 每组题数：背单词式的分组节奏，学习与复习各存一份 */}
+      {/* 学习设置：每组题数（学习与复习各存一份）+ 不学填空题（全局开关） */}
       <section className="mq-card mq-group-card">
-        <h2>每组题数</h2>
+        <h2>学习设置</h2>
         <div className="mq-group-split">
           <GroupSizeField mode="learn" title="学习" />
           <GroupSizeField mode="review" title="复习" />
         </div>
+        {hasFill && (
+          <button
+            type="button"
+            role="switch"
+            aria-checked={skipFill}
+            className="mq-setting-row"
+            onClick={() => writeSkipFill(!skipFill)}
+          >
+            不学填空题
+            <span className="mq-switch" aria-hidden="true">
+              <i />
+            </span>
+          </button>
+        )}
       </section>
 
       {/* 四个入口：学习 / 复习 / 错题本 / 收藏本 */}

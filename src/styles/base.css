@@ -5263,6 +5263,49 @@ pre.code .cl-code:empty + .cl-com {
 .mq-group-input::-webkit-inner-spin-button,
 .mq-group-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 
+/* 不学填空题：整行可点，右侧胶囊开关（开启只换描边与滑块颜色，不铺色底） */
+.mq-setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  margin-top: 14px;
+  padding: 14px 0 0;
+  border: 0;
+  border-top: 1px solid var(--hairline-soft);
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 13px;
+  text-align: start;
+  cursor: pointer;
+}
+.mq-setting-row:hover { color: var(--ink); }
+.mq-switch {
+  flex: none;
+  width: 40px;
+  height: 22px;
+  padding: 2px;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  background: transparent;
+  transition: border-color 160ms;
+}
+.mq-switch i {
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--ink-3);
+  transition: translate 180ms var(--press-ease), background 160ms;
+}
+.mq-setting-row[aria-checked='true'] .mq-switch { border-color: var(--deck-accent); }
+.mq-setting-row[aria-checked='true'] .mq-switch i {
+  translate: 18px 0;
+  background: var(--deck-accent);
+}
+
 /* 图表卡片 */
 .mq-card {
   padding: 20px 22px;
