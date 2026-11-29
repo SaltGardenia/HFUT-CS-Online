@@ -1,3 +1,4 @@
+import ContinueReading from '../components/ContinueReading';
 import { useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { SE_BASE } from '../courses/registry';
@@ -66,6 +67,7 @@ export default function SeHomePage() {
   return (
     <div className="page" ref={pageRef}>
       <h1>软件工程</h1>
+      <ContinueReading base={SE_BASE} chapters={seChapters} />
       <div className="lede">
         <HtmlContent
           html={`

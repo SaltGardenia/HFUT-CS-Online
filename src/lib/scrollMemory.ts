@@ -1,5 +1,7 @@
 import { useEffect } from 'react';
 import type { Location, NavigationType } from 'react-router-dom';
+import { takeSearchScroll } from './searchNavigation';
+import { getResumeReading, resumeScrollTop } from './continueReading';
 
 /** 历史条目的滚动位置：会话内前进 / 后退（POP）时按 location.key 精确恢复 */
 const positions = new Map<string, number>();
@@ -61,14 +63,16 @@ export function useScrollMemory(location: Location, navType: NavigationType) {
   }, [key, path]);
 
   useEffect(() => {
-    if (navType !== 'POP') {
+    const resume = navType === 'PUSH' ? getResumeReading(location.state, pathname) : null;
+    if (navType !== 'POP' && !resume) {
       if (!search) window.scrollTo({ top: 0, behavior: 'auto' });
       return;
     }
-    if (search) return; // ?s= 深链由章节页定位
+    const searchReturnY = resume ? undefined : takeSearchScroll(location);
+    if (!resume && search && searchReturnY === undefined) return; // 普通深链仍由章节页定位
     // 没有记录也回顶部：SPA 换页时 window 会沿用上一页的滚动值（可能被新页高度截断）
-    const saved = positions.get(key) ?? readPersisted(path);
-    if (!saved) {
+    const saved = searchReturnY ?? positions.get(key) ?? readPersisted(path);
+    if (!resume && (saved == null || (saved === 0 && searchReturnY === undefined))) {
       window.scrollTo({ top: 0, behavior: 'auto' });
       return;
     }
@@ -81,18 +85,29 @@ export function useScrollMemory(location: Location, navType: NavigationType) {
     };
     const apply = () => {
       // instant：绕开全局 scroll-behavior: smooth，避免恢复过程被肉眼看到
-      if (!cancelled) window.scrollTo({ top: saved, behavior: 'instant' });
+      if (cancelled) return;
+      const top = resume ? resumeScrollTop(resume, document.documentElement.scrollHeight - window.innerHeight) : saved ?? 0;
+      window.scrollTo({ top, behavior: 'instant' });
     };
     window.addEventListener('wheel', stop, { passive: true, once: true });
     window.addEventListener('touchmove', stop, { passive: true, once: true });
     window.addEventListener('keydown', stop, { once: true });
+    if (resume) window.addEventListener('pointerdown', stop, { once: true, passive: true });
     const timers: number[] = [];
     requestAnimationFrame(() => {
-      requestAnimationFrame(apply);
-      void document.fonts?.ready.then(() => {
-        if (!cancelled) apply();
-      });
-      timers.push(window.setTimeout(apply, 120));
+      if (cancelled) return;
+      if (!resume) {
+        requestAnimationFrame(apply);
+        void document.fonts?.ready.then(() => { if (!cancelled) apply(); });
+        timers.push(window.setTimeout(apply, 120));
+      } else {
+        // 先等待课程退场/入场动画及章节挂载，再按实际页面高度校正。
+        timers.push(...[250, 450, 750, 1200, 1800].map(ms => window.setTimeout(apply, ms)));
+      }
+      // 搜索返回：等待退场动画、新页挂载以及 ?s= 的延迟定位完成，再恢复离开时的原位。
+      if (searchReturnY !== undefined) {
+        timers.push(window.setTimeout(apply, 320), window.setTimeout(apply, 550));
+      }
     });
     return () => {
       cancelled = true;
@@ -100,6 +115,7 @@ export function useScrollMemory(location: Location, navType: NavigationType) {
       window.removeEventListener('wheel', stop);
       window.removeEventListener('touchmove', stop);
       window.removeEventListener('keydown', stop);
+      window.removeEventListener('pointerdown', stop);
     };
-  }, [key, path, search, navType]);
+  }, [key, path, pathname, search, navType, location]);
 }

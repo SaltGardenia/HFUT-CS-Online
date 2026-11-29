@@ -1,3 +1,4 @@
+import ContinueReading from '../../components/ContinueReading';
 import { useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { CourseSpec } from '../../content/courses/types';
@@ -60,6 +61,7 @@ export default function GenHomePage({ spec }: { spec: CourseSpec }) {
   return (
     <div className="page" ref={pageRef}>
       <h1>{spec.name}</h1>
+      <ContinueReading base={base} chapters={chapters} />
       <div className="lede">
         <HtmlContent html={home.lede} />
       </div>

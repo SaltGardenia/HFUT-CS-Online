@@ -1,3 +1,4 @@
+import ContinueReading from '../components/ContinueReading';
 import { useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AIE_BASE } from '../courses/registry';
@@ -59,6 +60,7 @@ export default function AieHomePage() {
   return (
     <div className="page" ref={pageRef}>
       <h1>人工智能经济学</h1>
+      <ContinueReading base={AIE_BASE} chapters={aieChapters} />
       <div className="lede">
         <HtmlContent
           html={`

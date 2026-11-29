@@ -6,6 +6,7 @@ import { practiceQuestions } from '../content/practice';
 import { decodeEntities } from '../lib/text';
 import { appendOutlineIndex, appendPaperIndex, findSearchResults, searchSnippet, outlineResultPath, currentSearchUnit, chapterReadingStatus } from '../lib/outlineSearch';
 import { IconSearch, IconX } from './icons';
+import { makeSearchOrigin, rememberSearchOrigin } from '../lib/searchNavigation';
 import { READING_KEY } from '../lib/sync/keys';
 import { readReading, subscribeStore } from '../lib/sync/local';
 
@@ -97,7 +98,8 @@ interface Props {
  */
 export default function SearchBox({ index, linkTo }: Props) {
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const location = useLocation();
+  const { pathname } = location;
   const reduced = useReducedMotion();
   const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -139,7 +141,11 @@ export default function SearchBox({ index, linkTo }: Props) {
     setOpen(false);
     setExpanded(false);
     inputRef.current?.blur();
-    navigate(linkTo(item));
+    const target = linkTo(item);
+    if (target === location.pathname + location.search + location.hash) return;
+    const origin = makeSearchOrigin(location, window.scrollY);
+    rememberSearchOrigin(origin);
+    navigate(target, { state: { searchOrigin: origin } });
   };
 
   const onKeyDown = (e: ReactKeyboardEvent) => {

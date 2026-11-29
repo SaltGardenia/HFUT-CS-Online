@@ -1,7 +1,8 @@
+import ContinueReading from '../components/ContinueReading';
 import { useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { SA_BASE } from '../courses/registry';
-import { saHome } from '../content/sa';
+import { saHome, saChapters } from '../content/sa';
 import { useToc } from '../lib/toc';
 import HtmlContent from '../components/HtmlContent';
 import Sections from '../components/Sections';
@@ -41,6 +42,7 @@ export default function SaHomePage() {
   return (
     <div className="page" ref={pageRef}>
       <h1>{decodeEntities(saHome.title)}</h1>
+      <ContinueReading base={SA_BASE} chapters={saChapters} />
       <div className="lede">
         <HtmlContent html={saHome.lede} />
       </div>

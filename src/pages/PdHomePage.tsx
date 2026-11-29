@@ -1,7 +1,8 @@
+import ContinueReading from '../components/ContinueReading';
 import { useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { PD_BASE } from '../courses/registry';
-import { pdHome } from '../content/pd';
+import { pdHome, pdChapters } from '../content/pd';
 import { useToc } from '../lib/toc';
 import HtmlContent from '../components/HtmlContent';
 import Sections from '../components/Sections';
@@ -41,6 +42,7 @@ export default function PdHomePage() {
   return (
     <div className="page" ref={pageRef}>
       <h1>{decodeEntities(pdHome.title)}</h1>
+      <ContinueReading base={PD_BASE} chapters={pdChapters} />
       <div className="lede">
         <HtmlContent html={pdHome.lede} />
       </div>

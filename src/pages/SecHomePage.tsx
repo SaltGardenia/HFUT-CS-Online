@@ -1,3 +1,4 @@
+import ContinueReading from '../components/ContinueReading';
 import { useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { SEC_BASE } from '../courses/registry';
@@ -57,6 +58,7 @@ export default function SecHomePage() {
   return (
     <div className="page" ref={pageRef}>
       <h1>信息安全技术</h1>
+      <ContinueReading base={SEC_BASE} chapters={secChapters} />
       <div className="lede">
         <HtmlContent
           html={`

@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef } from 'react';
-import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { NET_BASE } from '../courses/registry';
 import { netChapters, netPapers } from '../content/net';
 import { buildNetSupplement, isNetSupplementAnchor } from '../content/net/supplement';
@@ -25,6 +25,7 @@ export default function NetUnitPage() {
 
 function NetUnitInner({ chapter: original }: { chapter: (typeof netChapters)[number] }) {
   const navigate = useNavigate();
+  const { state } = useLocation();
   const toc = useToc();
   const [params] = useSearchParams();
   const requested = params.get('s');
@@ -42,16 +43,16 @@ function NetUnitInner({ chapter: original }: { chapter: (typeof netChapters)[num
     if (!requested) return;
     const view = supplementAnchor ? 'supplement' : legacyAnchor ? 'extra' : undefined;
     if (view && params.get('view') !== view) {
-      navigate(`${NET_BASE}/deck/${original.id}?view=${view}&s=${encodeURIComponent(requested)}`, { replace: true });
+      navigate(`${NET_BASE}/deck/${original.id}?view=${view}&s=${encodeURIComponent(requested)}`, { replace: true, state });
     }
-  }, [legacyAnchor, supplementAnchor, params, navigate, original.id, requested]);
+  }, [legacyAnchor, supplementAnchor, params, navigate, original.id, requested, state]);
   const pageRef = useRef<HTMLDivElement>(null);
   const firstRender = useRef(true);
 
   const jump = (id: string) => {
     scrollToId(id);
     toc.setActive(id);
-    navigate(`${NET_BASE}/deck/${chapter.id}?${mode === 'main' ? '' : 'view='+mode+'&'}s=${encodeURIComponent(id)}`, { replace: true });
+    navigate(`${NET_BASE}/deck/${chapter.id}?${mode === 'main' ? '' : 'view='+mode+'&'}s=${encodeURIComponent(id)}`, { replace: true, state });
   };
 
   useEffect(() => {
@@ -98,7 +99,7 @@ function NetUnitInner({ chapter: original }: { chapter: (typeof netChapters)[num
           <button key={value} className="topic-chip" type="button" aria-pressed={mode === value}
             style={{ fontWeight: mode === value ? 700 : 400 }} onClick={() => {
               if (mode !== value) {
-                navigate(`${NET_BASE}/deck/${chapter.id}${value === 'main' ? '' : '?view='+value}`, {replace:true});
+                navigate(`${NET_BASE}/deck/${chapter.id}${value === 'main' ? '' : '?view='+value}`, {replace:true, state});
                 window.scrollTo({top:0,behavior:'auto'});
               }
             }}>{label}</button>

@@ -1,3 +1,4 @@
+import ContinueReading from '../ContinueReading';
 import { useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { CourseConfig } from '../../content/course-types';
@@ -53,6 +54,7 @@ export default function CourseHomeView({ config }: { config: CourseConfig }) {
   return (
     <div className="page" ref={pageRef}>
       <h1>{config.name}</h1>
+      <ContinueReading base={config.base} chapters={config.chapters} />
       <div className="lede">
         <HtmlContent html={config.lede} />
       </div>

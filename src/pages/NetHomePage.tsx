@@ -1,8 +1,10 @@
+import ContinueReading from '../components/ContinueReading';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { NET_BASE } from '../courses/registry';
-import { netHome } from '../content/net';
+import { netHome, netChapters } from '../content/net';
 import { buildNetHomeSections } from '../content/net/home';
+import { resolveNetResumePath } from '../content/net/resumeReading';
 import { READING_KEY } from '../lib/sync/keys';
 import { readReading, subscribeStore } from '../lib/sync/local';
 import { useToc } from '../lib/toc';
@@ -53,6 +55,7 @@ export default function NetHomePage() {
   return (
     <div className="page" ref={pageRef}>
       <h1>{decodeEntities(netHome.title)}</h1>
+      <ContinueReading base={NET_BASE} chapters={netChapters} resolvePath={resolveNetResumePath} />
       <div className="lede">
         <HtmlContent html={netHome.lede} />
       </div>

@@ -1,7 +1,8 @@
+import ContinueReading from '../components/ContinueReading';
 import { useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { HD_BASE } from '../courses/registry';
-import { hdHome } from '../content/hd';
+import { hdHome, hdUnits } from '../content/hd';
 import { useToc } from '../lib/toc';
 import HtmlContent from '../components/HtmlContent';
 import Sections from '../components/Sections';
@@ -41,6 +42,7 @@ export default function HdHomePage() {
   return (
     <div className="page" ref={pageRef}>
       <h1>{decodeEntities(hdHome.title)}</h1>
+      <ContinueReading base={HD_BASE} chapters={hdUnits} />
       <div className="lede">
         <HtmlContent html={hdHome.lede} />
       </div>

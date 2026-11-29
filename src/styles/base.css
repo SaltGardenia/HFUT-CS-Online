@@ -1376,7 +1376,7 @@ button {
   margin: 5px 0;
 }
 /* 链接：hover 用下划线示意可点，不铺色底（块级卡片锚点不参与药丸/下划线，走各自的抬升+阴影） */
-.page a:not(.ext-card):not(.card):not(.btn):not(.net-paper-card):not(.ei-tag-row):not(.mq-mode) {
+.page a:not(.ext-card):not(.card):not(.btn):not(.net-paper-card):not(.ei-tag-row):not(.mq-mode):not(.continue-reading) {
   color: var(--deck-accent);
   text-decoration: none;
   padding: 1px 3px;
@@ -1384,7 +1384,7 @@ button {
   border-radius: 5px;
   transition: color 140ms var(--press-ease);
 }
-.page a:not(.ext-card):not(.card):not(.btn):not(.net-paper-card):not(.ei-tag-row):not(.mq-mode):hover {
+.page a:not(.ext-card):not(.card):not(.btn):not(.net-paper-card):not(.ei-tag-row):not(.mq-mode):not(.continue-reading):hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -2715,6 +2715,59 @@ pre.code .cl-code:empty + .cl-com {
 }
 
 /* --------------------------------------------- 阅读进度指示标（上次读到） */
+/* 搜索返回是临时阅读导航，移动端也保留；普通首页返回仍收进抽屉。 */
+.topbar-left > .topbar-ctl.topbar-home.search-return {
+  display: inline-flex;
+  cursor: pointer;
+  color: inherit;
+}
+
+/* 总目录：继续阅读。独立卡片，不继承正文行内链接的边距、下划线或颜色。 */
+.page a.continue-reading {
+  display: flex; align-items: center; gap: 14px;
+  box-sizing: border-box; max-width: 100%; min-width: 0;
+  margin: 16px 0 20px; padding: 14px 18px;
+  border: 1px solid var(--hairline-soft); border-radius: var(--r-l);
+  background: var(--panel-solid); color: var(--ink);
+  text-decoration: none; box-shadow: var(--shadow-soft);
+  transition: background 160ms var(--press-ease), box-shadow 160ms var(--press-ease), transform 160ms var(--press-ease);
+}
+.page a.continue-reading:hover {
+  background: color-mix(in srgb, var(--panel-solid) 96%, var(--deck-accent));
+  box-shadow: var(--shadow-1); text-decoration: none; transform: translateY(-1px);
+}
+.page a.continue-reading:active { transform: translateY(0); }
+.page a.continue-reading:focus-visible { outline: 2px solid var(--deck-accent); outline-offset: 3px; }
+.continue-reading-icon {
+  width: 44px; height: 44px; display: grid; place-items: center;
+  border-radius: 13px; flex-shrink: 0;
+  color: var(--deck-accent);
+  background: color-mix(in srgb, var(--deck-accent) 10%, var(--panel-solid));
+}
+.continue-reading-body { flex: 1; display: grid; gap: 3px; min-width: 0; }
+.continue-reading-label { color: var(--ink-3); font-size: 11px; font-weight: 600; line-height: 1.3; }
+.continue-reading-title { font-size: 15px; font-weight: 650; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.continue-reading-section { display: block; color: var(--ink-3); font-size: 12px; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.continue-reading-progress { display: grid; gap: 7px; width: clamp(78px, 16%, 124px); flex-shrink: 0; }
+.continue-reading-percent { display: flex; align-items: baseline; justify-content: space-between; gap: 5px; font-size: 10px; color: var(--ink-3); white-space: nowrap; }
+.continue-reading-percent strong { font-size: 14px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.continue-reading-track { display: block; width: 100%; height: 4px; background: var(--hairline-soft); border-radius: 99px; overflow: hidden; }
+.continue-reading-track > span { display: block; background: var(--deck-accent); height: 100%; border-radius: inherit; }
+.continue-reading-arrow { display: grid; place-items: center; width: 30px; height: 30px; flex-shrink: 0; border-radius: 50%; color: var(--ink-3); background: var(--panel-2); }
+.page a.continue-reading:hover .continue-reading-arrow { color: var(--ink); }
+@media (max-width: 540px) {
+  .page a.continue-reading { gap: 10px; padding: 12px; margin: 12px 0 16px; }
+  .continue-reading-icon { width: 36px; height: 36px; border-radius: 10px; }
+  .continue-reading-progress { width: 48px; gap: 5px; }
+  .continue-reading-percent { justify-content: flex-end; }
+  .continue-reading-percent > span { display: none; }
+  .continue-reading-arrow { width: 22px; height: 22px; background: transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page a.continue-reading { transition: none; }
+  .page a.continue-reading:hover { transform: none; }
+}
+
 .reading-mark {
   position: fixed;
   right: 18px;

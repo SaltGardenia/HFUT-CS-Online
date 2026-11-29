@@ -1,3 +1,4 @@
+import ContinueReading from '../components/ContinueReading';
 import { useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { OS_BASE } from '../courses/registry';
@@ -60,6 +61,7 @@ export default function OsHomePage() {
   return (
     <div className="page" ref={pageRef}>
       <h1>操作系统</h1>
+      <ContinueReading base={OS_BASE} chapters={osChapters} />
       <div className="lede">
         <HtmlContent
           html={`

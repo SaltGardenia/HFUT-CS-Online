@@ -1,3 +1,4 @@
+import ContinueReading from '../../components/ContinueReading';
 import { useEffect, useRef } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { PHYS_BASE } from '../../courses/registry';
@@ -66,6 +67,7 @@ export default function PhysHome() {
   return (
     <div className="page" ref={pageRef}>
       <h1>{decodeEntities(physHome.title)}</h1>
+      <ContinueReading base={PHYS_BASE} chapters={physDecks} />
       <div className="lede">
         <HtmlContent html={physHome.lede} />
       </div>

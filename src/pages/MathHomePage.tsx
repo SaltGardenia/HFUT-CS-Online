@@ -1,3 +1,4 @@
+import ContinueReading from '../components/ContinueReading';
 import { useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { MATH_BASE } from '../courses/registry';
@@ -57,6 +58,7 @@ export default function MathHomePage() {
   return (
     <div className="page" ref={pageRef}>
       <h1>高等数学</h1>
+      <ContinueReading base={MATH_BASE} chapters={mathChapters} />
       <div className="lede">
         <HtmlContent
           html={`

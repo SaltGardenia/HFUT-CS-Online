@@ -1,3 +1,4 @@
+import ContinueReading from '../../components/ContinueReading';
 import { useEffect, useRef } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { PAT_BASE } from '../../courses/registry';
@@ -60,6 +61,7 @@ export default function PatHome() {
   return (
     <div className="page" ref={pageRef}>
       <h1>{decodeEntities(patHome.title)}</h1>
+      <ContinueReading base={PAT_BASE} chapters={patDecks} />
       <div className="lede">
         <HtmlContent html={patHome.lede} />
       </div>
