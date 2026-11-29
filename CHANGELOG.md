@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.9.1 (2026-11-29)
+
+<!-- Release notes generated using configuration in .github/release.yml at main -->
+
+## What's Changed
+### 修复
+* fix(practice): 考点分析交互——考点行悬浮/跳转对齐考点分布，历年分布表头悬浮显示章名 by @SaltGardenia in https://github.com/SaltGardenia/HFUT-CS-Online/pull/85
+* fix(practice): 历年分布表头数字悬浮显示完整章名 by @SaltGardenia in https://github.com/SaltGardenia/HFUT-CS-Online/pull/86
+* fix(topbar): 单元下拉菜单——跨间隙不再提前收起，且同一时刻只展开一个 by @SaltGardenia in https://github.com/SaltGardenia/HFUT-CS-Online/pull/87
+### 文档
+* docs(net): 更新计网内容，已核对到第七章 by @Junpgle in https://github.com/SaltGardenia/HFUT-CS-Online/pull/83
+
+
+**Full Changelog**: https://github.com/SaltGardenia/HFUT-CS-Online/compare/v2.9.0...v2.9.1
+
 ## 2.9.0 (2026-11-29)
 
 <!-- Release notes generated using configuration in .github/release.yml at main -->
