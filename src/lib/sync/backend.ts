@@ -20,7 +20,10 @@ export interface PullResult {
   quiz: RemoteQuizRow[];
 }
 
+export type OptionalSyncAvailability = { reading: boolean | null; qmarks: boolean | null; quiz: boolean | null };
+
 export interface SyncBackend {
+  getAvailability?(): OptionalSyncAvailability;
   getSession(): Promise<SyncUser | null>;
   onAuthChange(cb: (event: string, user: SyncUser | null) => void): () => void;
   signIn(email: string, password: string): Promise<void>;
@@ -30,8 +33,8 @@ export interface SyncBackend {
   push(payload: PushPayload): Promise<void>;
 }
 
-function toUser(u: { id: string; email?: string | null } | null | undefined): SyncUser | null {
-  return u ? { id: u.id, email: u.email ?? null } : null;
+function toUser(u: { id: string; email?: string | null; created_at?: string } | null | undefined): SyncUser | null {
+  return u ? { id: u.id, email: u.email ?? null, createdAt: u.created_at } : null;
 }
 
 function ensure(error: { message: string } | null): void {
@@ -48,6 +51,19 @@ function isMissingOptionalTable(err: { code?: string }): boolean {
   );
 }
 
+/** PostgREST 有单次返回上限，稳定排序后分页，避免大量记录被静默截断。 */
+async function pullPages<T>(fetchPage: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { code?: string; message: string } | null }>) {
+  const data: T[] = [];
+  const size = 500;
+  for (let from = 0; ; from += size) {
+    const page = await fetchPage(from, from + size - 1);
+    if (page.error) return { data: null, error: page.error };
+    const rows = page.data ?? [];
+    data.push(...rows);
+    if (rows.length < size) return { data, error: null };
+  }
+}
+
 export function createSupabaseBackend(): SyncBackend {
   /** 探测结果：新表/新函数是否可用。不可用时阅读进度与题目两本账只留本机，其余同步照常 */
   let readingAvailable: boolean | null = null;
@@ -55,6 +71,7 @@ export function createSupabaseBackend(): SyncBackend {
   let quizAvailable: boolean | null = null;
 
   return {
+    getAvailability: () => ({ reading: readingAvailable, qmarks: qmarksAvailable, quiz: quizAvailable }),
     async getSession() {
       const supabase = await getSupabase();
       const { data, error } = await supabase.auth.getSession();
@@ -102,26 +119,23 @@ export function createSupabaseBackend(): SyncBackend {
     async pull() {
       const supabase = await getSupabase();
       const [progress, favorites, recent, reading, qmarks, quiz] = await Promise.all([
-        supabase.from('user_progress').select('course,question_id,result,updated_at'),
-        supabase.from('user_favorites').select('course,favorited,updated_at'),
-        supabase.from('user_recent').select('course,viewed_at'),
-        readingAvailable === false
-          ? null
-          : supabase
-              .from('user_reading')
-              .select('course,page,scroll_y,percent,section,updated_at'),
-        qmarksAvailable === false
-          ? null
-          : supabase.from('user_qmarks').select('course,question_id,kind,marked,updated_at'),
-        quizAvailable === false
-          ? null
-          : supabase
-              .from('user_quiz_cards')
-              .select('course,question_id,st,streak,fails,ivl,due,rv,updated_at'),
+        pullPages<RemoteProgressRow>((from, to) => supabase.from('user_progress').select('course,question_id,result,updated_at').order('course').order('question_id').range(from, to)),
+        pullPages<RemoteFavoriteRow>((from, to) => supabase.from('user_favorites').select('course,favorited,updated_at').order('course').range(from, to)),
+        pullPages<RemoteRecentRow>((from, to) => supabase.from('user_recent').select('course,viewed_at').order('course').range(from, to)),
+        readingAvailable === false ? null :
+          pullPages<RemoteReadingRow>((from, to) => supabase.from('user_reading').select('course,page,scroll_y,percent,section,updated_at').order('course').order('page').range(from, to)),
+        qmarksAvailable === false ? null :
+          pullPages<RemoteQMarkRow>((from, to) => supabase.from('user_qmarks').select('course,question_id,kind,marked,updated_at').order('course').order('question_id').order('kind').range(from, to)),
+        quizAvailable === false ? null :
+          pullPages<RemoteQuizRow>((from, to) => supabase.from('user_quiz_cards').select('course,question_id,st,streak,fails,ivl,due,rv,updated_at').order('course').order('question_id').range(from, to)),
       ]);
       ensure(progress.error);
       ensure(favorites.error);
       ensure(recent.error);
+      // 仅缺表才降级；网络或权限错误必须显示同步失败，且允许重试。
+      for (const result of [reading, qmarks, quiz]) {
+        if (result?.error && !isMissingOptionalTable(result.error)) ensure(result.error);
+      }
       if (reading) readingAvailable = !reading.error;
       if (qmarks) qmarksAvailable = !qmarks.error;
       if (quiz) quizAvailable = !quiz.error;

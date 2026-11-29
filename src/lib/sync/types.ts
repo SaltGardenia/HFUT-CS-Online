@@ -163,6 +163,7 @@ export interface PushPayload {
 export interface SyncUser {
   id: string;
   email: string | null;
+  createdAt?: string;
 }
 
 export type SyncStatus = 'disabled' | 'guest' | 'syncing' | 'synced' | 'offline' | 'error';

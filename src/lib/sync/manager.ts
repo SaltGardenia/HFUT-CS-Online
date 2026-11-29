@@ -103,6 +103,24 @@ class SyncManager {
 
   readonly getState = (): SyncState => this.state;
 
+  /** 预计下轮上传的记录量；整课重传及删除墓碑也计入，不代表新增题数。 */
+  getPendingCount(): number {
+    let n = this.dirtyReading.size;
+    for (const ids of this.dirtyProgress.values()) n += ids.size;
+    if (this.favoritesDirty) n += Object.keys(local.readFavoriteMeta()).length;
+    if (this.recentDirty) n += Object.keys(local.readRecentMeta()).length;
+    for (const course of this.dirtyQMarks) {
+      const marks = local.readQMarks(course);
+      n += Object.keys(marks.fav).length + Object.keys(marks.wrong).length;
+    }
+    for (const course of this.dirtyQuiz) n += Object.keys(local.readQuizCards(course)).length;
+    return n;
+  }
+
+  getAvailability() {
+    return this.backend?.getAvailability?.() ?? { reading: null, qmarks: null, quiz: null };
+  }
+
   async init(): Promise<void> {
     if (this.initialized || !syncEnabled || typeof window === 'undefined') return;
     this.initialized = true;
@@ -125,6 +143,7 @@ class SyncManager {
       } else if (e.kind === 'quiz' && e.course) {
         this.markQuiz(e.course);
       }
+      this.setState({}); // 通知账户面板待上传记录变化
       this.schedulePush();
     });
 
@@ -186,24 +205,28 @@ class SyncManager {
   /** 手动「立即同步」：拉取 + 合并 + 上传 */
   async syncNow(): Promise<void> {
     if (!this.backend || !this.state.user) return;
+    const gen = this.sessionGen;
     this.setState({ status: 'syncing', error: null });
     try {
-      await this.pullAndMerge();
+      await this.pullAndMerge(gen);
+      if (gen !== this.sessionGen) return;
       await this.push();
     } catch (e) {
-      this.fail(e);
+      if (gen === this.sessionGen) this.fail(e);
     }
   }
 
   /** 回到前台 / 联网后的静默同步（不强制改状态，除非出错） */
   async refresh(): Promise<void> {
     if (!this.backend || !this.state.user) return;
+    const gen = this.sessionGen;
     try {
-      await this.pullAndMerge();
-      await this.push();
-      this.setState({ status: 'synced', lastSyncedAt: Date.now() });
+      await this.pullAndMerge(gen);
+      if (gen !== this.sessionGen) return;
+      const success = await this.push();
+      if (success && gen === this.sessionGen) this.setState({ status: 'synced', lastSyncedAt: Date.now() });
     } catch (e) {
-      this.fail(e);
+      if (gen === this.sessionGen) this.fail(e);
     }
   }
 
@@ -216,6 +239,9 @@ class SyncManager {
 
   private setState(patch: Partial<SyncState>) {
     this.state = { ...this.state, ...patch };
+    if (patch.lastSyncedAt && this.state.user) {
+      local.writeRaw('hb-last-sync:' + this.state.user.id, String(patch.lastSyncedAt), false);
+    }
     this.listeners.forEach((fn) => fn());
   }
 
@@ -252,7 +278,9 @@ class SyncManager {
 
     this.attachUserId = user.id;
     const gen = ++this.sessionGen;
-    this.setState({ ready: true, user, status: 'syncing', error: null });
+    const saved = Number(local.readRaw('hb-last-sync:' + user.id));
+    this.setState({ ready: true, user, status: 'syncing', error: null,
+      lastSyncedAt: Number.isFinite(saved) && saved > 0 ? saved : null });
 
     // 换账号登录：先清掉上一位用户留在本机的缓存（云端仍保留其数据）
     const owner = local.readOwner();
@@ -598,17 +626,17 @@ class SyncManager {
     };
   }
 
-  private async push(): Promise<void> {
-    if (!this.backend || !this.state.user) return;
+  private async push(): Promise<boolean> {
+    if (!this.backend || !this.state.user) return false;
     if (this.pushing) {
       this.pushAgain = true;
-      return;
+      return false;
     }
 
     const prepared = this.preparePush();
     if (!prepared) {
-      if (this.state.status === 'syncing') this.setState({ status: 'synced' });
-      return;
+      if (this.state.status === 'syncing') this.setState({ status: 'synced', lastSyncedAt: Date.now() });
+      return true;
     }
 
     this.pushing = true;
@@ -617,12 +645,14 @@ class SyncManager {
 
     try {
       await this.backend.push(prepared.payload);
-      if (gen !== this.sessionGen) return;
+      if (gen !== this.sessionGen) return false;
       this.clearSent(prepared);
       this.retryIndex = 0;
       this.setState({ status: 'synced', lastSyncedAt: Date.now() });
+      return true;
     } catch (e) {
       if (gen === this.sessionGen) this.fail(e);
+      return false;
     } finally {
       this.pushing = false;
       if (this.pushAgain) {

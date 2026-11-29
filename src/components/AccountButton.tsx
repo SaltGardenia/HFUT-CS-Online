@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { syncManager, useSync } from '../lib/sync';
 import type { SyncStatus } from '../lib/sync';
 import { IconUser, IconX } from './icons';
+import AccountSyncPanel from './AccountSyncPanel';
 
 type AuthMode = 'signin' | 'signup';
 
@@ -113,7 +114,10 @@ export default function AccountButton() {
     }
   };
 
-  const syncStatusText = user ? STATUS_TEXT[sync.status] : '';
+  const partial = sync.status === 'synced' && Object.values(syncManager.getAvailability()).some(v => v === false);
+  const pending = sync.status === 'synced' && syncManager.getPendingCount() > 0;
+  const dotStatus = partial || pending ? 'syncing' : sync.status;
+  const syncStatusText = user ? (partial ? '部分数据仅本地' : pending ? '等待上传' : STATUS_TEXT[sync.status]) : '';
 
   return (
     <>
@@ -121,7 +125,7 @@ export default function AccountButton() {
         <button
           type="button"
           className="account-btn"
-          aria-haspopup={user ? 'menu' : 'dialog'}
+          aria-haspopup="dialog"
           aria-expanded={user ? menuOpen : undefined}
           aria-label={user ? `${user.email ?? '账号'}，${syncStatusText || '已登录'}` : '登录账号'}
           title={user?.email ?? '登录账号'}
@@ -129,47 +133,24 @@ export default function AccountButton() {
         >
           <IconUser size={17} />
           {!user && <span className="account-label">登录</span>}
-          {user && <span className={`account-dot ${sync.status}`} aria-hidden="true" />}
+          {user && <span className={`account-dot ${dotStatus}`} aria-hidden="true" />}
         </button>
 
         <AnimatePresence>
           {menuOpen && user && (
             <motion.div
               className="account-menu"
-              role="menu"
-              aria-label="账号"
+              role="dialog"
+              aria-label="账户与云同步"
               initial={reduced ? undefined : { opacity: 0, y: -4, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={reduced ? undefined : { opacity: 0, y: -4, scale: 0.98 }}
               transition={{ duration: 0.16 }}
             >
-              <div className="account-menu-mail" title={user.email ?? ''}>
-                {user.email}
-              </div>
-              {syncStatusText && <div className="account-menu-status">{syncStatusText}</div>}
-              <button
-                type="button"
-                className="account-menu-item"
-                role="menuitem"
-                disabled={sync.status === 'syncing'}
-                onClick={() => {
-                  setMenuOpen(false);
-                  void syncManager.syncNow();
-                }}
-              >
-                立即同步
-              </button>
-              <button
-                type="button"
-                className="account-menu-item danger"
-                role="menuitem"
-                onClick={() => {
-                  setMenuOpen(false);
-                  void syncManager.signOut();
-                }}
-              >
-                退出登录
-              </button>
+              <AccountSyncPanel key={user.id} sync={sync} onClose={() => setMenuOpen(false)} onSignOut={() => {
+                setMenuOpen(false);
+                void syncManager.signOut();
+              }} />
             </motion.div>
           )}
         </AnimatePresence>
