@@ -377,6 +377,16 @@ button {
   box-shadow: var(--shadow-2);
   z-index: 80;
 }
+/* 覆盖按钮与菜单之间的 8px 空隙：指针从按钮滑到菜单时不会落到分组之外，
+   配合 JS 的收起宽限期，菜单不会「还没点到就收回」 */
+.deck-menu::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -8px;
+  height: 8px;
+}
 .deck-menu-item {
   display: flex;
   align-items: center;

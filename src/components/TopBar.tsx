@@ -121,6 +121,32 @@ function TabGroup({
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  // 按钮与菜单之间有 8px 间距：鼠标经过时分组会先收到 mouseleave，
+  // 立刻收起会让菜单「还没来得及点就没了」——给一段宽限期，进入分组/菜单即取消。
+  const closeTimer = useRef<number | null>(null);
+
+  const cancelClose = () => {
+    if (closeTimer.current !== null) {
+      window.clearTimeout(closeTimer.current);
+      closeTimer.current = null;
+    }
+  };
+  const openNow = () => {
+    cancelClose();
+    onHover();
+    setOpen(true);
+  };
+  const closeSoon = () => {
+    cancelClose();
+    closeTimer.current = window.setTimeout(() => {
+      closeTimer.current = null;
+      setOpen(false);
+    }, 220);
+  };
+
+  useEffect(() => () => {
+    if (closeTimer.current !== null) window.clearTimeout(closeTimer.current);
+  }, []);
 
   // 点击容器外部或按 Esc 收起
   useEffect(() => {
@@ -143,11 +169,8 @@ function TabGroup({
     <div
       ref={ref}
       className="deck-tab-group"
-      onMouseEnter={() => {
-        onHover();
-        setOpen(true);
-      }}
-      onMouseLeave={() => setOpen(false)}
+      onMouseEnter={openNow}
+      onMouseLeave={closeSoon}
     >
       <button
         type="button"
