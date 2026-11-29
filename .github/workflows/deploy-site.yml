@@ -29,7 +29,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # Supabase 连接信息（Publishable Key，可公开）；未配置时站点自动退回纯本地模式
+    # Supabase 公开配置：保留非空仓库变量；fork PR 中的空变量在构建前清理，交给 .env 兜底。
     env:
       VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
       VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
@@ -66,7 +66,21 @@ jobs:
           npx vitest run
 
       - name: 构建主站
-        run: npm run build
+        run: |
+          source "$RUNNER_TEMP/scripts/supabase-env.sh"
+          # 官方主站不能因缺少配置而被静默构建为纯本地模式。
+          # 使用 Vite 自身的生产环境加载规则检查（也适用于旧 tag）；不输出密钥。
+          if [[ "${GITHUB_REPOSITORY,,}" == "saltgardenia/hfut-cs-online" ]]; then
+            node --input-type=module -e '
+              import { loadEnv } from "vite";
+              const env = loadEnv("production", process.cwd());
+              if (!env.VITE_SUPABASE_URL?.trim() || !env.VITE_SUPABASE_ANON_KEY?.trim()) {
+                console.error("::error::主站 Supabase 配置缺失，停止发布以保留现有站点");
+                process.exit(1);
+              }
+            '
+          fi
+          npm run build
 
       - name: 计算预览目标
         id: targets
@@ -90,7 +104,9 @@ jobs:
         if: steps.targets.outputs.count != '0'
         env:
           SITE_BASE: ${{ env.SITE_BASE }}
-        run: bash "$RUNNER_TEMP/scripts/build-previews.sh" "${{ steps.targets.outputs.file }}" dist
+        run: |
+          source "$RUNNER_TEMP/scripts/supabase-env.sh"
+          bash "$RUNNER_TEMP/scripts/build-previews.sh" "${{ steps.targets.outputs.file }}" dist
 
       - name: 生成预览索引页
         env:
