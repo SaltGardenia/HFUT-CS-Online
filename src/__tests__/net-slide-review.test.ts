@@ -111,6 +111,23 @@ describe('2025 计网课件主线', () => {
       ['ospf', ['24字节', '完全邻接', '40秒', '600年', 'RIP 与 OSPF 的重点对比']],
     ] as const) for (const value of values) expect(html(key)).toContain(value);
   });
+  it('第7章补齐课件字段、原始算例与时序，并保留全部主线单元', () => {
+    const { chapter } = buildSlideReview(netChapters[6]);
+    const html = (key: string) => chapter.sections.find(s => s.id === 'sec-ch7-src-' + key)!.blocks.filter(b => b.type === 'html').map(b => b.html).join('');
+    const expected = [
+      ['overview', ['TCP 与 UDP 的服务及运输协议数据单元', 'TSAP']],
+      ['udp', ['UDP 首部的四个字段与伪首部', 'TESTING', '6912']],
+      ['tcp', ['7-byte-stream', '套接字']],
+      ['reliable', ['7-stop-wait', '7-pipeline', '确认迟到']],
+      ['header', ['7-tcp-header', '32 bit', '捎带确认']],
+      ['window', ['第53页', '四个窗口']],
+      ['flow', ['7-window-900', '7-flow-400', 'ack=601，rwnd=0']],
+      ['rtt', ['第73页', '272.5 ms', '1090 ms']],
+      ['connect', ['7-handshake', '7-close', 'x+1', '2MSL']],
+      ['congestion', ['7-throughput', '7-cwnd-timeout', '7-fast-retransmit', 'min(rwnd,cwnd)']],
+    ] as const;
+    for (const [key, values] of expected) for (const value of values) expect(html(key), key).toContain(value);
+  });
   it('新正文三级标题均有目录锚点且无重复ID', () => {
     for (const original of netChapters) {
       const {chapter,resolve}=buildSlideReview(original);
@@ -193,7 +210,7 @@ describe('2025 计网课件主线', () => {
       count+=figures.length;
       expect(new Set(figures.map(f=>f[1])).size).toBe(figures.length);
     }
-    expect(count).toBe(55);
+    expect(count).toBe(66);
     const ch4=buildSlideReview(netChapters[3]).chapter.sections.find(s=>s.id==='sec-ch4-src-crc')!;
     expect(ch4.blocks.filter(b=>b.type==='html').map(b=>b.html).join('')).toContain('11001 ) 1100110000\n        11001');
     const ch8=buildSlideReview(netChapters[7]).chapter.sections.find(s=>s.id==='sec-ch8-src-message')!;
@@ -256,7 +273,7 @@ describe('2025 计网课件主线', () => {
     };
     ordered(1, ['第一阶段：远程联机系统','远程联机系统的两种线路连接方式','远程联机系统：三个改进结构','第二阶段：多机互联网络','ARPANET 的特点与贡献','第三阶段：标准化网络','第四阶段：互联与高速网络']);
     ordered(5, ['物理层扩展','数据链路层扩展','自学习算法','单台四端口交换机','两台交换机互连']);
-    ordered(7, ['为何单独增加一种资源','开环控制与闭环控制','慢开始与拥塞避免','慢开始的逐报文确认','快重传、快恢复','原始拥塞控制曲线','第134页 TCP 拥塞控制流程图']);
+    ordered(7, ['为何单独增加一种资源','拥塞控制与流量控制的区别','拥塞控制曲线中的四种情形','开环控制与闭环控制','慢开始与拥塞避免','慢开始的逐报文确认','原始拥塞控制曲线','快重传、快恢复','第134页 TCP 拥塞控制流程图']);
     ordered(8, ['面向事务、请求响应与 TCP 连接','点击链接后的完整访问实例','三种 HTTP 连接方式','HTTP 流水线图示']);
   });
   it('独立补充区不占主线编号、不混入荧光笔重点，未知锚点不误跳', () => {
