@@ -78,6 +78,17 @@ describe('计网章末作业复用标准题卡及保存进度', () => {
     const question = netHomework[6][index];
     expect(question.teacher).toBeNull();
     const view = show(6, index);
+    const table = screen.getByRole('table', { name: '表4-8 路由表' });
+    expect(Array.from(table.querySelectorAll('tbody tr')).map(row =>
+      Array.from(row.querySelectorAll('td')).map(cell => cell.textContent)
+    )).toEqual([
+      ['128.96.39.0', '255.255.255.128', '接口0'],
+      ['128.96.39.128', '255.255.255.128', '接口1'],
+      ['128.96.40.0', '255.255.255.128', 'R2'],
+      ['192.4.153.0', '255.255.255.192', 'R3'],
+      ['*（默认）', '—', 'R4'],
+    ]);
+    expect(view.container.querySelector('.pq-answer-body')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '查看参考答案与解析' }));
     expect(screen.getByText('参考答案与解析')).toBeTruthy();
     expect(screen.getByText(/原作业文件未附教师答案/)).toBeTruthy();
