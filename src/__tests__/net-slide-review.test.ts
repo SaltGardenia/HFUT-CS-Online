@@ -118,13 +118,13 @@ describe('2025 计网课件主线', () => {
       ['overview', ['TCP 与 UDP 的服务及运输协议数据单元', 'TSAP']],
       ['udp', ['UDP 首部的四个字段与伪首部', 'TESTING', '6912']],
       ['tcp', ['7-byte-stream', '套接字']],
-      ['reliable', ['7-stop-wait', '7-pipeline', '确认迟到']],
+      ['reliable', ['7-stop-normal', '7-stop-error', '7-stop-wait', '7-stop-delayed', '7-pipeline', '确认迟到']],
       ['header', ['7-tcp-header', '32 bit', '捎带确认']],
       ['window', ['第53页', '四个窗口']],
       ['flow', ['7-window-900', '7-flow-400', 'ack=601，rwnd=0']],
       ['rtt', ['第73页', '272.5 ms', '1090 ms']],
       ['connect', ['7-handshake', '7-close', 'x+1', '2MSL']],
-      ['congestion', ['7-throughput', '7-cwnd-timeout', '7-fast-retransmit', 'min(rwnd,cwnd)']],
+      ['congestion', ['7-throughput', '7-cwnd-timeout', '7-fast-retransmit', '7-reno-tahoe', 'min(rwnd,cwnd)']],
     ] as const;
     for (const [key, values] of expected) for (const value of values) expect(html(key), key).toContain(value);
   });
@@ -210,7 +210,7 @@ describe('2025 计网课件主线', () => {
       count+=figures.length;
       expect(new Set(figures.map(f=>f[1])).size).toBe(figures.length);
     }
-    expect(count).toBe(66);
+    expect(count).toBe(70);
     const ch4=buildSlideReview(netChapters[3]).chapter.sections.find(s=>s.id==='sec-ch4-src-crc')!;
     expect(ch4.blocks.filter(b=>b.type==='html').map(b=>b.html).join('')).toContain('11001 ) 1100110000\n        11001');
     const ch8=buildSlideReview(netChapters[7]).chapter.sections.find(s=>s.id==='sec-ch8-src-message')!;
