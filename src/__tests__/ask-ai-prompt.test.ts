@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { askAiReference, buildAskPrompt } from '../lib/askAiPrompt';
+import { askAiReference, buildAskPrompt, buildPracticeAskPrompt } from '../lib/askAiPrompt';
 
 const REPO = 'https://github.com/Junpgle/HFUT-CS-Online';
 
@@ -41,5 +41,29 @@ describe('问问 AI 的链接与提示词', () => {
       expect(ref).toEqual({ url: REPO, source: true });
       expect(buildAskPrompt('操作系统', '第3章', '进程', ref)).toContain(REPO);
     }
+  });
+});
+
+describe('在线练习提示词', () => {
+  it('保留公式、选项、图示标注、表格及代码文字，不传图像地址或隐私参数', () => {
+    const ref = askAiReference('https://example.com/#/net/practice/paper-1?private=secret', 'q1');
+    const prompt = buildPracticeAskPrompt('计网', '试卷', {
+      id: 'q1', label: '计算 1',
+      question: '<p>求 x<sup>2</sup>，若 a &lt; b</p><table><tr><td>目的网络</td><td>R1</td></tr></table><pre>line1\nline2</pre><img alt="原卷拓扑" src="https://internal.example/private.png">',
+      options: ['<b>甲</b>', '乙'],
+      diagram: '<svg><text>R1</text><text>IP13</text></svg>',
+    }, ref);
+    expect(prompt).toContain('x^(2)');
+    expect(prompt).toContain('a < b');
+    expect(prompt).toContain('目的网络 | R1');
+    expect(prompt).toContain('line1\nline2');
+    expect(prompt).toContain('原卷拓扑');
+    expect(prompt).toContain('R1；IP13');
+    expect(prompt).toContain('A. 甲');
+    expect(prompt).toContain('B. 乙');
+    expect(prompt).toContain('?s=q1');
+    expect(prompt).not.toContain('secret');
+    expect(prompt).not.toContain('internal.example');
+    expect(prompt).toContain('不能确定图形关系');
   });
 });

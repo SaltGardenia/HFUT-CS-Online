@@ -10,6 +10,8 @@ const TOP_TAGS = 8;
 
 export interface ExamInsightsProps {
   papers: InsightPaper[];
+  /** 可选：个人易错考点统计的题目范围（可包含非历年练习卷）。 */
+  weakPapers?: InsightPaper[];
   /** 题型 → 短标（如「单选」）；未提供的题型直接显示 kind */
   kindLabel: Record<string, string>;
   /** 考点跳转 href（与答题页的知识点标签同一条链路） */
@@ -26,6 +28,7 @@ export interface ExamInsightsProps {
  * 数据全部由试卷标签聚合得出（lib/exam-insights），无图表库，条形为纯 CSS。 */
 export default function ExamInsights({
   papers,
+  weakPapers = papers,
   kindLabel,
   tagHref,
   chapterNames,
@@ -36,8 +39,8 @@ export default function ExamInsights({
 
   const data = useMemo(() => buildExamInsights(papers), [papers]);
   const weak = useMemo(
-    () => (progress ? buildWeakPoints(papers, progress, resultKey) : []),
-    [papers, progress, resultKey],
+    () => (progress ? buildWeakPoints(weakPapers, progress, resultKey) : []),
+    [weakPapers, progress, resultKey],
   );
   const paperTitle = useMemo(() => new Map(papers.map((p) => [p.id, p.title])), [papers]);
 

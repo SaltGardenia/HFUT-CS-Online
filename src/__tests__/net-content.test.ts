@@ -7,7 +7,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import Sections from '../components/Sections';
-import { netChapters, netPapers, netAllQuestions } from '../content/net';
+import { netChapters, netPapers, netExamPapers, netUnofficialPapers, netAllQuestions } from '../content/net';
 import { netHomework } from '../content/net/homework';
 import { buildSlideReview } from '../content/net/slide-review';
 import { buildNetSupplement } from '../content/net/supplement';
@@ -35,6 +35,15 @@ const EXPECT_PAPER_COUNT: Record<string, number> = {
   'paper-2021': 27,
   'paper-2022': 45,
   'paper-2024': 29,
+  'paper-tech-2018': 35,
+  'paper-tech-2019': 32,
+  'paper-2020': 36,
+  'paper-tech-2022': 30,
+  'practice-net-a': 17,
+  'practice-net-b': 17,
+  'practice-net-c': 30,
+  'practice-net-d': 8,
+  'practice-net-2018-b': 20,
 };
 
 /** 对照第1章形成与发展部分，防止“仅列阶段名称”导致要点缺漏。 */
@@ -238,29 +247,48 @@ describe('计算机网络课件内容', () => {
 });
 
 describe('计算机网络试卷题库', () => {
-  it('共 3 份试卷，各卷题量与原始卷对齐', () => {
-    expect(netPapers.length).toBe(3);
+  it('各卷题量与原始资料对齐，历年卷和非官方练习分开统计', () => {
+    expect(netPapers.map(p => p.id).sort()).toEqual(Object.keys(EXPECT_PAPER_COUNT).sort());
+    expect(netExamPapers.map(p => p.id).sort()).toEqual(Object.keys(EXPECT_PAPER_COUNT).filter(id => id.startsWith('paper-')).sort());
+    expect(netUnofficialPapers.map(p => p.id).sort()).toEqual(Object.keys(EXPECT_PAPER_COUNT).filter(id => id.startsWith('practice-')).sort());
+    expect(netAllQuestions.length).toBe(326);
     for (const p of netPapers) {
       expect(p.questions.length, p.id).toBe(EXPECT_PAPER_COUNT[p.id]);
-      // 分组引用的题号必须都存在且恰好覆盖全卷
-      const grouped = p.sections.flatMap((s) => s.questionIds);
-      expect(new Set(grouped).size, `${p.id} 分组去重`).toBe(grouped.length);
-      expect([...grouped].sort(), `${p.id} 分组覆盖`).toEqual([...p.questions.map((q) => q.id)].sort());
+      const grouped = p.sections.flatMap(s => s.questionIds);
+      expect(new Set(grouped).size, p.id + ' 分组去重').toBe(grouped.length);
+      expect(grouped, p.id + ' 分组顺序与覆盖').toEqual(p.questions.map(q => q.id));
     }
   });
 
-  it('题目 id 全库唯一且形如 p{卷}-{题型}{序号}', () => {
-    const ids = netAllQuestions.map((q) => q.id);
+  it('题目 ID 全库唯一，保留原卷 ID 并校验新增试卷的命名空间', () => {
+    const ids = netAllQuestions.map(q => q.id);
     expect(new Set(ids).size).toBe(ids.length);
-    for (const q of netAllQuestions) {
-      const kind: Record<PracticeKind, string> = { single: 's', multi: 'm', judge: 'j', fill: 'f', essay: 'e' };
-      expect(q.id, q.id).toMatch(new RegExp(`^p\\d-${kind[q.kind]}\\d+$`));
+    const legacy: Record<string, string> = { 'paper-2021': 'p1', 'paper-2022': 'p2', 'paper-2024': 'p3' };
+    const kind: Record<PracticeKind, string> = { single: 's', multi: 'm', judge: 'j', fill: 'f', essay: 'e' };
+    for (const p of netPapers) {
+      for (const q of p.questions) {
+        const prefix = (legacy[p.id] ?? p.id) + '-';
+        expect(q.id.startsWith(prefix), q.id).toBe(true);
+        const suffix = q.id.slice(prefix.length);
+        if (legacy[p.id]) {
+          expect(suffix, q.id).toMatch(new RegExp('^' + kind[q.kind] + '\\d+$'));
+        } else if (q.id === 'paper-tech-2019-s5') {
+          // 原选择题存在歧义，保留其原始题号，采用自评而非强行判分。
+          expect(q.kind).toBe('essay');
+          expect(suffix).toBe('s5');
+        } else {
+          const code = q.kind === 'essay' ? '[enca]' : kind[q.kind];
+          expect(suffix, q.id).toMatch(new RegExp('^' + code + '\\d+(?:-\\d+)?$'));
+        }
+      }
     }
   });
 
   it('字段完整：题干/答案/解析非空，标签 ≥1，选项数合理', () => {
     for (const q of netAllQuestions) {
-      expect(q.question.length, q.id).toBeGreaterThan(5);
+      // 原卷名词解释的题干可以只是 LAN、IP 地址等术语，不能为凑字数改写原文。
+      const isTerm = q.kind === 'essay' && /-n\d+$/.test(q.id);
+      expect(q.question.trim().length, q.id).toBeGreaterThan(isTerm ? 0 : 5);
       expect(q.answer.length, q.id).toBeGreaterThan(0);
       expect(q.explanation.length, q.id).toBeGreaterThan(5);
       expect(q.tags.length, `${q.id} 标签`).toBeGreaterThan(0);

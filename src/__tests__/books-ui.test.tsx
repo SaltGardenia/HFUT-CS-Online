@@ -6,9 +6,10 @@
  * 4) 首页入口卡显示两本账的题数。
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import PracticeCard from '../components/practice/PracticeCard';
+import AskAiLayer from '../components/AskAiLayer';
 import QuestionBookPage, { BookCards, buildBookEntries, type BookEntry } from '../components/practice/books';
 import { readQMarks, setQMark } from '../lib/sync/local';
 
@@ -181,5 +182,34 @@ describe('首页入口卡', () => {
     );
     expect(screen.getByText('暂无错题')).toBeTruthy();
     expect(screen.getByText('暂无收藏')).toBeTruthy();
+  });
+});
+
+describe('真实练习题卡与问问 AI 层集成', () => {
+  it('首次进入及后续新增题卡均可提问，不影响答题与收藏', async () => {
+    const view = (showSecond: boolean) => (
+      <MemoryRouter initialEntries={['/net/practice/paper-1']}>
+        <div className="page practice-page">
+          <h1>期末试卷</h1>
+          <PracticeCard quiz={Q1} label="单选 1" onResult={() => {}} favorite={{ on: false, onToggle: () => {} }} />
+          {showSecond && <PracticeCard quiz={Q2} label="判断 1" onResult={() => {}} />}
+        </div>
+        <AskAiLayer />
+      </MemoryRouter>
+    );
+    const { rerender } = render(view(false));
+    const first = await screen.findByRole('link', { name: '向 ChatGPT 提问：单选 1' }) as HTMLAnchorElement;
+    const prompt = new URL(first.href).searchParams.get('q')!;
+    expect(prompt).toContain('计算机网络');
+    expect(prompt).toContain('1 + 1 = ?');
+    expect(prompt).not.toContain('显然');
+    expect(screen.getByRole('button', { name: '收藏本题' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '直接看答案' }));
+    expect(new URL(first.href).searchParams.get('q')).toBe(prompt);
+    rerender(view(true));
+    await screen.findByRole('link', { name: '向 ChatGPT 提问：判断 1' });
+    expect(document.querySelectorAll('.ask-ai')).toHaveLength(2);
+    rerender(view(false));
+    await waitFor(() => expect(document.querySelectorAll('.ask-ai')).toHaveLength(1));
   });
 });

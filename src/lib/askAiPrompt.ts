@@ -48,3 +48,49 @@ export function buildAskPrompt(course: string, scope: string, title: string, ref
     (reference.source ? '当前为本地页面，公开讲义源码参考：' : '当前知识点链接：') + reference.url +
     '\n请尽量联网阅读链接中的相应内容，结合该讲义解释；如果无法访问或提取正文，请明确说明，并根据知识点标题讲解，不要假称已阅读。';
 }
+
+/** 在线练习仅使用公开题面，不读取用户作答、正确答案、解析或学习记录。 */
+export interface PracticeAskQuestion {
+  id: string;
+  label: string;
+  question: string;
+  options?: readonly string[];
+  diagram?: string;
+}
+
+/** 在惰性 template 内提取题面文字，不执行 HTML、不加载图片；保留公式、表格及代码的边界。 */
+function practiceText(html: string): string {
+  const template = document.createElement('template');
+  template.innerHTML = html;
+  template.content.querySelectorAll('script, style, noscript').forEach(node => node.remove());
+  template.content.querySelectorAll('img').forEach(node => {
+    node.replaceWith(document.createTextNode('[图片' + (node.alt ? '：' + node.alt : '') + ']'));
+  });
+  template.content.querySelectorAll('svg').forEach(node => {
+    const labels = Array.from(node.querySelectorAll('text')).map(el => el.textContent?.trim()).filter(Boolean);
+    node.replaceWith(document.createTextNode('[图示' + (labels.length ? '：' + labels.join('；') : '') + ']'));
+  });
+  template.content.querySelectorAll('sup, sub').forEach(node => {
+    node.replaceWith(document.createTextNode((node.tagName === 'SUP' ? '^(' : '_(') + node.textContent + ')'));
+  });
+  template.content.querySelectorAll('br').forEach(node => node.replaceWith(document.createTextNode('\n')));
+  template.content.querySelectorAll('p, div, li, tr, pre, h2, h3, h4, figcaption').forEach(node => {
+    node.before(document.createTextNode('\n'));
+    node.after(document.createTextNode('\n'));
+  });
+  template.content.querySelectorAll('td, th').forEach(node => node.after(document.createTextNode(' | ')));
+  return (template.content.textContent ?? '').replace(/\n[ \t]*\n+/g, '\n\n').trim();
+}
+
+export function buildPracticeAskPrompt(course: string, scope: string, quiz: PracticeAskQuestion, reference: AskReference): string {
+  const context = [course.trim() || '本课程', scope, quiz.label].filter(Boolean).join(' / ');
+  const options = quiz.options?.map((option, index) => String.fromCharCode(65 + index) + '. ' + practiceText(option)).join('\n');
+  const figure = quiz.diagram ? practiceText(quiz.diagram) : '';
+  return '请讲解以下在线练习题，先说明考查的知识点，再逐步分析解题思路和结论；选择题请分析各选项。若题目存在歧义，请指出。' +
+    '\n\n课程与题号：' + context + '\n题目 ID：' + quiz.id +
+    '\n题干：\n' + practiceText(quiz.question) +
+    (options ? '\n\n选项：\n' + options : '') +
+    (figure ? '\n\n题干附图文字：\n' + figure : '') +
+    '\n\n' + (reference.source ? '当前为本地页面，公开题库源码参考：' : '当前练习页参考链接：') + reference.url +
+    '\n如涉及图片、拓扑、公式或表格，请结合原题核实；仅凭文字不能确定图形关系时请明确指出，不要假称已阅读原图。';
+}

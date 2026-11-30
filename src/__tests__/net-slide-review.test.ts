@@ -222,7 +222,7 @@ describe('2025 计网课件主线', () => {
     const ch4=buildSlideReview(netChapters[3]).chapter.sections.find(s=>s.id==='sec-ch4-src-crc')!;
     expect(ch4.blocks.filter(b=>b.type==='html').map(b=>b.html).join('')).toContain('11001 ) 1100110000\n        11001');
     const ch8=buildSlideReview(netChapters[7]).chapter.sections.find(s=>s.id==='sec-ch8-src-message')!;
-    expect(ch8.blocks.filter(b=>b.type==='html').map(b=>b.html).join('')).toContain('<code>GET /index.html HTTP/1.1');
+    expect(ch8.blocks.filter(b=>b.type==='html').map(b=>b.html).join('')).toContain('<code>GET /dir/index.htm HTTP/1.1');
   });
   it('图示验收：接入边界、拥塞控制条件和回退分支', () => {
     const html=(n:number,k:string)=>buildSlideReview(netChapters[n-1]).chapter.sections.find(s=>s.id==='sec-ch'+n+'-src-'+k)!.blocks.filter(b=>b.type==='html').map(b=>b.html).join('');
@@ -282,7 +282,7 @@ describe('2025 计网课件主线', () => {
     ordered(1, ['第一阶段：远程联机系统','远程联机系统的两种线路连接方式','远程联机系统：三个改进结构','第二阶段：多机互联网络','ARPANET 的特点与贡献','第三阶段：标准化网络','第四阶段：互联与高速网络']);
     ordered(5, ['物理层扩展','数据链路层扩展','自学习算法','单台四端口交换机','两台交换机互连']);
     ordered(7, ['为何单独增加一种资源','拥塞控制与流量控制的区别','拥塞控制曲线中的四种情形','开环控制与闭环控制','慢开始与拥塞避免','慢开始的逐报文确认','原始拥塞控制曲线','快重传、快恢复','TCP 拥塞控制流程图']);
-    ordered(8, ['面向事务、请求响应与 TCP 连接','点击链接后的完整访问实例','三种 HTTP 连接方式','HTTP 流水线图示']);
+    ordered(8, ['点击链接后的完整访问实例','面向事务、请求响应与 TCP 连接','请求一个万维网文档所需时间','三种 HTTP 连接方式','HTTP 流水线图示']);
   });
   it('独立补充区不占主线编号、不混入荧光笔重点，未知锚点不误跳', () => {
     let count=0;

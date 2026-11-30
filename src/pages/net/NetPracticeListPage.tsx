@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'motion/react';
 import { NET_BASE } from '../../courses/registry';
-import { netPapers, netChapters } from '../../content/net';
+import { netPapers, netExamPapers, netUnofficialPapers, netChapters } from '../../content/net';
 import { IconArrowRight } from '../../components/icons';
 import { BookCards } from '../../components/practice/books';
 import ExamInsights from '../../components/practice/ExamInsights';
@@ -37,7 +37,8 @@ export default function NetPracticeListPage() {
       <h1>在线练习</h1>
 
       <ExamInsights
-        papers={netPapers}
+        papers={netExamPapers}
+        weakPapers={netPapers}
         kindLabel={NET_KIND_LABEL}
         tagHref={(deck, sec) => `${NET_BASE}/deck/ch${deck}?s=${sec}`}
         chapterNames={chapterNamesFrom(netChapters)}
@@ -47,8 +48,14 @@ export default function NetPracticeListPage() {
 
       <BookCards base={NET_BASE} course="net" />
 
-      <div className="net-paper-grid">
-        {netPapers.map((p, i) => {
+      {[
+        { title: '历年试卷', papers: netExamPapers },
+        { title: '非官方练习卷', papers: netUnofficialPapers },
+      ].map(({ title, papers }) => (
+        <section key={title} aria-label={title}>
+          <h2>{title}</h2>
+          <div className="net-paper-grid">
+        {papers.map((p, i) => {
           const { done, right, total: n } = netPaperStats(p.id, results);
           return (
             <motion.div
@@ -71,9 +78,11 @@ export default function NetPracticeListPage() {
             </motion.div>
           );
         })}
-      </div>
+          </div>
+        </section>
+      ))}
 
-      {/* 全部习题报告：三份试卷合并口径，随作答实时更新（全未作答时不渲染）；本课进度键带卷前缀，这里同步改写 */}
+      {/* 全部习题报告：历年卷及非官方练习卷，随作答实时更新；本课进度键带卷前缀。 */}
       <PracticeReport
         title="全部习题报告"
         questions={netPapers.flatMap((p) => p.questions.map((q) => ({ ...q, id: `${p.id}:${q.id}` })))}

@@ -15,6 +15,8 @@ import { alignNetworkChapterToSlides } from './ppt-order';
 import paper2021 from './paper-2021';
 import paper2022 from './paper-2022';
 import paper2024 from './paper-2024';
+import practicePapers from './paper-unofficial';
+import additionalExamPapers from './paper-additional-exams';
 
 export type { NetPaper } from './types';
 export const netHome: DeckData = home;
@@ -411,10 +413,15 @@ function remapQuestion(question: PracticeQuestion): PracticeQuestion {
   };
 }
 
-export const netPapers: NetPaper[] = [paper2021, paper2022, paper2024].map((paper) => ({
-  ...paper,
-  questions: paper.questions.map(remapQuestion),
-}));
+/** 历年卷统计只使用原有历年试卷，非官方练习不计入历年考点频次。 */
+export const netExamPapers: NetPaper[] = [
+  ...additionalExamPapers.slice(0, 3),
+  ...[paper2021, paper2022].map((paper) => ({ ...paper, questions: paper.questions.map(remapQuestion) })),
+  ...additionalExamPapers.slice(3),
+  { ...paper2024, questions: paper2024.questions.map(remapQuestion) },
+];
+export const netUnofficialPapers: NetPaper[] = practicePapers;
+export const netPapers: NetPaper[] = [...netExamPapers, ...netUnofficialPapers];
 export const netAllQuestions: PracticeQuestion[] = netPapers.flatMap((p) => p.questions);
 export function findNetPaper(id: string): NetPaper | undefined {
   return netPapers.find((paper) => paper.id === id);
