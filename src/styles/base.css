@@ -4091,6 +4091,8 @@ pre.code .cl-code:empty + .cl-com {
   transition-duration: 0.06s;
 }
 .net-paper-title {
+  /* 右上角箭头是绝对定位：给标题留出不与箭头相交的排版宽度（长标题换行也不压在箭头上） */
+  padding-inline-end: 22px;
   font-size: 15px;
   font-weight: 650;
   color: var(--ink);
