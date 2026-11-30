@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.11.0 (2026-11-30)
+
+<!-- Release notes generated using configuration in .github/release.yml at main -->
+
+## What's Changed
+### 新功能
+* feat(practice): 为全课程在线练习接入问问 AI by @Junpgle in https://github.com/SaltGardenia/HFUT-CS-Online/pull/92
+### 修复
+* fix(practice): 试卷卡长标题换行不再压住右上角箭头 by @SaltGardenia in https://github.com/SaltGardenia/HFUT-CS-Online/pull/94
+* fix(ui): 练习页热力图折叠、目录分隔线与章卡脚注等 6 项视觉修正 by @SaltGardenia in https://github.com/SaltGardenia/HFUT-CS-Online/pull/95
+
+
+**Full Changelog**: https://github.com/SaltGardenia/HFUT-CS-Online/compare/v2.10.0...v2.11.0
+
 ## 2.10.0 (2026-11-30)
 
 <!-- Release notes generated using configuration in .github/release.yml at main -->
