@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.10.0 (2026-11-30)
+
+<!-- Release notes generated using configuration in .github/release.yml at main -->
+
+## What's Changed
+### 新功能
+* feat(net): 补充历年试卷与非官方练习卷，完善第八章讲义及题目图解 by @Junpgle in https://github.com/SaltGardenia/HFUT-CS-Online/pull/90
+
+
+**Full Changelog**: https://github.com/SaltGardenia/HFUT-CS-Online/compare/v2.9.2...v2.10.0
+
 ## 2.9.2 (2026-11-30)
 
 <!-- Release notes generated using configuration in .github/release.yml at main -->
