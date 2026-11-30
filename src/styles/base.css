@@ -1125,6 +1125,19 @@ button {
   border-radius: 9px;
   background: var(--panel-solid);
 }
+/* 题卡底部与知识点标签同行；窄屏自动换行，不遮挡收藏、题干或作答按钮。 */
+.page .pq-ask-ai {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-start: auto;
+  flex: none;
+  max-width: 100%;
+}
+.page .pq-ask-ai:empty { display: none; }
+.page .pq-ask-ai .ask-ai { margin-inline-start: 0; }
+@media (max-width: 480px) {
+  .page .pq-ask-ai .ask-ai-current { display: none; }
+}
 .page .ask-ai .ask-ai-glyph {
   display: block;
   width: 15px;
