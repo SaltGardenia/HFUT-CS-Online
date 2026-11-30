@@ -81,3 +81,83 @@ describe('章节页的问问 AI 挂载', () => {
     controller.destroy();
   });
 });
+
+describe('在线练习题卡的问问 AI', () => {
+  afterEach(() => { document.body.innerHTML = ''; localStorage.clear(); });
+
+  const target = (id: string, question: string) => {
+    const card = document.createElement('div');
+    card.className = 'practice-q';
+    card.innerHTML = '<p class="quiz-a">不应发送的参考答案</p><input value="不应发送的个人作答"><span class="pq-ask-ai"></span>';
+    const slot = card.querySelector<HTMLElement>('.pq-ask-ai')!;
+    slot.dataset.askAiPractice = JSON.stringify({ id, label: '单选 1', question, options: ['甲', '乙'] });
+    return card;
+  };
+
+  it('每道题独立提问，复用平台偏好且不发送用户答案', () => {
+    document.body.innerHTML = '<div class="page practice-page"><h1>期末试卷</h1></div>';
+    const page = document.querySelector('.page')!;
+    page.append(target('q1', '<p>题目甲</p>'), target('q2', '题目乙'));
+    const controller = createAskAiController('测试课程');
+    try {
+      controller.scan();
+      controller.scan();
+      expect(page.querySelectorAll('.ask-ai')).toHaveLength(2);
+      const links = [...page.querySelectorAll<HTMLAnchorElement>('.ask-ai-primary')];
+      const prompts = links.map(link => new URL(link.href).searchParams.get('q')!);
+      expect(prompts[0]).toContain('测试课程 / 期末试卷 / 单选 1');
+      expect(prompts[0]).toContain('题目甲');
+      expect(prompts[0]).toContain('A. 甲');
+      expect(prompts[0]).toContain('B. 乙');
+      expect(prompts[1]).toContain('题目乙');
+      expect(prompts[0]).not.toContain('题目乙');
+      expect(prompts[0]).not.toContain('不应发送');
+      expect(page.querySelectorAll('.ask-ai-option')).toHaveLength(0);
+      page.querySelector<HTMLButtonElement>('.ask-ai-toggle')!.click();
+      expect(page.querySelectorAll('.ask-ai-option')).toHaveLength(10);
+      const kimi = page.querySelector<HTMLAnchorElement>('[data-provider="kimi"]')!;
+      kimi.addEventListener('click', event => event.preventDefault());
+      kimi.click();
+      expect(localStorage.getItem('hfut-ask-ai-provider')).toBe('kimi');
+      expect(links.every(link => link.href.startsWith('https://www.kimi.com/'))).toBe(true);
+    } finally { controller.destroy(); }
+    expect(page.querySelectorAll('.ask-ai')).toHaveLength(0);
+  });
+
+  it('筛选、移除及复用题卡后不会重复挂载或保留旧题', () => {
+    document.body.innerHTML = '<div class="page practice-page"><h1>在线练习</h1></div>';
+    const page = document.querySelector('.page')!;
+    const card = target('old', '旧题干');
+    page.append(card);
+    const controller = createAskAiController('课程');
+    try {
+      controller.scan();
+      card.remove();
+      page.append(target('next', '新题干'));
+      controller.scan();
+      expect(page.querySelectorAll('.ask-ai')).toHaveLength(1);
+      const slot = page.querySelector<HTMLElement>('.pq-ask-ai')!;
+      slot.dataset.askAiPractice = JSON.stringify({ id: 'other', label: '简答 2', question: '复用后的题干' });
+      controller.scan();
+      const link = page.querySelector<HTMLAnchorElement>('.ask-ai-primary')!;
+      const prompt = new URL(link.href).searchParams.get('q')!;
+      expect(prompt).toContain('复用后的题干');
+      expect(prompt).not.toContain('旧题干');
+      expect(prompt).not.toContain('新题干');
+      expect(page.querySelectorAll('.ask-ai')).toHaveLength(1);
+    } finally { controller.destroy(); }
+  });
+
+  it('超长题面自动回退为复制并打开，不截断题目', () => {
+    document.body.innerHTML = '<div class="page practice-page"><h1>在线练习</h1></div>';
+    const page = document.querySelector('.page')!;
+    page.append(target('long', '长题干'.repeat(2000)));
+    const controller = createAskAiController('课程');
+    try {
+      controller.scan();
+      const link = page.querySelector<HTMLAnchorElement>('.ask-ai-primary')!;
+      expect(link.href).toBe('https://chatgpt.com/');
+      expect(link.title).toContain('复制问题');
+    } finally { controller.destroy(); }
+  });
+});
