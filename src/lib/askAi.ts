@@ -1,4 +1,4 @@
-import { askAiReference, buildAskPrompt } from './askAiPrompt';
+import { askAiReference, buildAskPrompt, buildPracticeAskPrompt, type PracticeAskQuestion } from './askAiPrompt';
 
 type AskProvider = { id: string; name: string; home: string; param?: string };
 
@@ -25,8 +25,8 @@ const providerColors: Record<string, string> = {
   grok: '#6b7280', perplexity: '#20808d',
 };
 
-/** 章节页根节点：课程首页、练习页、附件页不带这两个属性，不添加提问按钮。 */
-const PAGE_SELECTOR = '.page[data-deck], .page[data-chapter]';
+/** 章节和练习页；首页、附件页不挂载。 */
+const PAGE_SELECTOR = '.page[data-deck], .page[data-chapter], .page.practice-page';
 
 function providerIcon(provider: AskProvider) {
   const icon = document.createElement('span');
@@ -68,7 +68,13 @@ function askAiGlyph(path: string, className = '') {
 function providerUrl(provider: AskProvider, prompt: string) {
   const url = new URL(provider.home);
   if (provider.param) url.searchParams.set(provider.param, prompt);
-  return url.toString();
+  const href = url.toString();
+  // 长题（例如代码、数学推导）可能超出平台或浏览器的 URL 长度限制。
+  return href.length <= 6000 ? href : provider.home;
+}
+
+function canPrefill(provider: AskProvider, prompt: string) {
+  return Boolean(provider.param && providerUrl(provider, prompt) !== provider.home);
 }
 
 interface HeadingEntry {
@@ -78,6 +84,7 @@ interface HeadingEntry {
   title: string;
   sectionTitle: string;
   parentTitle: string;
+  practice?: PracticeAskQuestion;
 }
 
 interface Control {
@@ -104,12 +111,13 @@ function headingText(heading: HTMLElement): string {
 
 function collectEntries(page: HTMLElement): HeadingEntry[] {
   const entries: HeadingEntry[] = [];
-  for (const section of Array.from(page.querySelectorAll('section'))) {
+  for (const section of Array.from(page.matches('.page[data-deck], .page[data-chapter]') ? page.querySelectorAll('section') : [])) {
     const firstH2 = section.querySelector<HTMLElement>('h2[id]');
     let anchor = firstH2?.id ?? '';
     let sectionTitle = firstH2 ? headingText(firstH2) : '';
     let parentTitle = '';
     for (const heading of Array.from(section.querySelectorAll<HTMLElement>('h2, h3, h4'))) {
+      if (heading.closest('.practice-q')?.querySelector('[data-ask-ai-practice]')) continue;
       const level = Number(heading.tagName.slice(1));
       const title = headingText(heading);
       if (!title) continue;
@@ -125,6 +133,19 @@ function collectEntries(page: HTMLElement): HeadingEntry[] {
         sectionTitle,
         parentTitle: level === 4 ? parentTitle : '',
       });
+    }
+  }
+  // PracticeCard 提供题面元数据，不从答案区或用户填写的输入框收集内容。
+  for (const target of Array.from(page.querySelectorAll<HTMLElement>('[data-ask-ai-practice]'))) {
+    try {
+      const practice = JSON.parse(target.dataset.askAiPractice ?? '') as PracticeAskQuestion;
+      if (!practice.id || !practice.question) continue;
+      entries.push({
+        heading: target, anchor: practice.id, title: practice.label || practice.id,
+        level: 2, sectionTitle: '', parentTitle: '', practice,
+      });
+    } catch {
+      // 非法元数据不应影响其它题目或章节按钮。
     }
   }
   return entries;
@@ -160,14 +181,14 @@ export function createAskAiController(course: string): AskAiController {
   const closeAll = () => controls.forEach((item) => item.close());
 
   const mount = (entry: HeadingEntry, pageTitle: string): Control => {
-    const { heading, anchor, level, title, sectionTitle, parentTitle } = entry;
+    const { heading, anchor, level, title, sectionTitle, parentTitle, practice } = entry;
     const clean = (value: string) => value.replace(/\s*★\s*$/, '').trim();
     const reference = askAiReference(window.location.href, anchor);
     const scope = [pageTitle, level > 2 ? sectionTitle : '', parentTitle]
       .filter(Boolean)
       .map((part) => clean(part))
       .join(' / ');
-    const prompt = buildAskPrompt(course, scope, clean(title), reference);
+    const prompt = practice ? buildPracticeAskPrompt(course, pageTitle, practice, reference) : buildAskPrompt(course, scope, clean(title), reference);
 
     const wrap = document.createElement('span');
     wrap.className = 'ask-ai';
@@ -223,7 +244,7 @@ export function createAskAiController(course: string): AskAiController {
       model.className = 'ask-ai-current';
       model.textContent = preferred.name;
       primary.replaceChildren(askAiGlyph('M12 3 13.9 8.1 19 10 13.9 11.9 12 17 10.1 11.9 5 10 10.1 8.1 12 3 M19 13v6 M16 16h6 M5 3v4 M3 5h4'), label, model);
-      primary.title = preferred.param ? '将知识点标题和链接传入 ' + preferred.name : '复制问题和链接并打开 ' + preferred.name;
+      primary.title = canPrefill(preferred, prompt) ? (practice ? '将题面和选项传入 ' : '将知识点标题和链接传入 ') + preferred.name : '复制问题和链接并打开 ' + preferred.name;
       primary.setAttribute('aria-label', '向 ' + preferred.name + ' 提问：' + title);
       for (const link of Array.from(menu.querySelectorAll<HTMLAnchorElement>('a[data-provider]'))) {
         const active = link.dataset.provider === preferred.id;
@@ -234,11 +255,13 @@ export function createAskAiController(course: string): AskAiController {
     };
 
     primary.addEventListener('click', () => {
-      if (!preferred.param) copyQuestion();
+      if (!canPrefill(preferred, prompt)) copyQuestion();
     });
 
+    let populated = false;
     toggle.addEventListener('click', () => {
       const willOpen = menu.hidden;
+      if (willOpen && !populated) { populateMenu(); populated = true; refresh(); }
       closeAll();
       menu.hidden = !willOpen;
       status.hidden = true;
@@ -252,6 +275,7 @@ export function createAskAiController(course: string): AskAiController {
       }
     });
 
+    function populateMenu() {
     for (const provider of askProviders) {
       const link = document.createElement('a');
       link.dataset.provider = provider.id;
@@ -265,12 +289,12 @@ export function createAskAiController(course: string): AskAiController {
       name.className = 'ask-ai-name';
       name.textContent = provider.name;
       const mode = document.createElement('small');
-      mode.textContent = provider.param ? '直接提问' : '复制并打开';
+      mode.textContent = canPrefill(provider, prompt) ? '直接提问' : '复制并打开';
       labels.append(name, mode);
       link.append(providerIcon(provider), labels, askAiGlyph('m5 12 4 4L19 6', 'ask-ai-check'));
       link.addEventListener('click', () => {
         remember(provider);
-        if (!provider.param) copyQuestion();
+        if (!canPrefill(provider, prompt)) copyQuestion();
         close();
       });
       grid.appendChild(link);
@@ -284,8 +308,9 @@ export function createAskAiController(course: string): AskAiController {
       close();
     });
     menu.appendChild(copy);
+    }
     wrap.append(primary, toggle, menu, status);
-    heading.classList.add('ask-ai-heading');
+    if (!practice) heading.classList.add('ask-ai-heading');
     heading.appendChild(wrap);
     refresh();
     return { heading, wrap, refresh, close };
@@ -332,7 +357,8 @@ export function createAskAiController(course: string): AskAiController {
       return false;
     });
 
-    const pageTitle = headingText(page.querySelector<HTMLElement>('h1') ?? page);
+    const h1 = page.querySelector<HTMLElement>('h1');
+    const pageTitle = h1 ? headingText(h1) : '在线练习';
     for (const entry of collectEntries(page)) {
       if (entry.heading.dataset.askAi === '1') continue;
       entry.heading.dataset.askAi = '1';
