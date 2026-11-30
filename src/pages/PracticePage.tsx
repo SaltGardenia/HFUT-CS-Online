@@ -6,7 +6,7 @@ import PracticeCard from '../components/practice/PracticeCard';
 import PracticeReport from '../components/practice/report/PracticeReport';
 import ClearProgress from '../components/practice/ClearProgress';
 import { BookCards } from '../components/practice/books';
-import { IconChevronUp } from '../components/icons';
+import { IconChevronDown, IconChevronUp } from '../components/icons';
 import { clearProgressStore, useProgressStore } from '../lib/sync';
 import { useQuestionBooks } from '../lib/questionBooks';
 
@@ -59,6 +59,10 @@ export default function PracticePage() {
   const [results, setResults] = useProgressStore<Result>(STORE_KEY);
   const books = useQuestionBooks('algo');
   const firstKindRun = useRef(true);
+  // 手机竖屏：420 格会占掉一屏半、把第一题推到第二屏——默认收起，按需展开
+  const [heatOpen, setHeatOpen] = useState(
+    () => typeof window === 'undefined' || !window.matchMedia('(max-width: 720px)').matches,
+  );
 
   const onResult = (qid: string, r: Result) => {
     setResults((s) => ({ ...s, [qid]: r }));
@@ -213,8 +217,43 @@ export default function PracticePage() {
       <div className="pq-layout">
         {/* 左栏：热力图即总览+导航——分块标题就是题型切换，格子里是每一题 */}
         <aside className="pq-rail" aria-label="题型与进度热力图">
+          {/* 手机：先给一行总览开关，420 格收起后第一题回到首屏 */}
+          <button
+            type="button"
+            className="pq-heat-toggle"
+            aria-expanded={heatOpen}
+            aria-controls="pq-heat-map"
+            onClick={() => setHeatOpen((v) => !v)}
+          >
+            <span>
+              题目总览
+              <span className="pq-heat-toggle-num">
+                {totalDone}/{total}
+              </span>
+            </span>
+            <IconChevronDown size={16} />
+          </button>
           {/* 420 格，一格一题——绿=答对，红=答错，深灰=已看答案，浅灰=未作答；点击标题切题型、点击格子跳题 */}
-          <div className="pq-heatblock">
+          <div
+            className="pq-heatblock"
+            id="pq-heat-map"
+            data-open={heatOpen ? 'true' : 'false'}
+          >
+            {/* 图例放热力图上方：420 格在侧栏里要滚动才看得到底部，放底部等于没有 */}
+            <p className="pq-heat-legend">
+              <span>
+                <i data-state="right" />答对
+              </span>
+              <span>
+                <i data-state="wrong" />答错
+              </span>
+              <span>
+                <i data-state="revealed" />已看答案
+              </span>
+              <span>
+                <i />未作答
+              </span>
+            </p>
             {KINDS.map((k) => {
               const c = countFor(k);
               const short = KIND_META[k].label.replace('题', '');
@@ -298,6 +337,8 @@ export default function PracticePage() {
                 type="button"
                 className={`pq-track-seg${k === activeSeg ? ' active' : ''}`}
                 title={`第 ${k * SEGMENT + 1}–${Math.min((k + 1) * SEGMENT, visible.length)} 题 · ${segDeck(k) ? `第 ${segDeck(k)} 讲` : ''}`}
+                aria-label={`跳到第 ${k * SEGMENT + 1}–${Math.min((k + 1) * SEGMENT, visible.length)} 题`}
+                aria-current={k === activeSeg ? 'true' : undefined}
                 onClick={() => scrollToCard(k * SEGMENT)}
               >
                 <i />
