@@ -387,8 +387,8 @@ export default function PracticeCard({
         </div>
       )}
 
-      {/* 知识点标签：点击跳到对应讲次/章节的对应位置 */}
-      <div className="pq-tags" aria-label="知识点标签">
+      {/* 知识点标签与共用问问 AI 入口；仅提供公开题面，不传作答、答案或解析。 */}
+      <div className="pq-tags" aria-label="知识点标签与题目辅助工具">
         {quiz.tags.map((t) => {
           const nav = tagNav?.(t) ?? {
             href: `${ALGO_BASE}/deck/deck${t.deck}?s=${t.sec}`,
@@ -410,6 +410,13 @@ export default function PracticeCard({
             </button>
           );
         })}
+        <span className="pq-ask-ai" data-ask-ai-practice={JSON.stringify({
+          id: quiz.id,
+          label,
+          question: quiz.question,
+          options: quiz.options,
+          diagram: essayOptions?.diagram,
+        })} />
       </div>
     </div>
   );
