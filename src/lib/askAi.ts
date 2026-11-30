@@ -92,6 +92,7 @@ interface Control {
   wrap: HTMLElement;
   refresh: () => void;
   close: () => void;
+  practiceData?: string;
 }
 
 export interface AskAiController {
@@ -152,8 +153,8 @@ function collectEntries(page: HTMLElement): HeadingEntry[] {
 }
 
 /**
- * 在章节页的每个 h2/h3/h4 右侧挂「问问 AI」。
- * 不绑定具体课程：标题、章节和链接都从当前 DOM / URL 读取，所有课程共用。
+ * 为章节标题和 PracticeCard 题面挂「问问 AI」。
+ * 平台偏好、菜单、复制逻辑均共用，不绑定具体课程。
  */
 export function createAskAiController(course: string): AskAiController {
   let preferred = askProviders[0];
@@ -313,7 +314,7 @@ export function createAskAiController(course: string): AskAiController {
     if (!practice) heading.classList.add('ask-ai-heading');
     heading.appendChild(wrap);
     refresh();
-    return { heading, wrap, refresh, close };
+    return { heading, wrap, refresh, close, practiceData: heading.dataset.askAiPractice };
   };
 
   const onOutside = (event: PointerEvent) => {
@@ -350,9 +351,10 @@ export function createAskAiController(course: string): AskAiController {
     if (!page) return;
 
     // 复习模式切换会替换 section 节点：清掉已脱离文档的旧控件
-    controls = controls.filter(({ heading, wrap }) => {
-      if (heading.isConnected) return true;
+    controls = controls.filter(({ heading, wrap, practiceData }) => {
+      if (page?.contains(heading) && wrap.parentElement === heading && practiceData === heading.dataset.askAiPractice) return true;
       wrap.remove();
+      heading.classList.remove('ask-ai-heading');
       delete heading.dataset.askAi;
       return false;
     });
