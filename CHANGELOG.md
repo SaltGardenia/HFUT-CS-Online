@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.9.2 (2026-11-30)
+
+<!-- Release notes generated using configuration in .github/release.yml at main -->
+
+
+
+**Full Changelog**: https://github.com/SaltGardenia/HFUT-CS-Online/compare/v2.9.1...v2.9.2
+
 ## 2.9.1 (2026-11-29)
 
 <!-- Release notes generated using configuration in .github/release.yml at main -->
