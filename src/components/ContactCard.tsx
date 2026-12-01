@@ -84,7 +84,7 @@ export default function ContactCard({ open, onClose }: Props) {
                 <IconX size={16} />
               </button>
             </div>
-            <p className="hub-modal-tip">反馈 bug，贡献资料，勘误</p>
+            <p className="hub-modal-tip">反馈 bug，贡献资料，指出问题</p>
             {CONTACTS.map(({ key, value }) => (
               <button
                 key={key}

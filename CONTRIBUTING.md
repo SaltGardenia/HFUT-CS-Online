@@ -11,20 +11,18 @@ HFUT-CS-Online 是面向合工大计算机同学的课程资料站：把 4 个�
 
 - [在线站点](https://saltgardenia.github.io/HFUT-CS-Online/)
 - [站点架构](docs/ARCHITECTURE.md)
-- [读者勘误格式](src/content/errata/README.md)
 - [补充资料投稿规则](补充资料/README.md)
 - [Issue Tracker](https://github.com/SaltGardenia/HFUT-CS-Online/issues)
 
 ## 1. 🚀 你可以怎么贡献
 
 - 📚 **补充资料**：课件、试卷、实验指导、代码与报告，放进 `补充资料/`
-- ✍️ **提交勘误**：站内顶栏原地改正文，一键开 PR，不需要本地环境
 - 🐛 **报错 / 提建议**：开 issue，附上页面链接与截图
 - 🛠️ **改代码**：课程页、交互动画、在线练习、同步与 UI
 - 🧪 **补测试**：内容契约、题库规则、组件渲染
 - 🌐 **校对内容**：对照课件逐节检查某门课的讲义，改错字、补遗漏、修公式
 
-内容类贡献（资料、勘误、校对）不需要你会写代码。放好文件、跑一次 `npm run catalog:supplement`，就能提 PR。
+内容类贡献（资料、校对）不需要你会写代码。放好文件、跑一次 `npm run catalog:supplement`，就能提 PR。
 
 ## 2. 🛠️ 开发环境
 
@@ -77,14 +75,13 @@ src/
 │   ├── types.ts             # 算法课内容契约（DeckData / Section / QuizData …）
 │   ├── practice/            # 算法课在线练习题库
 │   ├── <course>/            # 其余课程的章节、题库、试卷（net/、os/、db/ …）
-│   ├── errata/              # 读者勘误 JSON，合并后由 errata.ts 叠加
 │   └── catalog.ts           # 【生成】课程目录统计，随提交入库
 ├── courses/                 # 课程注册表 + 31 个课程根组件
 ├── components/              # UI 组件；demos/ 下是各算法与协议动画
 ├── pages/                   # 首页、课程页、练习页、附件页
-├── lib/                     # 勘误、主题、同步、收藏、最近查看
+├── lib/                     # 主题、同步、收藏、最近查看
 ├── styles/                  # tokens.css 设计令牌 + base.css + 各课程私有样式
-└── __tests__/               # 内容 / 动画 / 题库 / 同步 / 勘误契约测试
+└── __tests__/               # 内容 / 动画 / 题库 / 同步 / 组件测试
 data/                        # 课程资料库（4 个上游仓库的整理产物，仅本地、不入库）
 补充资料/                    # 本站自有补充资料（入库，随本仓库分发）
 scripts/                     # 目录构建、内容迁移脚本
@@ -122,15 +119,6 @@ scripts/                     # 目录构建、内容迁移脚本
 ### 自测题与动画
 
 各讲自测题遵循 `QuizData` 契约。交互动画（demo block）按 `name` 注册到对应组件，新增动画需同时补 `demos.test.tsx` 可渲染的用例。计网等课程的协议动画集中在 `src/components/demos/net-*`，按 `network-registry.ts` 注册。
-
-### 读者勘误
-
-站点顶栏的铅笔入口可进入原地编辑模式：读者直接改正文 → 底部胶囊「提交勘误」→ 生成 `src/content/errata/<id>.json` 并开 PR。默认走 GitHub「新建文件」预填页（无需任何配置，GitHub 会自动 fork）；在提交弹窗里填入个人令牌则直接调用 API 建分支 / 开 PR。
-
-- 每个 PR 只新增一个 JSON，格式见 [src/content/errata/README.md](src/content/errata/README.md)。
-- 合并后由 `src/content/errata.ts` 在渲染时套用（按 `page` + `anchor` + 原文定位，匹配不到就静默跳过），不修改 `deckN.ts` 原文。
-- 若希望落回内容源：按 JSON 手工改对应段落，再删掉该文件；两者同时存在不会重复生效。
-- 改 schema 时同步更新 `src/__tests__/errata.test.ts` 的契约校验。
 
 ### 课程资料（PDF / 试卷等）
 
@@ -177,7 +165,7 @@ scripts/                     # 目录构建、内容迁移脚本
 - 一个 PR 聚焦一件事；内容类 PR（改题库 / 讲义 / 资料）请在描述里注明改动题量、涉及课程与跑过的测试。
 - 提交前本地跑过 `npm run typecheck` 与 `npm test`；CI 也会跑同样的检查。
 - 改动 UI 时附一张改动前后的截图，方便审阅。
-- 发现内容有误但不想改代码？直接开 issue 或在站点里提交勘误，都算贡献。
+- 发现内容有误但不想改代码？直接开 issue 也算贡献。
 
 ## 8. 🚀 部署
 

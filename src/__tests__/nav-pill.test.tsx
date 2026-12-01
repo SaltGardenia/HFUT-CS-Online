@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import DsCourse from '../courses/DsCourse';
-import { ErrataProvider } from '../lib/errata/context';
 import { TocProvider } from '../lib/toc';
 
 beforeEach(() => {
@@ -37,11 +36,9 @@ const show = () =>
   render(
     <MemoryRouter initialEntries={['/ds']}>
       <TocProvider>
-        <ErrataProvider>
-          <Routes>
-            <Route path="/ds/*" element={<DsCourse />} />
-          </Routes>
-        </ErrataProvider>
+        <Routes>
+          <Route path="/ds/*" element={<DsCourse />} />
+        </Routes>
       </TocProvider>
     </MemoryRouter>,
   );

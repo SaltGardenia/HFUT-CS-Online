@@ -8,7 +8,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import EeCourse from '../courses/EeCourse';
-import { ErrataProvider } from '../lib/errata/context';
 import { TocProvider } from '../lib/toc';
 
 beforeEach(() => {
@@ -42,11 +41,9 @@ const show = () =>
   render(
     <MemoryRouter initialEntries={['/ee']}>
       <TocProvider>
-        <ErrataProvider>
-          <Routes>
-            <Route path="/ee/*" element={<EeCourse />} />
-          </Routes>
-        </ErrataProvider>
+        <Routes>
+          <Route path="/ee/*" element={<EeCourse />} />
+        </Routes>
       </TocProvider>
     </MemoryRouter>,
   );

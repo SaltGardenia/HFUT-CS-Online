@@ -5,7 +5,6 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import DsCourse from '../courses/DsCourse';
 import { SimulatorCanvas } from '../components/DataStructureSimulator';
 import { SIMULATOR_CATALOG } from '../components/data-structure/catalog';
-import { ErrataProvider } from '../lib/errata/context';
 import { TocProvider } from '../lib/toc';
 
 beforeEach(() => {
@@ -40,11 +39,9 @@ const show = (path: string) =>
   render(
     <MemoryRouter initialEntries={[path]}>
       <TocProvider>
-        <ErrataProvider>
-          <Routes>
-            <Route path="/ds/*" element={<DsCourse />} />
-          </Routes>
-        </ErrataProvider>
+        <Routes>
+          <Route path="/ds/*" element={<DsCourse />} />
+        </Routes>
       </TocProvider>
     </MemoryRouter>,
   );

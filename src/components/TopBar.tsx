@@ -6,7 +6,6 @@ import { IconArrowLeft, IconMenu } from './icons';
 import ThemeToggle from './ThemeToggle';
 import SearchBox, { type SearchIndexItem } from './SearchBox';
 import AccountButton from './AccountButton';
-import ErrataButton from './ErrataButton';
 
 /** 分组菜单中的一讲/一章 */
 export interface CourseTabMenuItem {
@@ -300,9 +299,6 @@ export default function TopBar({
         )}
         <div className="topbar-ctl nav-pill">
           <ThemeToggle />
-        </div>
-        <div className="topbar-ctl nav-pill errata-slot">
-          <ErrataButton />
         </div>
         <AccountButton />
       </div>

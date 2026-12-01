@@ -5239,17 +5239,12 @@ pre.code .cl-code:empty + .cl-com {
     max-width: calc(100vw - 28px);
   }
 
-  /* 勘误胶囊出现时，阅读指示标再上移一档，避免两颗药丸贴在一起 */
-  body:has(.errata-dock) .reading-mark {
-    bottom: 72px;
-  }
-
   /* 练习页：给右下角「回到顶部」让出最后一屏，末端内容不被压住 */
   .practice-page {
     padding-bottom: 76px;
   }
 
-  /* 弹窗按钮行：小屏允许换行，按钮内文字不折成两行（勘误弹窗的三个按钮） */
+  /* 弹窗按钮行：小屏允许换行，按钮内文字不折成两行 */
   .hub-modal-actions {
     flex-wrap: wrap;
   }
