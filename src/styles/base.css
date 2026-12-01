@@ -3926,10 +3926,14 @@ pre.code .cl-code:empty + .cl-com {
   background: color-mix(in srgb, var(--ink-3) 72%, transparent);
 }
 
+/* 数字列定宽（不是 auto）：「— 0/0」与「100% 13/14」宽度不同，
+   auto 会让每行的分段条右缘随数字长短浮动（实测差 13px），条形失去可比性 */
 .pr-row-num {
   display: inline-flex;
+  justify-content: flex-end;
   align-items: baseline;
   gap: 5px;
+  width: 70px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -4568,6 +4572,9 @@ pre.code .cl-code:empty + .cl-com {
   border-radius: var(--r-l);
   background: var(--panel-solid);
   border: 1px solid var(--hairline-soft);
+  /* 标签列宽：序号徽章 20 + 间距 8 + 名称 + 行内边距，取长章名（「计算机网络体系结构」117px）不截断的宽度；
+     两栏共用，条形起止线因此跨栏重合 */
+  --ei-label-w: 166px;
   /* 题型系列色：浅色取站内既有色相的降饱和版，深色整体提亮 */
   --ei-k0: #4c7fb8; /* 单选 · 蓝 */
   --ei-k1: #8a63c9; /* 多选 · 紫 */
@@ -4671,18 +4678,22 @@ pre.code .cl-code:empty + .cl-com {
 .ei-row,
 .ei-tag-row {
   position: relative;
-  display: flex;
+  /* 网格而非 flex：标签列设同一固定宽度，两栏（考点分布 / 高频考点）的
+     条形起止线因此落在同一条竖线上，跨栏也能直接比长短 */
+  display: grid;
+  grid-template-columns: var(--ei-label-w) minmax(0, 1fr) auto;
   align-items: center;
-  gap: 10px;
+  column-gap: 10px;
   padding: 3px 4px;
   border-radius: 8px;
 }
+/* 标签列：网格第一列定宽（见 --ei-label-w），内部「徽章 + 名称」排布。
+   定宽而非 min-width —— min-width 会被长章名撑开，同块条形左缘就参差了。 */
 .ei-row-label {
-  flex: none;
   display: flex;
   align-items: center;
   gap: 8px;
-  min-width: 128px;
+  min-width: 0;
 }
 .ei-no {
   flex: none;
@@ -4705,8 +4716,30 @@ pre.code .cl-code:empty + .cl-com {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* 高频考点 / 易错考点行没有 .ei-row-label 包裹：圆点与名称各占一个网格项，
+   要把它们收进同一列（第 1 列），条轨才与左栏落在同一竖线上 */
+.ei-tag-row > .ei-dot,
+.ei-tag-row > .ei-row-name {
+  grid-column: 1;
+  grid-row: 1;
+}
+.ei-tag-row > .ei-dot {
+  justify-self: start;
+}
+.ei-tag-row > .ei-row-name {
+  min-width: 0;
+  /* 让出圆点 + 间距，避免名称压在圆点上 */
+  padding-left: 18px;
+}
+.ei-tag-row > .ei-track {
+  grid-column: 2;
+  grid-row: 1;
+}
+.ei-tag-row > .ei-row-nums {
+  grid-column: 3;
+  grid-row: 1;
+}
 .ei-track {
-  flex: 1;
   min-width: 0;
   height: 14px;
   border-radius: 4px;
@@ -4742,7 +4775,6 @@ pre.code .cl-code:empty + .cl-com {
   }
 }
 .ei-row-nums {
-  flex: none;
   width: 96px;
   text-align: right;
   font-size: 12px;
@@ -4803,12 +4835,14 @@ pre.code .cl-code:empty + .cl-com {
   box-shadow: none;
 }
 
-/* 悬停明细：行内弹出，不进 JS；背景必须不透明（panel-solid），否则行文字会透出来 */
+/* 悬停明细：行内弹出，不进 JS；背景必须不透明（panel-solid），否则行文字会透出来。
+   行本身是网格，弹层是绝对定位的网格项——显式给 grid-area，避免它撑出额外行高 */
 .ei-tip {
   position: absolute;
   z-index: 30;
   left: 4px;
   top: calc(100% + 4px);
+  grid-area: 1 / 1;
   display: none;
   flex-direction: column;
   gap: 2px;
@@ -4899,21 +4933,35 @@ pre.code .cl-code:empty + .cl-com {
   .exam-insights {
     padding: 14px 14px 12px;
   }
+  /* 小屏：名称与数字同行，条轨换到第二行通栏。
+     仍是网格（行定义改了），两栏的条轨起止线依旧重合 */
   .ei-row,
   .ei-tag-row {
-    flex-wrap: wrap;
+    grid-template-columns: minmax(0, 1fr) auto;
     row-gap: 4px;
   }
   .ei-row-label {
+    grid-column: 1;
+    grid-row: 1;
     min-width: 0;
-    max-width: calc(100% - 70px);
   }
-  .ei-track {
-    order: 3;
-    flex-basis: 100%;
+  .ei-tag-row > .ei-dot {
+    grid-column: 1;
+    grid-row: 1;
   }
-  .ei-row-nums {
-    margin-left: auto;
+  .ei-tag-row > .ei-row-name {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .ei-track,
+  .ei-tag-row > .ei-track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .ei-row-nums,
+  .ei-tag-row > .ei-row-nums {
+    grid-column: 2;
+    grid-row: 1;
     width: auto;
   }
   .ei-m-paper {
