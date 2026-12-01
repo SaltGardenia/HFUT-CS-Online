@@ -30,7 +30,7 @@
 
 - **期末周，按课程复习。** 不必在网盘和聊天记录里翻课件。有讲义的课程都带章节导航；算法课是内容最全的样板——八讲讲义、24 个可交互算法动画、36 道自测题与 420 题在线练习。
 - **只要原始资料。** 课件、试卷、实验材料按「学期 → 课程 → 课件 / 试题 / 附件」归档，附件页保留目录层级，每一行都能一键跳到 GitHub raw 下载，文件的上传者也会标出来。
-- **顺手把错误改掉。** 读到错字、过时的协议描述或算错的复杂度，直接开 issue 或提 PR 改正，不用等下一次内容改版。
+- **顺手把错误改掉。** 读到错字、过时的协议描述或算错的复杂度，直接提 PR 或开 issue 指出位置，不用等下一次内容改版。
 
 ## 从哪里开始
 
@@ -40,7 +40,7 @@
 | 本地跑起来改点东西 | [本地运行](#本地运行) |
 | 找某门课的讲义 / 试卷 | [课程目录](#课程目录) |
 | 直接下载课件、实验材料 | 进入课程页 →「附件」 |
-| 纠正一处内容错误 | [开 issue](https://github.com/SaltGardenia/HFUT-CS-Online/issues/new/choose) |
+| 纠正一处内容错误 | [校对与勘误](CONTRIBUTING.md#校对与勘误) |
 | 投稿资料 / 新增一门课 | [贡献指南](CONTRIBUTING.md) |
 | 理解路由与数据流 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | 接入账号同步 | [docs/supabase-sync.md](docs/supabase-sync.md) |
@@ -175,6 +175,7 @@ scripts/build-catalog.mjs    # 扫描 data/ 与 补充资料/ → catalog.ts + �
 不需要会写代码也能贡献：
 
 - **报错 / 提建议**：开 [issue](https://github.com/SaltGardenia/HFUT-CS-Online/issues)，附页面链接与截图。
+- **纠正内容错误**：直接改 `src/content/` 里的对应段落提 PR，或开 issue 指出位置，见 [校对与勘误](CONTRIBUTING.md#校对与勘误)。
 - **投稿资料**：把课件、试卷、实验材料放进 `补充资料/` 对应目录，跑 `npm run catalog:supplement` 后提 PR（CI 会校验生成物是否最新）。
 - **改代码**：环境、内容契约、题库规则、样式约定与提交规范都在 [CONTRIBUTING.md](CONTRIBUTING.md)。
 

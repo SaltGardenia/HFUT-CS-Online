@@ -5,8 +5,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        手边没有课件依据、想请维护者核对，或者需要讨论的改动，都可以在这里提。
-        有明确改法的小改动也可以直接提 PR。
+        小改动其实不用开 issue：站点顶栏的铅笔按钮可以直接原地改正文并一键提 PR。
+        这里适合需要讨论的较大改动，或者手边没有课件依据、想请维护者核对的情况。
   - type: input
     id: course
     attributes:
