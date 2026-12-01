@@ -174,6 +174,29 @@ describe('练习报告渲染', () => {
     expect(container.querySelectorAll('.pr-dot').length).toBeGreaterThanOrEqual(2);
   });
 
+  it('散点在点内标章号，不靠颜色区分（一课一色，章级配色不存在）', () => {
+    const { container } = mount(
+      <PracticeReport
+        title="全部习题报告"
+        questions={qs}
+        results={results({ h1: 'right', h2: 'wrong', h4: 'revealed' })}
+      />,
+    );
+    const groups = [...container.querySelectorAll('.pr-dot-g')];
+    expect(groups.length).toBeGreaterThanOrEqual(2);
+    // 每个散点都带一个章号数字（deck 0 用「–」占位）
+    const labels = groups.map((g) => g.querySelector('.pr-dot-no')?.textContent?.trim());
+    expect(labels).toEqual(groups.map((g) => g.querySelector('.pr-dot-no')?.textContent?.trim()));
+    expect(labels.every((t) => t && /^\d+$|^–$/.test(t))).toBe(true);
+    // 章号标注与「分章掌握」的章号一一对应：只保留有作答的章，故为 [1]
+    const nums = labels.filter((t) => t !== '–').map(Number).sort((a, b) => a - b);
+    expect(nums).toEqual([1]);
+    // 图例已移除
+    expect(container.querySelector('.pr-legend')).toBeNull();
+    // 散点本身不带章色变量（不依赖 --dot）
+    expect(container.querySelector('.pr-dot')?.getAttribute('style')).toBeFalsy();
+  });
+
   it('知识点行可跳转（tagNav），deck 0 的知识点行不可跳', () => {
     const { container } = mount(
       <PracticeReport

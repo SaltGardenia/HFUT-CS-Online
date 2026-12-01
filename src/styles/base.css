@@ -3995,32 +3995,26 @@ pre.code .cl-code:empty + .cl-com {
   opacity: 0.75;
   font-size: 10px;
 }
+/* 散点：点内直接标章号（全站一课一色，没有章级配色，颜色无法区分章节）。
+   实心 = 该章作答 ≥2 题；空心 = 样本不足，统计不稳 */
 .pr-dot {
-  fill: var(--dot, var(--ink-3));
+  fill: var(--deck-accent);
 }
-.pr-dot[data-hollow] {
+.pr-dot-g[data-hollow] .pr-dot {
   fill: var(--panel-solid);
-  stroke: var(--dot, var(--ink-3));
+  stroke: var(--deck-accent);
   stroke-width: 1.6;
 }
-.pr-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
-  margin-top: 8px;
+.pr-dot-no {
+  fill: var(--panel-solid);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  pointer-events: none;
+  user-select: none;
 }
-.pr-legend-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 11px;
-  color: var(--ink-3);
-}
-.pr-legend-item i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--ink-3);
+.pr-dot-g[data-hollow] .pr-dot-no {
+  fill: var(--deck-accent);
 }
 
 @media (max-width: 640px) {

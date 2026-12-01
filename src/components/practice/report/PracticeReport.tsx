@@ -198,13 +198,20 @@ export default function PracticeReport({ title, questions, results, deckMeta, ta
 
 /* ---------------------------------------------------------- 覆盖 × 掌握散点 */
 
-/** viewBox 尺寸与内边距（底部留双行：刻度 + 轴题） */
+/** viewBox 尺寸与内边距（底部留双行：刻度 + 轴题；四周留出散点半径，避免圆被 viewBox 切掉） */
 const W = 340;
 const H = 212;
+const R_DOT = 8;
 const L = 42;
 const R = 16;
 const T = 18;
 const B = 36;
+
+/**
+ * 散点半径 8：贴边的点（覆盖 0% 或掌握 100%）会压在绘图区边框上、甚至越过 viewBox。
+ * 左右留 R_DOT、顶部留 T + R_DOT，保证圆完整可见。
+ */
+const PAD = R_DOT;
 
 function Scatter({
   summary,
@@ -224,6 +231,48 @@ function Scatter({
   const Y = (v: number) => T + ih * (1 - v);
   const cov = summary.coverage;
   const mast = summary.mastery;
+
+  // 坐标映射后再夹一次：覆盖 0% / 掌握 100% 这类贴边的点会被裁一半，向内收 PAD
+  const clampX = (v: number) => Math.min(Math.max(v, L + PAD), W - R - PAD);
+  const clampY = (v: number) => Math.min(Math.max(v, T + PAD), H - B - PAD);
+
+  /**
+   * 重叠消解：同章题量/掌握率相同时两点会完全重合（只看到一个），
+   * 半径加大后更明显。按「先来后到」把撞在一起的点沿最小位移方向推开半个直径，
+   * 只影响绘制位置，数值仍看 title。最多迭代 8 轮，够用且不会无限推。
+   */
+  const placed = (() => {
+    const list = pts.map((row) => ({
+      row,
+      cx: clampX(X(row.answered / row.total)),
+      cy: clampY(Y(row.right / row.answered)),
+    }));
+    const MIN = R_DOT * 2 + 1; // 半径相加 + 1px 缝隙
+    for (let iter = 0; iter < 8; iter++) {
+      let moved = false;
+      for (let i = 0; i < list.length; i++) {
+        for (let j = i + 1; j < list.length; j++) {
+          const a = list[i];
+          const b = list[j];
+          const dx = b.cx - a.cx;
+          const dy = b.cy - a.cy;
+          const dist = Math.hypot(dx, dy);
+          if (dist >= MIN) continue;
+          moved = true;
+          // 完全重合时给一个确定的斜向偏移，避免除零
+          const ux = dist > 0.01 ? dx / dist : 0.7071;
+          const uy = dist > 0.01 ? dy / dist : 0.7071;
+          const push = (MIN - dist) / 2 + 0.5;
+          a.cx = clampX(a.cx - ux * push);
+          a.cy = clampY(a.cy - uy * push);
+          b.cx = clampX(b.cx + ux * push);
+          b.cy = clampY(b.cy + uy * push);
+        }
+      }
+      if (!moved) break;
+    }
+    return list;
+  })();
 
   return (
     <div className="pr-block" role="group" aria-label="覆盖与掌握散点">
@@ -260,35 +309,24 @@ function Scatter({
           优先复习
         </text>
 
-        {/* 章散点：点色 = 章色；作答 <2 题空心（统计不稳） */}
-        {pts.map((r) => {
+        {/* 章散点：点内直接写章号——全站已定稿「一课一色」，没有章级配色可区分，
+            只能靠点上的数字对应到上方「分章掌握」的章号。作答 <2 题空心（统计不稳） */}
+        {placed.map(({ row: r, cx, cy }) => {
           const meta = metaOf(r.deck);
           const hollow = r.answered < 2;
           return (
-            <circle
-              key={r.deck}
-              className="pr-dot"
-              cx={X(r.answered / r.total)}
-              cy={Y(r.right / r.answered)}
-              r={5.5}
-              data-hollow={hollow || undefined}
-              style={r.deck > 0 ? ({ '--dot': meta.color } as React.CSSProperties) : undefined}
-            >
+            <g key={r.deck} className="pr-dot-g" data-hollow={hollow || undefined}>
+              <circle className="pr-dot" cx={cx} cy={cy} r={R_DOT} />
+              <text className="pr-dot-no" x={cx} y={cy} textAnchor="middle" dominantBaseline="central">
+                {r.deck > 0 ? r.deck : '–'}
+              </text>
               <title>
                 {`${meta.name}：覆盖 ${Math.round((r.answered / r.total) * 100)}% · 掌握 ${Math.round((r.right / r.answered) * 100)}%（对 ${r.right} / 错 ${r.wrong} / 看答案 ${r.revealed}）`}
               </title>
-            </circle>
+            </g>
           );
         })}
       </svg>
-      <div className="pr-legend" aria-hidden="true">
-        {pts.map((r) => (
-          <span key={r.deck} className="pr-legend-item">
-            <i style={r.deck > 0 ? { background: metaOf(r.deck).color } : undefined} />
-            {metaOf(r.deck).name}
-          </span>
-        ))}
-      </div>
     </div>
   );
 }
