@@ -3761,6 +3761,8 @@ pre.code .cl-code:empty + .cl-com {
   margin-top: 44px;
   border-top: 1px solid var(--hairline-soft);
   padding-top: 26px;
+  /* 分章榜 / 知识点榜的并排阈值按报告自身宽度判断（各页版心宽度不同） */
+  container-type: inline-size;
 }
 .pr-report h2 {
   margin: 0 0 6px;
@@ -3801,6 +3803,29 @@ pre.code .cl-code:empty + .cl-com {
 
 .pr-block {
   margin-top: 22px;
+}
+/* 分章榜 / 知识点榜并排：宽屏左右两栏，窄屏（含报告自身窄于阈值）回落为上下堆叠。
+   用容器查询而不是视口查询——答题页与练习首页的版心宽度不同，按报告实际宽度判断更准。 */
+.pr-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px 26px;
+  align-items: start;
+}
+@container (min-width: 840px) {
+  .pr-cols:not([data-single]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* 并排后每栏只有一半宽：名称列收窄，避免挤掉进度条 */
+.pr-cols .pr-block {
+  min-width: 0;
+}
+@container (min-width: 840px) {
+  .pr-cols:not([data-single]) .pr-row {
+    grid-template-columns: minmax(6em, 8.5em) minmax(0, 1fr) auto;
+    gap: 8px;
+  }
 }
 .pr-block-title {
   display: flex;

@@ -190,6 +190,31 @@ describe('练习报告渲染', () => {
     expect(container.textContent).toContain('课件未收录');
   });
 
+  it('分章榜与知识点榜同处一个并排容器', () => {
+    const { container } = mount(
+      <PracticeReport title="全部习题报告" questions={qs} results={results({ h1: 'right', h2: 'wrong', h4: 'revealed' })} />,
+    );
+    const cols = container.querySelector('.pr-cols')!;
+    expect(cols).not.toBeNull();
+    expect(cols.hasAttribute('data-single')).toBe(false);
+    // 并排的两个模块：分章掌握 + 知识点掌握
+    expect([...cols.children].map((c) => c.getAttribute('aria-label'))).toEqual(['分章掌握', '知识点掌握']);
+    // 散点仍在并排区之外（整行宽度）
+    expect(cols.querySelector('.pr-scatter')).toBeNull();
+  });
+
+  it('没有知识点数据时，分章榜独占整行（data-single）', () => {
+    // 题库没有任何知识点标签：知识点榜不渲染，并排容器退化为单栏
+    const untagged = [q('j1', 'single'), q('j2', 'fill')];
+    const { container } = mount(
+      <PracticeReport title="本卷报告" questions={untagged} results={results({ j1: 'right', j2: 'wrong' })} />,
+    );
+    const cols = container.querySelector('.pr-cols')!;
+    expect(cols.hasAttribute('data-single')).toBe(true);
+    expect(cols.children).toHaveLength(1);
+    expect(cols.firstElementChild?.getAttribute('aria-label')).toBe('分章掌握');
+  });
+
   it('知识点超过 8 条：默认收起，可展开全部', () => {
     const many = Array.from({ length: 12 }, (_, i) => q(`i${i}`, 'single', [1, `知识点${i}`]));
     const rs = Object.fromEntries(many.map((x, i) => [x.id, i % 2 === 0 ? ('right' as const) : ('wrong' as const)]));

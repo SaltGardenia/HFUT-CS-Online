@@ -112,79 +112,83 @@ export default function PracticeReport({ title, questions, results, deckMeta, ta
         </div>
       </div>
 
-      {/* ② 分章掌握榜：按掌握率降序（排行榜语言） */}
-      <div className="pr-block" role="group" aria-label="分章掌握">
-        <h3 className="pr-block-title">分章掌握</h3>
-        <div className="pr-rows">
-          {deckSorted.map((r: DeckRow) => {
-            const meta = metaOf(r.deck);
-            return (
-              <div key={r.deck} className="pr-row" title={tallyTip(r)}>
-                <span className="pr-row-name">
-                  <i className="pr-no" style={r.deck > 0 ? { background: meta.color } : undefined}>
-                    {r.deck > 0 ? r.deck : ''}
-                  </i>
-                  {meta.name}
-                </span>
-                <SegmentBar t={r} />
-                <span className="pr-row-num">
-                  <b>{pctText(masteryOf(r)) ?? '—'}</b>
-                  <small>
-                    {r.right}/{r.answered}
-                  </small>
-                </span>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* ③ 知识点掌握榜：薄弱优先，默认前 8 条 */}
-      {tagsSorted.length > 0 && (
-        <div className="pr-block" role="group" aria-label="知识点掌握">
-          <h3 className="pr-block-title">
-            知识点掌握
-            <span className="pr-block-cap">
-              {tagsSorted.length} 个已作答 · 薄弱 {weak.length}
-            </span>
-          </h3>
+      {/* ②③ 分章榜与知识点榜：宽屏左右并排（两栏各自独立滚动的高度，不拉齐）；
+          知识点榜无数据时章榜独占整行 */}
+      <div className="pr-cols" data-single={tagsSorted.length === 0 || undefined}>
+        {/* ② 分章掌握榜：按掌握率降序（排行榜语言） */}
+        <div className="pr-block" role="group" aria-label="分章掌握">
+          <h3 className="pr-block-title">分章掌握</h3>
           <div className="pr-rows">
-            {shownTags.map((t) => {
-              const nav = navOf(t);
-              const name = decodeEntities(t.text);
+            {deckSorted.map((r: DeckRow) => {
+              const meta = metaOf(r.deck);
               return (
-                <div key={`${t.deck}|${t.text}`} className="pr-row" data-small={t.total < MIN_SAMPLE || undefined} title={tallyTip({ ...t, pending: t.total - t.answered })}>
+                <div key={r.deck} className="pr-row" title={tallyTip(r)}>
                   <span className="pr-row-name">
-                    <i className="pr-no" style={t.deck > 0 ? { background: metaOf(t.deck).color } : undefined}>
-                      {t.deck > 0 ? t.deck : ''}
+                    <i className="pr-no" style={r.deck > 0 ? { background: meta.color } : undefined}>
+                      {r.deck > 0 ? r.deck : ''}
                     </i>
-                    {nav ? (
-                      <button type="button" className="pr-tag-link" title={nav.tip} onClick={() => navigate(nav.href)}>
-                        {name}
-                      </button>
-                    ) : (
-                      name
-                    )}
-                    {t.total < MIN_SAMPLE && <small className="pr-n">{t.total} 题</small>}
+                    {meta.name}
                   </span>
-                  <SegmentBar t={{ ...t, pending: t.total - t.answered }} />
+                  <SegmentBar t={r} />
                   <span className="pr-row-num">
-                    <b>{pctText(masteryOf(t)) ?? '—'}</b>
+                    <b>{pctText(masteryOf(r)) ?? '—'}</b>
                     <small>
-                      {t.right}/{t.answered}
+                      {r.right}/{r.answered}
                     </small>
                   </span>
                 </div>
               );
             })}
           </div>
-          {tagsSorted.length > 8 && (
-            <button type="button" className="pr-more" onClick={() => setShowAllTags((v) => !v)}>
-              {showAllTags ? '收起' : `展开全部 ${tagsSorted.length} 个知识点`}
-            </button>
-          )}
         </div>
-      )}
+
+        {/* ③ 知识点掌握榜：薄弱优先，默认前 8 条 */}
+        {tagsSorted.length > 0 && (
+          <div className="pr-block" role="group" aria-label="知识点掌握">
+            <h3 className="pr-block-title">
+              知识点掌握
+              <span className="pr-block-cap">
+                {tagsSorted.length} 个已作答 · 薄弱 {weak.length}
+              </span>
+            </h3>
+            <div className="pr-rows">
+              {shownTags.map((t) => {
+                const nav = navOf(t);
+                const name = decodeEntities(t.text);
+                return (
+                  <div key={`${t.deck}|${t.text}`} className="pr-row" data-small={t.total < MIN_SAMPLE || undefined} title={tallyTip({ ...t, pending: t.total - t.answered })}>
+                    <span className="pr-row-name">
+                      <i className="pr-no" style={t.deck > 0 ? { background: metaOf(t.deck).color } : undefined}>
+                        {t.deck > 0 ? t.deck : ''}
+                      </i>
+                      {nav ? (
+                        <button type="button" className="pr-tag-link" title={nav.tip} onClick={() => navigate(nav.href)}>
+                          {name}
+                        </button>
+                      ) : (
+                        name
+                      )}
+                      {t.total < MIN_SAMPLE && <small className="pr-n">{t.total} 题</small>}
+                    </span>
+                    <SegmentBar t={{ ...t, pending: t.total - t.answered }} />
+                    <span className="pr-row-num">
+                      <b>{pctText(masteryOf(t)) ?? '—'}</b>
+                      <small>
+                        {t.right}/{t.answered}
+                      </small>
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+            {tagsSorted.length > 8 && (
+              <button type="button" className="pr-more" onClick={() => setShowAllTags((v) => !v)}>
+                {showAllTags ? '收起' : `展开全部 ${tagsSorted.length} 个知识点`}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
 
       {/* ④ 覆盖 × 掌握散点：一章一点，均值虚线分象限（≥2 个已作答章才画） */}
       <Scatter summary={summary} deckRows={deckSorted} metaOf={metaOf} />
