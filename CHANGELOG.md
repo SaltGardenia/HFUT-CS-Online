@@ -1,5 +1,21 @@
 # Changelog
 
+## 3.0.0 (2026-12-01)
+
+<!-- Release notes generated using configuration in .github/release.yml at main -->
+
+## What's Changed
+### 新功能
+* feat(practice): 练习报告分章掌握与知识点掌握改为左右并排 by @SaltGardenia in https://github.com/SaltGardenia/HFUT-CS-Online/pull/98
+* feat!: 删除勘误功能 by @SaltGardenia in https://github.com/SaltGardenia/HFUT-CS-Online/pull/99
+### 修复
+* fix(hub): 首页品牌胶囊点击回到顶部 by @SaltGardenia in https://github.com/SaltGardenia/HFUT-CS-Online/pull/96
+* fix(ui): 练习条形图左右边缘对齐，跨栏可直接比长短 by @SaltGardenia in https://github.com/SaltGardenia/HFUT-CS-Online/pull/100
+* fix(practice): 覆盖×掌握散点改为点内标章号，删除失效图例 by @SaltGardenia in https://github.com/SaltGardenia/HFUT-CS-Online/pull/101
+
+
+**Full Changelog**: https://github.com/SaltGardenia/HFUT-CS-Online/compare/v2.11.0...v3.0.0
+
 ## 2.11.0 (2026-11-30)
 
 <!-- Release notes generated using configuration in .github/release.yml at main -->
