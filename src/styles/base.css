@@ -5697,7 +5697,7 @@ pre.code .cl-code:empty + .cl-com {
 .account-resume:focus-visible { outline: 2px solid var(--deck-accent); outline-offset: 2px; }
 .account-resume:disabled { opacity: .5; cursor: default; }
 .account-sync-error { color: var(--hot); font-size: 11px; line-height: 1.5; margin: 5px 0 0; }
-.account-header-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 4px 12px; }
+.account-header-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 4px 8px; }
 .account-header-actions .account-menu-item { display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; min-width: 0; padding: 8px 10px; border: 1px solid var(--hairline-soft); border-radius: 9px; background: var(--panel-solid); text-align: center; }
 .account-header-actions .account-menu-item:hover:not(:disabled) { background: var(--panel-2); }
 .account-header-actions .account-menu-item:disabled { opacity: .55; cursor: default; }
@@ -5716,7 +5716,8 @@ pre.code .cl-code:empty + .cl-com {
   .account-nick { display: none; }
 }
 /* 账号菜单底部「退出登录」：与上方两枚操作按钮同宽，单独一行 */
-.account-signout { display: flex; align-items: center; justify-content: center; width: calc(100% - 8px); margin: 0 4px 2px; padding: 8px 10px; border: 1px solid var(--hairline-soft); border-radius: 9px; background: var(--panel-solid); font-size: 12.5px; }
+/* 退出登录：与上排两枚操作按钮间距收紧成一排，与下方「最近阅读」拉开，避免贴边 */
+.account-signout { display: flex; align-items: center; justify-content: center; width: calc(100% - 8px); margin: 0 4px 14px; padding: 8px 10px; border: 1px solid var(--hairline-soft); border-radius: 9px; background: var(--panel-solid); font-size: 12.5px; }
 
 /* 注册密保分组：只是把三段字段收进一组，不加底色，与上方字段同语言 */
 .auth-security { margin: 2px 0 4px; padding: 12px 0 0; border: 0; border-top: 1px solid var(--hairline-soft); }
