@@ -27,6 +27,7 @@ import {
   type FavoritePushDraft,
   type ProgressPushDraft,
 } from './merge';
+import type { SecuritySetup } from './account-types';
 import type {
   FavoriteMeta,
   ProgressMeta,
@@ -40,6 +41,8 @@ const PUSH_DEBOUNCE_MS = 900;
 const RETRY_MS = [4000, 12000, 30000];
 const FOCUS_PULL_MS = 60_000;
 const RECENT_MAX = 8;
+/** backend 抛这个 message 表示老库缺新表/新函数，调用方据此降级而不是报错 */
+const UNSUPPORTED = 'SECURITY_UNSUPPORTED';
 
 interface SentProgress {
   key: string;
@@ -185,13 +188,28 @@ class SyncManager {
     if (user) await this.attach(user);
   }
 
-  async signUp(email: string, password: string): Promise<{ needsConfirm: boolean }> {
+  /** 注册。security 有值且注册后立即有会话时，顺手写入密保。
+   *  老库缺密保表时 securitySaved=false，注册本身照常成功。 */
+  async signUp(
+    email: string,
+    password: string,
+    security?: SecuritySetup,
+  ): Promise<{ needsConfirm: boolean; securitySaved: boolean }> {
     const result = await this.requireBackend().signUp(email.trim(), password);
+    let securitySaved = false;
     if (!result.needsConfirm) {
       const user = await this.requireBackend().getSession();
+      if (user && security) {
+        try {
+          await this.requireBackend().saveSecurity(security);
+          securitySaved = true;
+        } catch {
+          securitySaved = false;
+        }
+      }
       if (user) await this.attach(user);
     }
-    return result;
+    return { ...result, securitySaved };
   }
 
   async signOut(): Promise<void> {
@@ -199,6 +217,81 @@ class SyncManager {
       await this.backend?.signOut();
     } finally {
       this.detach();
+    }
+  }
+
+  /* ---------------------------------------------------------- 账号管理 */
+
+  /** 写入/覆盖本人密保；老库缺表时返回 false（设置页据此提示） */
+  async saveSecurity(setup: SecuritySetup): Promise<boolean> {
+    try {
+      await this.requireBackend().saveSecurity(setup);
+      return true;
+    } catch (e) {
+      if (e instanceof Error && e.message === UNSUPPORTED) return false;
+      throw e;
+    }
+  }
+
+  /** 找回密码第 ① 步：取该邮箱的密保问题（登录前可调） */
+  async getSecurityQuestion(email: string) {
+    return this.requireBackend().getSecurityQuestion(email);
+  }
+
+  /** 找回密码第 ② 步：提交答案哈希换一次性令牌 */
+  async verifySecurityAnswer(email: string, answerHash: string) {
+    return this.requireBackend().verifySecurityAnswer(email, answerHash);
+  }
+
+  /** 找回密码第 ③ 步：令牌 + 新密码 → 改密，成功后清本机并回到游客态 */
+  async resetPasswordWithToken(token: string, password: string) {
+    const result = await this.requireBackend().resetPasswordWithToken(token, password);
+    if (result.ok) {
+      this.detach();
+    }
+    return result;
+  }
+
+  async updateDisplayName(name: string): Promise<void> {
+    await this.requireBackend().updateDisplayName(name);
+    await this.loadProfile();
+  }
+
+  async changePassword(password: string): Promise<void> {
+    await this.requireBackend().changePassword(password);
+  }
+
+  /** 注销：删服务端账号（级联清掉全部学习数据），然后清本机回到游客态 */
+  async deleteAccount(): Promise<void> {
+    if (this.pushTimer !== null) {
+      window.clearTimeout(this.pushTimer);
+      this.pushTimer = null;
+    }
+    await this.requireBackend().deleteAccount();
+    try {
+      await this.backend?.signOut();
+    } catch {
+      /* 用户已删除，会话失效属正常 */
+    }
+    this.detach();
+  }
+
+  /** 拉一次本人资料（昵称），只影响展示，失败静默 */
+  private async loadProfile() {
+    const user = this.state.user;
+    if (!this.backend || !user) return;
+    try {
+      const profile = await this.backend.getProfile();
+      if (!profile || this.state.user?.id !== user.id) return;
+      this.setState({
+        user: {
+          ...this.state.user,
+          displayName: profile.displayName ?? undefined,
+          createdAt: this.state.user.createdAt ?? profile.createdAt ?? undefined,
+        },
+      });
+    } catch {
+      /* 资料只影响展示 */
     }
   }
 
@@ -281,6 +374,7 @@ class SyncManager {
     const saved = Number(local.readRaw('hb-last-sync:' + user.id));
     this.setState({ ready: true, user, status: 'syncing', error: null,
       lastSyncedAt: Number.isFinite(saved) && saved > 0 ? saved : null });
+    void this.loadProfile();
 
     // 换账号登录：先清掉上一位用户留在本机的缓存（云端仍保留其数据）
     const owner = local.readOwner();
@@ -347,6 +441,10 @@ class SyncManager {
       window.clearTimeout(this.pushTimer);
       this.pushTimer = null;
     }
+    // 退出登录 = 回到游客态：清掉本机缓存。否则 A 退出后 B 登录，B 会把 A 留在本机的数据
+    // 当成「游客进度」合并上传；云端数据不受影响，A 重新登录会全部合并回来。
+    local.clearUserData();
+    local.clearOwner();
     this.setState({ ready: true, status: 'guest', user: null, error: null, lastSyncedAt: null });
   }
 

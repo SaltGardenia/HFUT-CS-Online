@@ -59,6 +59,9 @@ const EeCourse = lazy(() => import('./courses/EeCourse'));
 const D2XCourse = lazy(() => import('./courses/D2XCourse'));
 /** 学习通题库（毛概背题）：不走课程外壳，首页「学习通题库」栏接入 */
 const QuizCourse = lazy(() => import('./pages/quiz/QuizCourse'));
+/** 账号设置与找回密码：独立页面，顶栏只有返回与标题 */
+const AccountPage = lazy(() => import('./pages/AccountPage'));
+const AccountRecoverPage = lazy(() => import('./pages/AccountRecoverPage'));
 
 /** 旧版单课程链接 → /algo/*（历史收藏与外链不失效） */
 function LegacyDeckRedirect() {
@@ -92,6 +95,9 @@ export default function App() {
       <Suspense fallback={null}>
       <Routes>
         <Route path="/" element={<CourseHubPage />} />
+        {/* 账号：设置在登录后可用，找回密码不需要登录 */}
+        <Route path="/account" element={<AccountPage />} />
+        <Route path="/account/recover" element={<AccountRecoverPage />} />
         <Route path={`${ALGO_BASE}/*`} element={<AlgorithmCourse />} />
         <Route path={`${OS_BASE}/*`} element={<OsCourse />} />
         <Route path={`${NET_BASE}/*`} element={<NetworkCourse />} />

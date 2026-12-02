@@ -17,7 +17,7 @@ function syncTime(t: number | null) {
 }
 
 /** 只在账户菜单打开时挂载，刷新本地快照，不轮询云端。 */
-export default function AccountSyncPanel({ sync, onSignOut, onClose }: { sync: SyncState; onSignOut: () => void; onClose: () => void }) {
+export default function AccountSyncPanel({ sync, onSignOut, onClose, onOpenSettings }: { sync: SyncState; onSignOut: () => void; onClose: () => void; onOpenSettings: () => void }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const slug = accountCourseSlug(pathname);
@@ -73,7 +73,8 @@ export default function AccountSyncPanel({ sync, onSignOut, onClose }: { sync: S
     { label: '收藏本', n: scoped.questionFavorites, kind: 'fav' as const },
   ];
   return <>
-    <div className="account-menu-mail" title={sync.user.email ?? ''}>{sync.user.email ?? '账号'}</div>
+    <div className="account-menu-mail" title={sync.user.email ?? ''}>{sync.user.displayName || sync.user.email || '账号'}</div>
+    {sync.user.displayName && sync.user.email && <div className="account-registration">{sync.user.email}</div>}
     {sync.user.createdAt && <div className="account-registration">注册于 {new Date(sync.user.createdAt).toLocaleDateString('zh-CN')}</div>}
     <div className="account-sync-line" role="status">
       <span className={'account-sync-state ' + (sync.status === 'synced' && (partial || pending) ? 'partial' : sync.status)}>
@@ -85,8 +86,9 @@ export default function AccountSyncPanel({ sync, onSignOut, onClose }: { sync: S
       <button type="button" className="account-menu-item account-sync-action" disabled={sync.status === 'syncing'} onClick={() => void syncManager.syncNow()}>
         <span>{sync.status === 'syncing' ? '正在同步…' : '立即同步'}</span><span aria-hidden="true">↻</span>
       </button>
-      <button type="button" className="account-menu-item danger account-signout" onClick={onSignOut}>退出登录</button>
+      <button type="button" className="account-menu-item account-settings-action" onClick={onOpenSettings}>账号设置</button>
     </div>
+    <button type="button" className="account-menu-item danger account-signout" onClick={onSignOut}>退出登录</button>
     {latest && <div className="account-latest">
       <div className="account-latest-copy"><span>最近阅读</span><b title={latestCourse?.name}>{latestCourse?.name}{readingChapterLabel(latest.page) !== '上次阅读篇目' ? ' · ' + readingChapterLabel(latest.page) : ''}</b></div>
       <button type="button" className="account-resume" disabled={opening} onClick={() => void resume()} aria-label="跳转到最近阅读的位置">

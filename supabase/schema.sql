@@ -597,4 +597,244 @@ revoke all on public.user_quiz_cards from anon;
 revoke all on function public.sync_push_quiz(jsonb) from public;
 revoke all on function public.sync_push_quiz(jsonb) from anon;
 grant execute on function public.sync_push_quiz(jsonb) to authenticated;
+-- ================================================================
+-- 账号密保 · 免邮箱找回密码（2026-12 追加；整段可重复执行）
+--
+-- 流程（全程不发邮件）：
+--   注册    邮箱 + 密码 + 密保问题 + 答案 + 自建密语
+--           → 前端算 PBKDF2 哈希，写入 user_security
+--   找回 ①  输邮箱 → get_security_question()   返回问题与盐（不含哈希）
+--   找回 ②  答案 + 密语 → 前端用同一盐复算哈希 → compare_security_answer()
+--   找回 ③  答案正确 → 签发一次性令牌（10 分钟、单次）
+--   找回 ④  令牌 + 新密码 → Edge Function reset-password 调 Admin 接口改密
+--
+-- 安全边界（务必理解）：前端源码公开，盐也会返回，但盐本身无法逆推答案。
+-- 真正的防护是：① 答案 + 自建密语一起进 PBKDF2（答案空间被放大约 10^8 倍）；
+-- ② 同一邮箱 1 小时 5 次限流（并发场景有行锁）；③ 哈希只在服务端比较。
+-- 老库没有这段时前端整体降级：注册不带密保，找回页提示联系作者，登录同步照常。
+-- ================================================================
 
+-- ------------------------------------------------------------- 密保
+-- 一行 = 一个账号。answer_salt 为 `pbkdf2:<iterations>:<hex>`，
+-- answer 为规范化字符串（答案 + 密语，中间 U+0000）的 PBKDF2 十六进制串。
+create table if not exists public.user_security (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  question text not null,
+  answer_salt text not null,
+  answer_hash text not null,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.user_security enable row level security;
+
+-- 刻意不给 select / delete：本人也读不到哈希，只能整组覆盖
+drop policy if exists "security insert own" on public.user_security;
+create policy "security insert own"
+  on public.user_security for insert to authenticated
+  with check (auth.uid() = user_id);
+
+drop policy if exists "security update own" on public.user_security;
+create policy "security update own"
+  on public.user_security for update to authenticated
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+revoke all on public.user_security from anon;
+grant insert, update on public.user_security to authenticated;
+
+-- --------------------------------------------------- 密保尝试限流
+-- 按邮箱计数（找回发生在登录前，拿不到 uid），窗口 1 小时、上限 5 次。
+-- 对 anon / authenticated 全部关闭，只经下面的函数读写。
+create table if not exists public.security_attempts (
+  email_key text primary key,
+  window_start timestamptz not null default now(),
+  attempt_count integer not null default 0
+);
+
+alter table public.security_attempts enable row level security;
+revoke all on public.security_attempts from public, anon, authenticated;
+
+-- ------------------------------------------------------- 重置令牌
+-- 明文只在校验成功的返回里出现一次，库里只存 sha256。
+create table if not exists public.reset_tokens (
+  token_hash text primary key,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  expires_at timestamptz not null,
+  used_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists reset_tokens_user_idx on public.reset_tokens (user_id);
+
+alter table public.reset_tokens enable row level security;
+revoke all on public.reset_tokens from public, anon, authenticated;
+
+-- ------------------------------------------------- 取密保问题与盐
+-- 登录前调用。返回问题与盐；不存在的邮箱 exists=false（与「没设密保」同形，避免枚举）。
+create or replace function public.get_security_question(p_email text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_email text := lower(trim(coalesce(p_email, '')));
+  v_question text;
+  v_salt text;
+  v_count integer;
+begin
+  if v_email = '' then
+    return jsonb_build_object('exists', false, 'question', null, 'salt', null, 'locked', false);
+  end if;
+
+  select u.question, u.answer_salt into v_question, v_salt
+  from public.user_security u
+  join auth.users au on au.id = u.user_id
+  where lower(au.email) = v_email;
+
+  select attempt_count into v_count
+  from public.security_attempts
+  where email_key = v_email and window_start > now() - interval '1 hour';
+
+  return jsonb_build_object(
+    'exists', v_question is not null,
+    'question', v_question,
+    'salt', v_salt,
+    'locked', coalesce(v_count, 0) >= 5
+  );
+end;
+$$;
+
+-- --------------------------------------------- 校验答案，签发令牌
+-- p_answer_hash 由前端用 get_security_question 返回的盐复算，云端只做等值比较。
+-- 成功返回 {ok, token, expires_at}；失败 reason 为 wrong / locked / invalid。
+create or replace function public.verify_security_answer(p_email text, p_answer_hash text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_email text := lower(trim(coalesce(p_email, '')));
+  v_uid uuid;
+  v_hash text;
+  v_window timestamptz;
+  v_count integer;
+  v_token text;
+  v_expires timestamptz := now() + interval '10 minutes';
+begin
+  if v_email = '' or coalesce(p_answer_hash, '') = '' then
+    return jsonb_build_object('ok', false, 'reason', 'invalid');
+  end if;
+
+  insert into public.security_attempts (email_key, window_start, attempt_count)
+  values (v_email, now(), 0)
+  on conflict (email_key) do nothing;
+
+  -- 行锁：并发请求排队读计数，不会一起穿过限流
+  select window_start, attempt_count into v_window, v_count
+  from public.security_attempts
+  where email_key = v_email
+  for update;
+
+  if v_window <= now() - interval '1 hour' then
+    update public.security_attempts set window_start = now(), attempt_count = 0 where email_key = v_email;
+    v_count := 0;
+  end if;
+
+  if v_count >= 5 then
+    return jsonb_build_object('ok', false, 'reason', 'locked');
+  end if;
+
+  select u.user_id, u.answer_hash into v_uid, v_hash
+  from public.user_security u
+  join auth.users au on au.id = u.user_id
+  where lower(au.email) = v_email;
+
+  -- 账号不存在与答案错误同形、同样计数
+  if v_uid is null or v_hash is distinct from p_answer_hash then
+    update public.security_attempts set attempt_count = attempt_count + 1 where email_key = v_email;
+    return jsonb_build_object('ok', false, 'reason', 'wrong', 'left', greatest(4 - v_count, 0));
+  end if;
+
+  update public.security_attempts set attempt_count = 0, window_start = now() where email_key = v_email;
+
+  -- 清掉该账号过期令牌，再签发新的
+  delete from public.reset_tokens where user_id = v_uid and expires_at < now();
+  v_token := encode(extensions.gen_random_bytes(32), 'hex');
+  insert into public.reset_tokens (token_hash, user_id, expires_at)
+  values (encode(extensions.digest(v_token, 'sha256'), 'hex'), v_uid, v_expires);
+
+  return jsonb_build_object('ok', true, 'token', v_token, 'expires_at', v_expires);
+end;
+$$;
+
+-- --------------------------------------------- 用令牌换取重置机会
+-- 单次、10 分钟。返回 {ok, user_id, email}，由 Edge Function 调 Auth Admin 改密。
+-- 为什么不能在 SQL 里直接改：Auth Admin 只认 Service Role Key（实测 Publishable 被
+-- 401 拒绝），auth.users 由 supabase_auth_admin 持有，security definer 也改不了。
+create or replace function public.consume_reset_token(p_token text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_uid uuid;
+  v_email text;
+begin
+  if coalesce(p_token, '') = '' then
+    return jsonb_build_object('ok', false);
+  end if;
+
+  update public.reset_tokens
+  set used_at = now()
+  where token_hash = encode(extensions.digest(p_token, 'sha256'), 'hex')
+    and used_at is null
+    and expires_at > now()
+  returning user_id into v_uid;
+
+  if v_uid is null then
+    return jsonb_build_object('ok', false);
+  end if;
+
+  -- 同一账号其余未用令牌一并作废
+  delete from public.reset_tokens where user_id = v_uid and used_at is null;
+  select email into v_email from auth.users where id = v_uid;
+  return jsonb_build_object('ok', true, 'user_id', v_uid, 'email', v_email);
+end;
+$$;
+
+-- ---------------------------------------------------- 注销账号
+-- 删掉 auth.users 里的自己：profiles / user_* / user_security 全部级联清理。
+create or replace function public.delete_my_account()
+returns void
+language plpgsql
+security definer
+set search_path = public, auth
+as $$
+declare
+  v_uid uuid := auth.uid();
+begin
+  if v_uid is null then
+    raise exception 'not authenticated' using errcode = '42501';
+  end if;
+  delete from auth.users where id = v_uid;
+end;
+$$;
+
+-- ----------------------------------------------------------------- grants
+-- 注意：anon 也参与限流计数，但计数表本身不开放读写
+revoke all on function public.get_security_question(text) from public;
+grant execute on function public.get_security_question(text) to anon, authenticated;
+
+revoke all on function public.verify_security_answer(text, text) from public;
+grant execute on function public.verify_security_answer(text, text) to anon, authenticated;
+
+revoke all on function public.consume_reset_token(text) from public;
+revoke all on function public.consume_reset_token(text) from anon;
+grant execute on function public.consume_reset_token(text) to authenticated;
+
+revoke all on function public.delete_my_account() from public;
+revoke all on function public.delete_my_account() from anon;
+grant execute on function public.delete_my_account() to authenticated;

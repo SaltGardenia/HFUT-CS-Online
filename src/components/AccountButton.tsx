@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { syncManager, useSync } from '../lib/sync';
 import type { SyncStatus } from '../lib/sync';
-import { IconUser, IconX } from './icons';
+import { buildSecuritySetup, SECURITY_QUESTIONS, validateSecurityInput } from '../lib/account/security';
+import { IconChevronDown, IconUser, IconX } from './icons';
 import AccountSyncPanel from './AccountSyncPanel';
 
 type AuthMode = 'signin' | 'signup';
@@ -16,6 +18,9 @@ const STATUS_TEXT: Record<SyncStatus, string> = {
   offline: '离线，联网后自动同步',
   error: '同步失败，可稍后重试',
 };
+
+/** 自填问题在下拉里的哨兵值 */
+const CUSTOM = '__custom__';
 
 /** Supabase 的英文错误 → 简短中文提示 */
 function authErrorText(err: unknown): string {
@@ -32,11 +37,17 @@ function authErrorText(err: unknown): string {
 /** 顶栏账号入口：未配置 Supabase 时整体不渲染；游客点击直接进登录框 */
 export default function AccountButton() {
   const sync = useSync();
+  const navigate = useNavigate();
   const reduced = useReducedMotion();
   const [menuOpen, setMenuOpen] = useState(false);
   const [mode, setMode] = useState<AuthMode | null>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  // 注册时的密保：问题从预置表选或自填；答案与密语在前端生成哈希后上传
+  const [questionPick, setQuestionPick] = useState<string>(SECURITY_QUESTIONS[0]);
+  const [customQuestion, setCustomQuestion] = useState('');
+  const [answer, setAnswer] = useState('');
+  const [passphrase, setPassphrase] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -79,6 +90,11 @@ export default function AccountButton() {
     setNotice(null);
   };
 
+  const goRecover = () => {
+    setMode(null);
+    navigate('/account/recover', { state: { email: email.trim() } });
+  };
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busy || !mode) return;
@@ -90,6 +106,14 @@ export default function AccountButton() {
       setError('密码至少 6 位');
       return;
     }
+    const question = questionPick === CUSTOM ? customQuestion : questionPick;
+    if (mode === 'signup') {
+      const invalid = validateSecurityInput({ question, answer, passphrase });
+      if (invalid) {
+        setError(invalid);
+        return;
+      }
+    }
     setBusy(true);
     setError(null);
     setNotice(null);
@@ -99,12 +123,16 @@ export default function AccountButton() {
         setMode(null);
         setPassword('');
       } else {
-        const result = await syncManager.signUp(email, password);
+        const security = await buildSecuritySetup(question, answer, passphrase);
+        const result = await syncManager.signUp(email, password, security);
         if (result.needsConfirm) {
           setNotice('验证邮件已发送，点击邮件里的链接后再回来登录。');
         } else {
           setMode(null);
           setPassword('');
+          setAnswer('');
+          setPassphrase('');
+          if (!result.securitySaved) setNotice('账号已创建，密保未保存，请到账号设置里补录。');
         }
       }
     } catch (err) {
@@ -118,6 +146,7 @@ export default function AccountButton() {
   const pending = sync.status === 'synced' && syncManager.getPendingCount() > 0;
   const dotStatus = partial || pending ? 'syncing' : sync.status;
   const syncStatusText = user ? (partial ? '部分数据仅本地' : pending ? '等待上传' : STATUS_TEXT[sync.status]) : '';
+  const accountName = user?.displayName || user?.email || '账号';
 
   return (
     <>
@@ -127,12 +156,13 @@ export default function AccountButton() {
           className="account-btn"
           aria-haspopup="dialog"
           aria-expanded={user ? menuOpen : undefined}
-          aria-label={user ? `${user.email ?? '账号'}，${syncStatusText || '已登录'}` : '登录账号'}
+          aria-label={user ? `${accountName}，${syncStatusText || '已登录'}` : '登录账号'}
           title={user?.email ?? '登录账号'}
           onClick={() => (user ? setMenuOpen((v) => !v) : openAuth('signin'))}
         >
           <IconUser size={17} />
           {!user && <span className="account-label">登录</span>}
+          {user && user.displayName && <span className="account-nick">{user.displayName}</span>}
           {user && <span className={`account-dot ${dotStatus}`} aria-hidden="true" />}
         </button>
 
@@ -147,10 +177,19 @@ export default function AccountButton() {
               exit={reduced ? undefined : { opacity: 0, y: -4, scale: 0.98 }}
               transition={{ duration: 0.16 }}
             >
-              <AccountSyncPanel key={user.id} sync={sync} onClose={() => setMenuOpen(false)} onSignOut={() => {
-                setMenuOpen(false);
-                void syncManager.signOut();
-              }} />
+              <AccountSyncPanel
+                key={user.id}
+                sync={sync}
+                onClose={() => setMenuOpen(false)}
+                onOpenSettings={() => {
+                  setMenuOpen(false);
+                  navigate('/account');
+                }}
+                onSignOut={() => {
+                  setMenuOpen(false);
+                  void syncManager.signOut();
+                }}
+              />
             </motion.div>
           )}
         </AnimatePresence>
@@ -214,6 +253,38 @@ export default function AccountButton() {
                     />
                   </label>
 
+                  {mode === 'signup' && (
+                    <fieldset className="auth-security">
+                      <legend>密保（找回密码用）</legend>
+                      <label className="auth-field">
+                        <span>问题</span>
+                        <div className="auth-select">
+                          <select value={questionPick} onChange={(e) => setQuestionPick(e.target.value)}>
+                            {SECURITY_QUESTIONS.map((q) => (
+                              <option key={q} value={q}>{q}</option>
+                            ))}
+                            <option value={CUSTOM}>自填问题…</option>
+                          </select>
+                          <IconChevronDown size={14} />
+                        </div>
+                      </label>
+                      {questionPick === CUSTOM && (
+                        <label className="auth-field">
+                          <span>自填问题</span>
+                          <input value={customQuestion} onChange={(e) => setCustomQuestion(e.target.value)} maxLength={40} />
+                        </label>
+                      )}
+                      <label className="auth-field">
+                        <span>答案</span>
+                        <input value={answer} onChange={(e) => setAnswer(e.target.value)} autoComplete="off" />
+                      </label>
+                      <label className="auth-field">
+                        <span>密语</span>
+                        <input value={passphrase} onChange={(e) => setPassphrase(e.target.value)} autoComplete="off" />
+                      </label>
+                    </fieldset>
+                  )}
+
                   {error && <p className="auth-error">{error}</p>}
                   {notice && <p className="auth-notice">{notice}</p>}
 
@@ -229,6 +300,11 @@ export default function AccountButton() {
                     >
                       {mode === 'signin' ? '没有账号？注册' : '已有账号？登录'}
                     </button>
+                    {mode === 'signin' && (
+                      <button type="button" className="auth-switch auth-switch-secondary" onClick={goRecover}>
+                        忘记密码？
+                      </button>
+                    )}
                     <button type="submit" className="btn" disabled={busy}>
                       {busy ? '请稍候…' : mode === 'signin' ? '登录' : '创建账号'}
                     </button>

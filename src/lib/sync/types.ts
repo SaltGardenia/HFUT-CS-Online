@@ -164,6 +164,8 @@ export interface SyncUser {
   id: string;
   email: string | null;
   createdAt?: string;
+  /** profiles.display_name；未拉到资料时为 undefined */
+  displayName?: string;
 }
 
 export type SyncStatus = 'disabled' | 'guest' | 'syncing' | 'synced' | 'offline' | 'error';

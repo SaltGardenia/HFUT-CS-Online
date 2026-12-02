@@ -556,6 +556,15 @@ export function writeOwner(userId: string) {
   writeRaw(OWNER_KEY, userId, false);
 }
 
+/** 退出登录：清掉归属标记，下次任何人登录都按「游客数据」合并，不会误判成换账号 */
+export function clearOwner() {
+  try {
+    localStorage.removeItem(OWNER_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
 /** 清空本机用户数据（进度、收藏、最近查看、题目两本账及其时间戳），用于切换账号 */
 export function clearUserData() {
   for (const store of PROGRESS_STORES) {
