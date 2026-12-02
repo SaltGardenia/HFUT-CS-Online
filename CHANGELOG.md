@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.1.0 (2026-12-02)
+
+<!-- Release notes generated using configuration in .github/release.yml at main -->
+
+## What's Changed
+### 新功能
+* feat(prob): migrate probability practice and study tools by @Junpgle in https://github.com/SaltGardenia/HFUT-CS-Online/pull/102
+* feat(navigation): restore hierarchical back and add contextual return by @Junpgle in https://github.com/SaltGardenia/HFUT-CS-Online/pull/104
+
+
+**Full Changelog**: https://github.com/SaltGardenia/HFUT-CS-Online/compare/v3.0.0...v3.1.0
+
 ## 3.0.0 (2026-12-01)
 
 <!-- Release notes generated using configuration in .github/release.yml at main -->
