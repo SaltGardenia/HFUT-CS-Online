@@ -38,3 +38,6 @@ _tools/*.log
 
 # TypeScript 增量构建缓存（本地生成，不随仓库分发）
 *.tsbuildinfo
+
+# Supabase CLI 本地状态（link/deploy 后生成）
+supabase/.temp/
