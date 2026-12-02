@@ -518,30 +518,9 @@ button {
   .topbar {
     grid-template-columns: minmax(0, 1fr) auto;
   }
-  /* 窄屏合并胶囊：左（返回+抽屉+标题）右（搜索+主题）各一个胶囊，控件不再散落 */
-  .topbar-left,
-  .topbar-right {
-    padding: 4px;
-    gap: 2px;
-    background: var(--glass);
-    -webkit-backdrop-filter: blur(14px) saturate(1.2);
-    backdrop-filter: blur(14px) saturate(1.2);
-    border: 1px solid var(--hairline-soft);
-    border-radius: 999px;
-    box-shadow: var(--shadow-soft);
-  }
-  .topbar-left > .nav-pill,
-  .topbar-right > .nav-pill {
-    background: transparent;
-    border-color: transparent;
-    box-shadow: none;
-  }
-  .topbar-ctl.nav-pill:hover {
-    border-color: transparent;
-  }
+  /* 窄屏不再把左右两组控件套进一个大胶囊：每个控件保持独立胶囊，与宽屏一致 */
   .topbar-left {
-    /* 贴内容收窄（平板 / 横屏时不会拉成一整条空白胶囊）；
-       手机端右组已收成纯图标，剩余空间足够课程名完整显示 */
+    /* 贴内容收窄；max-width 兜底，课程名过长时让位截断 */
     width: fit-content;
     max-width: 100%;
   }
@@ -551,18 +530,9 @@ button {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
-    padding: 0 4px;
   }
 }
-/* 合并胶囊的无障碍回落（与 .nav-pill 的回落同语言） */
-@media (max-width: 1020px) and (prefers-reduced-transparency: reduce) {
-  .topbar-left,
-  .topbar-right {
-    background: var(--panel-solid);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-}
+
 .search-drop {
   position: absolute;
   top: calc(100% + 8px);
@@ -5220,17 +5190,23 @@ pre.code .cl-code:empty + .cl-com {
   }
   .topbar-left,
   .topbar-right {
-    padding: 3px;
-    gap: 2px;
-  }
-  .topbar-left > .topbar-ctl.nav-pill,
-  .topbar-right > .topbar-ctl.nav-pill {
-    padding: 0;
+    gap: 6px;
   }
   .topbar-title,
   .topbar-ctl.topbar-title {
     font-size: 0.9375rem;
-    padding: 0 6px;
+    padding: 0 12px;
+  }
+  /* 极窄屏：独立胶囊之间的 6px 让给课程名，改为 4px */
+  @media (max-width: 360px) {
+    .topbar-left,
+    .topbar-right {
+      gap: 4px;
+    }
+    .topbar-title,
+    .topbar-ctl.topbar-title {
+      padding: 0 10px;
+    }
   }
 
   /* 搜索聚焦后独占整行：其余顶栏控件暂时让位，收起即恢复，
