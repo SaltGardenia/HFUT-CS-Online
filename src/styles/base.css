@@ -5743,10 +5743,10 @@ pre.code .cl-code:empty + .cl-com {
    设置页与找回密码页共用：顶栏一条（返回 + 标题）+ 居中窄版心。
    分组卡片沿用 .material 材质，不与首页卡片网格共用悬停规则。 */
 .acct-shell { min-height: 100vh; display: flex; flex-direction: column; }
-.acct-topbar { position: sticky; top: 0; z-index: 40; display: flex; align-items: center; gap: 8px; padding: 14px 24px; }
-.acct-back { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; color: var(--ink-2); text-decoration: none; }
-.acct-back:hover { color: var(--ink); }
-.acct-title { margin: 0; padding: 0 14px; height: 34px; display: inline-flex; align-items: center; font-size: 14px; font-weight: 650; color: var(--ink); outline: none; }
+/* 顶栏复用首页的 .hub-topbar 与 .topbar-ctl.nav-pill.topbar-title；
+   标题胶囊里「返回箭头 + 页面名」同处一枚胶囊，右侧是全屏与主题切换。 */
+.acct-shell .topbar-title { gap: 8px; }
+.acct-shell .topbar-title:focus-visible { outline: 2px solid var(--deck-accent); outline-offset: 2px; }
 .acct-main { flex: 1; width: min(620px, calc(100% - 40px)); margin: 0 auto; padding: 28px 0 72px; display: grid; gap: 26px; align-content: start; }
 .acct-card { padding: 18px 20px; border-radius: var(--r-xl); border: 1px solid var(--hairline-soft); }
 .acct-group { display: grid; gap: 10px; }

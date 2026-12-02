@@ -3,6 +3,8 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { syncManager } from '../lib/sync/manager';
 import { decodeSalt, hashSecurityAnswer, passwordStrength, validateSecurityInput } from '../lib/account/security';
 import { IconArrowLeft, IconCheck } from '../components/icons';
+import GlobalFullscreenToggle from '../components/GlobalFullscreenToggle';
+import ThemeToggle from '../components/ThemeToggle';
 
 /** 找回密码：邮箱 → 密保答案 + 密语 → 新密码。全程不发邮件。 */
 type Step = 'email' | 'answer' | 'password' | 'done';
@@ -27,7 +29,7 @@ export default function AccountRecoverPage() {
   const [token, setToken] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const titleRef = useRef<HTMLHeadingElement>(null);
+  const titleRef = useRef<HTMLAnchorElement>(null);
 
   // 每一步回到标题：读屏与键盘用户不至于停在上一步的焦点上
   useEffect(() => {
@@ -129,11 +131,19 @@ export default function AccountRecoverPage() {
 
   return (
     <div className="acct-shell">
-      <header className="acct-topbar">
-        <Link to="/" className="topbar-ctl nav-pill acct-back" aria-label="返回首页">
+      <header className="hub-topbar">
+        <Link to="/" className="topbar-ctl nav-pill topbar-title" title="找回密码" ref={titleRef} tabIndex={-1}>
           <IconArrowLeft size={16} />
+          找回密码
         </Link>
-        <h1 className="topbar-ctl nav-pill acct-title" ref={titleRef} tabIndex={-1}>找回密码</h1>
+        <div className="hub-topbar-right">
+          <div className="topbar-ctl nav-pill">
+            <GlobalFullscreenToggle />
+          </div>
+          <div className="topbar-ctl nav-pill">
+            <ThemeToggle />
+          </div>
+        </div>
       </header>
 
       <main className="acct-main">

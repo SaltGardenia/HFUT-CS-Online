@@ -4,6 +4,9 @@ import { useSync } from '../lib/sync';
 import { syncManager } from '../lib/sync/manager';
 import { buildSecuritySetup, passwordStrength, SECURITY_QUESTIONS, validateSecurityInput } from '../lib/account/security';
 import { IconArrowLeft } from '../components/icons';
+import GlobalFullscreenToggle from '../components/GlobalFullscreenToggle';
+import ThemeToggle from '../components/ThemeToggle';
+import AccountButton from '../components/AccountButton';
 
 const CUSTOM = '__custom__';
 const STRENGTH_TEXT = { weak: '强度偏弱', ok: '强度一般', strong: '强度良好' } as const;
@@ -297,11 +300,21 @@ export default function AccountPage() {
 
 function PageHead() {
   return (
-    <header className="acct-topbar">
-      <Link to="/" className="topbar-ctl nav-pill acct-back" aria-label="返回首页">
+    <header className="hub-topbar">
+      <Link to="/" className="topbar-ctl nav-pill topbar-title" title="账号设置">
         <IconArrowLeft size={16} />
+        账号设置
       </Link>
-      <h1 className="topbar-ctl nav-pill acct-title">账号设置</h1>
+      <div className="hub-topbar-right">
+        <div className="topbar-ctl nav-pill">
+          <GlobalFullscreenToggle />
+        </div>
+        <div className="topbar-ctl nav-pill">
+          <ThemeToggle />
+        </div>
+        {/* 与课程页一致：已登录时这里是账户菜单，未登录时是登录入口 */}
+        <AccountButton />
+      </div>
     </header>
   );
 }
