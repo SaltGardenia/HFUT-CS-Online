@@ -418,10 +418,10 @@ export default function PracticeCard({
                 <MathBlock html={explanationHtml} enabled={math} />
               </div>
             ) : (
-              <p className="quiz-a">
+              <div className="quiz-a">
                 <b>答案：{decodeEntities(quiz.answer)}</b>
                 <span dangerouslySetInnerHTML={{ __html: explanationHtml }} />
-              </p>
+              </div>
             )}
           </motion.div>
         )}

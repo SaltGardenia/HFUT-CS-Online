@@ -2549,6 +2549,14 @@ pre.code .cl-code:empty + .cl-com {
   border-radius: 8px;
   overflow: hidden;
 }
+/* 「答案：X」标签与解析正文之间留出空隙：标签独立成段，不紧跟答案文字 */
+.quiz-a > b {
+  display: block;
+}
+.quiz-a > b + * {
+  display: block;
+  margin-top: 6px;
+}
 .quiz-a b {
   color: var(--deck-accent);
 }
