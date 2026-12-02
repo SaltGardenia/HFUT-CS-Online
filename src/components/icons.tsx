@@ -107,6 +107,13 @@ export const IconArrowLeft = (p: P) => (
   </svg>
 );
 
+/** 外链：右上方出框箭头 */
+export const IconArrowUpRight = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M7 17 17 7M9 7h8v8" />
+  </svg>
+);
+
 /** 层级返回（上一层）：先向左折回，再沿下一层展开 */
 export const IconArrowUpLeft = (p: P) => (
   <svg {...base(p)}>

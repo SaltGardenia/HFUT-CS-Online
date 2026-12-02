@@ -8,7 +8,7 @@ import { useFavoriteCourses, useRecentCourses } from '../lib/sync';
 import { useSiteVisits } from '../lib/visits';
 import { contributors } from '../content/contributors';
 import ContactCard from '../components/ContactCard';
-import { IconChevronDown, IconChevronUp, IconGitHub, IconStar } from '../components/icons';
+import { IconArrowUpRight, IconChevronDown, IconChevronUp, IconGitHub, IconStar } from '../components/icons';
 import { toggleFavorite } from '../lib/favoriteCourses';
 import { useToc } from '../lib/toc';
 import { QUIZ_COURSES, QUIZ_ROUTE_BY_ANY_NAME } from '../content/quizbank';
@@ -439,6 +439,16 @@ export default function CourseHubPage() {
         <section className="hub-sem" aria-label="学习通题库">
           <div className="hub-sem-h">
             <h2>学习通题库</h2>
+            {/* 题库共站入口：紧跟标题的「更多」，新标签页打开，不离开首页 */}
+            <a
+              className="hub-sem-more"
+              href="https://qbank.junpgle.me/"
+              target="_blank"
+              rel="noreferrer"
+            >
+              更多
+              <IconArrowUpRight size={14} />
+            </a>
           </div>
           <div className="hub-grid">
             {QUIZ_COURSES.map((qc, i) => (
