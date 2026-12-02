@@ -3309,6 +3309,17 @@ pre.code .cl-code:empty + .cl-com {
 @media (prefers-reduced-motion: reduce) {
   .pq-list { animation: none; }
 }
+/* 题卡内「选项 → 操作 → 解析 → 标签」各段之间统一留空隙，选项与解析不贴在一起 */
+.practice-q > .quiz-actions {
+  margin-top: 14px;
+}
+.practice-q > .quiz-actions + div {
+  margin-top: 16px;
+}
+.practice-q .quiz-actions + .pq-tags,
+.practice-q > div + .pq-tags {
+  margin-top: 16px;
+}
 /* 讲次分组分隔：长列表的定位锚点，编号圆点用各讲主题色 */
 .pq-group-h {
   --row-accent: var(--deck-accent);
