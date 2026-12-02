@@ -1,5 +1,21 @@
 # Changelog
 
+## 3.2.0 (2026-12-02)
+
+<!-- Release notes generated using configuration in .github/release.yml at main -->
+
+## What's Changed
+### 新功能
+* feat(navigation): 顶栏改为并列两枚返回胶囊（层级返回 + 历史后退） by @SaltGardenia in https://github.com/SaltGardenia/HFUT-CS-Online/pull/105
+* feat(hub): 学习通题库「更多」外链 + fix(practice): 解析「答案」与正文分行 by @SaltGardenia in https://github.com/SaltGardenia/HFUT-CS-Online/pull/110
+### 修复
+* fix(topbar): 小尺寸画幅下不再把控件套进一个大胶囊 by @SaltGardenia in https://github.com/SaltGardenia/HFUT-CS-Online/pull/106
+* fix(practice): 右侧进度轨改为跟随卡片的圆角矩形，与卡片对齐 by @SaltGardenia in https://github.com/SaltGardenia/HFUT-CS-Online/pull/108
+* fix(ui): 全屏按钮复用图标胶囊样式，悬浮不再铺内部色底 by @SaltGardenia in https://github.com/SaltGardenia/HFUT-CS-Online/pull/109
+
+
+**Full Changelog**: https://github.com/SaltGardenia/HFUT-CS-Online/compare/v3.1.0...v3.2.0
+
 ## 3.1.0 (2026-12-02)
 
 <!-- Release notes generated using configuration in .github/release.yml at main -->
