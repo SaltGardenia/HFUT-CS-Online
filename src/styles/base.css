@@ -3644,26 +3644,31 @@ pre.code .cl-code:empty + .cl-com {
   transform: none;
 }
 
-/* --------------------------------------------- 右侧进度轨（仅 ≥1200px） */
+/* --------------------------------------------- 右侧进度轨（仅 ≥1320px） */
+/* 卡片右侧、版心之外的一列，形状跟随卡片：与卡片同档圆角、同材质、同描边与投影，
+   段内的命中块改用小圆角——不再「外面大圆药丸、里面方」，也避免药丸叠在方角卡片上。
+   窗口放不下「卡片 + 12px 间隙 + 轨道」时不显示，避免压住卡片。 */
 .pq-track {
   position: fixed;
-  /* 贴在页面卡片内侧 8px，不再压在卡片右缘上（1440 以下卡片距窗口 24px） */
-  right: max(32px, calc((100vw - 1440px) / 2 + 32px));
+  /* 卡片右缘（与 .practice-page 的 1200px 版心对齐）再留 12px 呼吸位 */
+  right: max(24px, calc((100vw - 1200px) / 2 - 62px));
   top: 50%;
   transform: translateY(-50%);
   z-index: 45;
   display: none;
   flex-direction: column;
   gap: 2px;
-  padding: 6px 4px;
-  border-radius: 999px;
-  background: var(--panel);
+  /* 段内命中块与轨道内距上下左右对称，圆角自然等比：12px 外框 - 6px 内距 ≈ 8px 段块 */
+  min-width: 46px;
+  padding: 6px;
+  border-radius: var(--r-m);
+  background: var(--panel-strong);
   -webkit-backdrop-filter: blur(16px) saturate(180%);
   backdrop-filter: blur(16px) saturate(180%);
   border: 1px solid var(--hairline-soft);
   box-shadow: var(--shadow-1);
 }
-@media (min-width: 1200px) {
+@media (min-width: 1320px) {
   .pq-track {
     display: flex;
   }
@@ -3680,7 +3685,7 @@ pre.code .cl-code:empty + .cl-com {
   min-width: 40px;
   min-height: 24px;
   padding: 0 10px 0 8px;
-  border-radius: 999px;
+  border-radius: var(--r-s);
   color: var(--ink-3);
   transition: color 140ms, background 140ms;
 }
