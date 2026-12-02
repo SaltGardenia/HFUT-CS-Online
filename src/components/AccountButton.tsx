@@ -162,7 +162,6 @@ export default function AccountButton() {
         >
           <IconUser size={17} />
           {!user && <span className="account-label">登录</span>}
-          {user && user.displayName && <span className="account-nick">{user.displayName}</span>}
           {user && <span className={`account-dot ${dotStatus}`} aria-hidden="true" />}
         </button>
 
