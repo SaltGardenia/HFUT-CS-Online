@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { Link, useLocation } from 'react-router-dom';
-import { getHierarchicalParentPath } from '../lib/routeHierarchy';
-import { IconArrowLeft, IconMenu } from './icons';
+import { Link } from 'react-router-dom';
+import { IconMenu } from './icons';
+import BackNav from './BackNav';
 import ThemeToggle from './ThemeToggle';
 import SearchBox, { type SearchIndexItem } from './SearchBox';
 import AccountButton from './AccountButton';
@@ -225,7 +225,7 @@ function TabGroup({
 }
 
 /**
- * 课程顶栏：返回站点首页 / 抽屉触发 / 课程名胶囊 + 课程导航 + 搜索与主题切换。
+ * 课程顶栏：层级返回 + 历史后退 / 抽屉触发 / 课程名胶囊 + 课程导航 + 搜索与主题切换。
  * 组件只管布局与样式，具体课程的数据（课程名、导航项）全部由调用方传入。
  */
 export default function TopBar({
@@ -237,21 +237,11 @@ export default function TopBar({
   searchLinkTo,
   onOpenSidebar,
 }: Props) {
-  // 左上角始终返回路由层级中的父页面；临时跳转的原页面由右下角上下文返回条负责。
-  const { pathname } = useLocation();
-  const parentPath = getHierarchicalParentPath(pathname) ?? '/';
   return (
     <header className="topbar">
       <div className="topbar-left">
-        {/* 左上角固定执行层级返回；跨页面的临时返回入口放在右下角。 */}
-        <Link
-          to={parentPath}
-          className="topbar-ctl nav-pill topbar-home"
-          aria-label={parentPath === '/' ? '返回课程资料库首页' : '返回上一级'}
-          title={parentPath === '/' ? '返回课程资料库首页' : '返回上一级'}
-        >
-          <span className="icon-btn"><IconArrowLeft size={18} /></span>
-        </Link>
+        {/* 左上角并列两枚胶囊：层级返回（回到上一层）与历史后退（回到上一步） */}
+        <BackNav />
         <button
           className="topbar-ctl nav-pill drawer-trigger"
           aria-label="打开目录"

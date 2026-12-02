@@ -236,6 +236,19 @@ button {
   border-color: var(--hairline);
   box-shadow: var(--shadow-1);
 }
+/* 后退键无可退页面时置灰：仍占位，顶栏不因历史状态变化而跳动 */
+.topbar-ctl.nav-pill:disabled {
+  cursor: default;
+  opacity: 0.42;
+}
+.topbar-ctl.nav-pill:disabled:hover {
+  border-color: var(--hairline-soft);
+  box-shadow: var(--shadow-soft);
+}
+.topbar-ctl.nav-pill:disabled .icon-btn:hover {
+  color: var(--ink-2);
+  transform: none;
+}
 /* 课程名胶囊：文字型控件，横向内距比图标胶囊宽；高度同样锁 42px */
 .topbar-ctl.topbar-title {
   padding: 0 14px;
@@ -5214,10 +5227,7 @@ pre.code .cl-code:empty + .cl-com {
     padding: 12px 14px;
     column-gap: 8px;
   }
-  /* 返回资料库收进抽屉（抽屉首项即「课程资料库 · 首页」），顶栏只留抽屉 + 课程名 */
-  .topbar-left > .topbar-ctl.topbar-home {
-    display: none;
-  }
+  /* 手机端两枚返回胶囊保留（层级返回 / 历史后退），课程名让位截断 */
   .topbar-left,
   .topbar-right {
     padding: 3px;
@@ -5285,6 +5295,22 @@ pre.code .cl-code:empty + .cl-com {
   }
   .hub-modal-actions .btn {
     white-space: nowrap;
+  }
+}
+
+/* 极窄手机（≤360px）：两枚返回胶囊占掉近 80px，把全屏入口（可退出后重进，
+   非必需）先让位，图标胶囊同步收窄 4px，课程名才不至于压成一条细缝（320px 实测） */
+@media (max-width: 360px) {
+  .topbar-right > .topbar-ctl:has(.global-fullscreen-toggle) {
+    display: none;
+  }
+  .topbar .icon-btn {
+    width: 30px;
+    height: 30px;
+  }
+  .topbar-title,
+  .topbar-ctl.topbar-title {
+    font-size: 0.875rem;
   }
 }
 
@@ -5739,57 +5765,3 @@ pre.code .cl-code:empty + .cl-com {
   border: 0;
 }
 @media print { .global-fullscreen-toggle { display: none !important; } }
-
-
-/* --------------------------------------------- 跨页面上下文返回 */
-.contextual-return-mark {
-  position: fixed;
-  right: 18px;
-  bottom: 74px;
-  z-index: 57;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 34px;
-  width: clamp(220px, 34vw, 320px);
-  max-width: calc(100vw - 36px);
-  box-sizing: border-box;
-  padding: 7px 13px 7px 11px;
-  border: 1px solid var(--hairline-soft);
-  border-radius: 18px;
-  background: var(--panel-strong);
-  box-shadow: var(--shadow-1);
-  color: var(--ink-2);
-  font-size: 0.75rem;
-  font-weight: 600;
-  line-height: 1.45;
-  text-align: left;
-  white-space: normal;
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
-  animation: reading-mark-in 200ms var(--press-ease);
-  transition: transform 140ms var(--press-ease), box-shadow 140ms var(--press-ease);
-}
-.contextual-return-mark svg { flex: none; color: var(--deck-accent); }
-.contextual-return-mark span {
-  display: block;
-  min-width: 0;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  word-break: normal;
-}
-.contextual-return-mark:hover { transform: translateY(-1px); box-shadow: var(--shadow-2); }
-.contextual-return-mark:active { transform: scale(0.96); }
-/* 返回条支持多行，阅读记录始终额外上移，避免两者重叠。 */
-body:has(.contextual-return-mark) .reading-mark { bottom: 150px; }
-@media (prefers-reduced-transparency: reduce) {
-  .contextual-return-mark { background: var(--panel-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .contextual-return-mark { animation: none; transition: none; }
-}
-@media (max-width: 640px) {
-  .contextual-return-mark { right: 10px; bottom: 62px; width: min(76vw, 320px); max-width: calc(100vw - 20px); }
-  body:has(.contextual-return-mark) .reading-mark { bottom: 138px; right: 10px; }
-}
-@media print { .contextual-return-mark { display: none !important; } }

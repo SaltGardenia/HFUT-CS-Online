@@ -1,15 +1,5 @@
 import { findCourseByBase } from '../courses/registry';
 
-export interface NavigationLocation {
-  pathname: string;
-  search?: string;
-  hash?: string;
-  state?: unknown;
-  returnContext?: 'account-menu';
-}
-
-export const OPEN_ACCOUNT_MENU_EVENT = 'hfut:open-account-menu';
-
 /**
  * 站点各课程使用统一的层级路由：章节、练习、附件和课程扩展页各有自己的父级。
  * 返回 null 表示站点首页没有父级。
@@ -46,40 +36,4 @@ function rawParentPath(pathname: string): string | null {
 
   // 其它课程扩展路由按最近一级路径回退。
   return '/' + segments.slice(0, -1).join('/');
-}
-
-/** 两个页面存在直接父子关系时，使用左上角的层级返回，不再额外显示上下文返回条。 */
-export function isHierarchicalTransition(fromPath: string, toPath: string): boolean {
-  return getHierarchicalParentPath(toPath) === fromPath ||
-    getHierarchicalParentPath(fromPath) === toPath;
-}
-
-/**
- * 只为非层级跳转提供「返回刚才的界面」入口。
- * 搜索跳转是临时查阅，即使目标刚好是父级页面，也必须保留原页面返回入口。
- */
-export function shouldShowContextualReturn(
-  previous: NavigationLocation | null | undefined,
-  current: NavigationLocation,
-): boolean {
-  if (!previous) return false;
-  if (previous.pathname === current.pathname &&
-      (previous.search ?? '') === (current.search ?? '') &&
-      (previous.hash ?? '') === (current.hash ?? '')) return false;
-
-  const state = current.state;
-  const hasTemporaryOrigin = Boolean(state && typeof state === 'object' &&
-    ((state as { searchOrigin?: unknown; resumeReading?: unknown }).searchOrigin ||
-      (state as { searchOrigin?: unknown; resumeReading?: unknown }).resumeReading));
-  return hasTemporaryOrigin || previous.returnContext === 'account-menu' ||
-    !isHierarchicalTransition(previous.pathname, current.pathname);
-}
-
-/** 从导航标签中剔除误混入标题的 AI 操作按钮文案。 */
-export function cleanNavigationLabel(value: string): string {
-  return value
-    .replace(/\s+/g, ' ')
-    .trim()
-    .replace(/\s*问问\s*AI(?:\s*ChatGPT)?(?:\s*选择\s*AI\s*助手)?\s*$/i, '')
-    .trim();
 }

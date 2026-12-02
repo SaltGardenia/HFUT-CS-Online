@@ -107,6 +107,14 @@ export const IconArrowLeft = (p: P) => (
   </svg>
 );
 
+/** 层级返回（上一层）：先向左折回，再沿下一层展开 */
+export const IconArrowUpLeft = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M9 5 4 10l5 5" />
+    <path d="M4 10h7a6 6 0 0 1 6 6v3" />
+  </svg>
+);
+
 export const IconBook = (p: P) => (
   <svg {...base(p)}>
     <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15.5H6.5A2.5 2.5 0 0 0 4 21V5.5Z" />

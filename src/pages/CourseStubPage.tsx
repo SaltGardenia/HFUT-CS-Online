@@ -1,16 +1,20 @@
 import { useEffect } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigationType, useParams } from 'react-router-dom';
 import { catalog, type CatalogCourse } from '../content/catalog';
 import { recordCourseView } from '../lib/recentCourses';
 import { useToc } from '../lib/toc';
+import { useScrollMemory } from '../lib/scrollMemory';
 import ThemeToggle from '../components/ThemeToggle';
 import GlobalFullscreenToggle from '../components/GlobalFullscreenToggle';
-import { IconArrowLeft } from '../components/icons';
+import BackNav from '../components/BackNav';
 
 /** 未上线课程的统一落地页：自带简易导航栏（不继承首页导航），展示资料统计与建设状态 */
 export default function CourseStubPage() {
   const { name } = useParams();
   const toc = useToc();
+
+  // 后退回到本页时恢复原位，而不是跳回顶部
+  useScrollMemory(useLocation(), useNavigationType());
 
   useEffect(() => {
     toc.report([], () => {});
@@ -25,16 +29,7 @@ export default function CourseStubPage() {
     <div className="hub-shell">
       <header className="hub-topbar">
         <div className="hub-nav-left">
-                    <Link
-            to="/"
-            className="topbar-ctl nav-pill"
-            aria-label="返回课程资料库首页"
-            title="返回课程资料库首页"
-          >
-            <span className="icon-btn">
-              <IconArrowLeft size={18} />
-            </span>
-          </Link>
+          <BackNav />
           <span className="hub-brand">{course?.name ?? name}</span>
         </div>
         <div className="hub-topbar-right">

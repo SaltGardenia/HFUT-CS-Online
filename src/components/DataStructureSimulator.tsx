@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import ThemeToggle from './ThemeToggle';
+import BackNav from './BackNav';
 import { mountSimulator } from './data-structure/runtime.js';
 import template from './data-structure/template.html?raw';
 import styles from './data-structure/simulator.css?raw';
@@ -41,6 +42,9 @@ export default function DataStructureSimulator() {
   return (
     <>
       <header className="hub-topbar">
+        <div className="hub-nav-left">
+          <BackNav />
+        </div>
         <nav className="hub-topbar-right" aria-label="数据结构模拟器导航">
           <Link className="hub-toplink" to="/ds">数据结构课程</Link>
           <Link className="hub-toplink" to="/ds/visual">可视化</Link>

@@ -1,10 +1,11 @@
 import { lazy, Suspense, useEffect } from 'react';
-import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { IconArrowLeft } from '../../components/icons';
+import { Link, Navigate, Route, Routes, useLocation, useNavigationType, useParams } from 'react-router-dom';
+import BackNav from '../../components/BackNav';
 import ThemeToggle from '../../components/ThemeToggle';
 import AccountButton from '../../components/AccountButton';
 import GlobalFullscreenToggle from '../../components/GlobalFullscreenToggle';
 import { recordCourseView } from '../../lib/recentCourses';
+import { useScrollMemory } from '../../lib/scrollMemory';
 import { findQuizCourse } from '../../content/quizbank';
 
 const QuizHome = lazy(() => import('./QuizHome'));
@@ -18,9 +19,11 @@ const QuizBook = lazy(() => import('./QuizBook'));
 export default function QuizCourse() {
   const { slug } = useParams();
   const course = findQuizCourse(slug);
-  const navigate = useNavigate();
-  const { pathname } = useLocation();
-  const onHome = pathname === `/quiz/${slug}`;
+  const location = useLocation();
+  const navType = useNavigationType();
+
+  // 后退回到总览 / 错题本时恢复原位，而不是跳回顶部
+  useScrollMemory(location, navType);
 
   useEffect(() => {
     document.documentElement.dataset.deck = 'maogai';
@@ -36,18 +39,9 @@ export default function QuizCourse() {
   return (
     <div className="hub-shell mq-shell">
       <header className="hub-topbar">
-        {/* 与课程页顶栏一致：返回胶囊 + 课程名胶囊 */}
+        {/* 与课程页顶栏一致：两枚返回胶囊 + 课程名胶囊 */}
         <div className="hub-nav-left">
-          <button
-            className="topbar-ctl nav-pill"
-            onClick={() => navigate(onHome ? '/' : `/quiz/${slug}`)}
-            aria-label={onHome ? '返回站点首页' : '退出答题，返回课程总览'}
-            title={onHome ? '返回站点首页' : '退出答题'}
-          >
-            <span className="icon-btn">
-              <IconArrowLeft size={18} />
-            </span>
-          </button>
+          <BackNav />
           <Link to={`/quiz/${slug}`} className="topbar-ctl nav-pill topbar-title" title={`${course.name} · 学习通题库`}>
             {course.name}
           </Link>

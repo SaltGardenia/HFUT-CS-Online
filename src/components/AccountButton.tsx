@@ -4,7 +4,6 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { syncManager, useSync } from '../lib/sync';
 import type { SyncStatus } from '../lib/sync';
 import { IconUser, IconX } from './icons';
-import { OPEN_ACCOUNT_MENU_EVENT } from '../lib/routeHierarchy';
 import AccountSyncPanel from './AccountSyncPanel';
 
 type AuthMode = 'signin' | 'signup';
@@ -59,13 +58,6 @@ export default function AccountButton() {
       document.removeEventListener('keydown', onKey);
     };
   }, [menuOpen]);
-
-  // 上下文返回到账户面板时重新打开菜单（例如从错题本返回）。
-  useEffect(() => {
-    const openMenu = () => { if (sync.user) setMenuOpen(true); };
-    window.addEventListener(OPEN_ACCOUNT_MENU_EVENT, openMenu);
-    return () => window.removeEventListener(OPEN_ACCOUNT_MENU_EVENT, openMenu);
-  }, [sync.user]);
 
   // 登录框：Esc 关闭
   useEffect(() => {
