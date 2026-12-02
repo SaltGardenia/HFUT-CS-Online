@@ -65,7 +65,7 @@ export default function GlobalFullscreenToggle() {
   return (
     <button
       type="button"
-      className="global-fullscreen-toggle"
+      className="icon-btn global-fullscreen-toggle"
       aria-label={label}
       title={error || (supported ? label : '当前浏览器不支持网页全屏')}
       disabled={!supported}
