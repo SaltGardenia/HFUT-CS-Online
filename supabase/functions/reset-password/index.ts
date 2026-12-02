@@ -69,7 +69,11 @@ Deno.serve(async (req) => {
 
   // 令牌核销在 consume_reset_token 里完成（单次、10 分钟、限密保通过后才签发）
   const { data: consumed, error: consumeError } = await admin.rpc('consume_reset_token', { p_token: token });
-  if (consumeError) return json({ ok: false, reason: 'invalid' }, 500);
+  if (consumeError) {
+    // 不把底层错误回给客户端：只记日志，响应统一为 invalid
+    console.error('consume_reset_token failed', consumeError.message);
+    return json({ ok: false, reason: 'invalid' }, 500);
+  }
   if (!consumed?.ok || !consumed?.user_id) return json({ ok: false, reason: 'expired' }, 400);
 
   const { error: updateError } = await admin.auth.admin.updateUserById(consumed.user_id, { password });
