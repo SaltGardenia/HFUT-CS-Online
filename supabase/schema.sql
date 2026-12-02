@@ -874,7 +874,8 @@ grant execute on function public.verify_security_answer(text, text) to anon, aut
 
 revoke all on function public.consume_reset_token(text) from public;
 revoke all on function public.consume_reset_token(text) from anon;
-grant execute on function public.consume_reset_token(text) to authenticated;
+-- Edge Function 以 service_role 调本函数（改密码必须在服务端），其它角色不给
+grant execute on function public.consume_reset_token(text) to authenticated, service_role;
 
 revoke all on function public.delete_my_account() from public;
 revoke all on function public.delete_my_account() from anon;

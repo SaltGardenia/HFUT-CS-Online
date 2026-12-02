@@ -1,0 +1,4 @@
+[functions.reset-password]
+# 前端调用时带的是 Publishable Key（未登录用户也会调），不能要求 JWT。
+# 函数内部仍然会经 consume_reset_token 校验一次性令牌，再调 Admin 接口改密。
+verify_jwt = false
