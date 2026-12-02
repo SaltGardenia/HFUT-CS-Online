@@ -15,6 +15,7 @@ import ClearProgress from '../practice/ClearProgress';
 import { IconChevronUp } from '../icons';
 import { clearProgress, useProgressStore } from '../../lib/sync';
 import { useQuestionBooks } from '../../lib/questionBooks';
+import PracticeExportActions from '../practice/PracticeExportActions';
 
 type Result = 'right' | 'wrong' | 'revealed';
 
@@ -62,7 +63,7 @@ export default function CoursePaperView({
     for (const q of paper.questions) {
       const n = (counters.get(q.kind) ?? 0) + 1;
       counters.set(q.kind, n);
-      map.set(q.id, `${config.kindLabel[q.kind]} ${n}`);
+      map.set(q.id, q.label ?? `${config.kindLabel[q.kind]} ${n}`);
     }
     return map;
   }, [paper, config]);
@@ -210,6 +211,14 @@ export default function CoursePaperView({
         </p>
       </div>
 
+      {config.privateNotes && (
+        <PracticeExportActions
+          title={paper.title}
+          math={config.mathRendering}
+          items={paper.questions.map((quiz) => ({ quiz, paper: paper.title, label: labelOf.get(quiz.id) }))}
+        />
+      )}
+
       <div className="pq-progress material">
         <div className="pq-progress-text">
           <span>
@@ -300,7 +309,10 @@ export default function CoursePaperView({
                     onResult={onResult}
                     tagNav={tagNav}
                     tagDeckKey={() => config.deckKey}
+                    math={config.mathRendering}
+                    revealOnly={q.revealOnly}
                     favorite={{ on: books.favorited(q.id), onToggle: () => books.toggleFavorite(q.id) }}
+                    notesCourse={config.privateNotes ? config.base.replace(/^\//, '') : undefined}
                   />
                 </Fragment>
               );

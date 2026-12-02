@@ -123,7 +123,7 @@ export default function CourseShell({ config, extras = [] }: { config: CourseCon
           to: `${config.base}/practice`,
           full: '在线练习',
           short: '练习',
-          active: onPractice,
+          active: onPractice && !onExtra,
           key: null,
           tip: config.singlePaperDirect
             ? '在线练习 · 期末试卷'
@@ -205,7 +205,7 @@ export default function CourseShell({ config, extras = [] }: { config: CourseCon
               label: config.singlePaperDirect
                 ? '在线练习 · 期末试卷'
                 : `在线练习 · ${config.papers.length} 份试卷`,
-              active: onPractice,
+              active: onPractice && !onExtra,
               navKey: 'practice',
             },
           ]
@@ -325,6 +325,8 @@ export default function CourseShell({ config, extras = [] }: { config: CourseCon
                             };
                           }}
                           tagDeckKey={() => config.deckKey}
+                          math={config.mathRendering}
+                          notesCourse={config.privateNotes ? courseSlug : undefined}
                         />
                       }
                     />

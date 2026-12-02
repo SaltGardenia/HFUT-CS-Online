@@ -1,10 +1,11 @@
-import { Fragment, useMemo } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { PracticeQuestion, PracticeTag } from '../../content/practice';
 import { useProgressStore } from '../../lib/sync';
 import { useQuestionBooks } from '../../lib/questionBooks';
 import { IconArrowRight, IconStar, IconX } from '../icons';
 import PracticeCard from './PracticeCard';
+import PracticeExportActions from './PracticeExportActions';
 
 /**
  * 错题本 / 收藏本：一门课一份账，覆盖本课全部在线练习题集。
@@ -99,6 +100,10 @@ interface BookPageProps {
   /** 知识点标签跳转（与各课答题页一致）；缺省为算法课 */
   tagNav?: (t: PracticeTag) => { href: string; tip: string };
   tagDeckKey?: (deck: number) => string;
+  /** 题干、选项、答案与解析使用 LaTeX 渲染。 */
+  math?: boolean;
+  /** 启用课程专属私人笔记入口。 */
+  notesCourse?: string;
 }
 
 /** 错题本 / 收藏本页：按题集分组列出在册题目，可移出 / 取消收藏，也可就地重做 */
@@ -109,6 +114,8 @@ export default function QuestionBookPage({
   entries,
   tagNav,
   tagDeckKey,
+  math = false,
+  notesCourse,
 }: BookPageProps) {
   const books = useQuestionBooks(course);
   const [results, setResults] = useProgressStore<BookResult>(storeKey);
@@ -118,11 +125,28 @@ export default function QuestionBookPage({
   const byQuizId = useMemo(() => new Map(entries.map((e) => [e.qid, e])), [entries]);
   const onSet = isWrong ? books.wrong : books.favorited;
   // 在册题目按题集顺序呈现，不打乱原卷序
-  const list = useMemo(() => entries.filter((e) => onSet(e.qid)), [entries, onSet]);
+  const sourceList = useMemo(() => entries.filter((e) => onSet(e.qid)), [entries, onSet]);
+  const [randomOrder, setRandomOrder] = useState<string[] | null>(null);
+  const list = useMemo(() => {
+    if (!randomOrder) return sourceList;
+    const byId = new Map(sourceList.map((entry) => [entry.qid, entry]));
+    const ordered = randomOrder.map((id) => byId.get(id)).filter((entry): entry is BookEntry => Boolean(entry));
+    const included = new Set(ordered.map((entry) => entry.qid));
+    return [...ordered, ...sourceList.filter((entry) => !included.has(entry.qid))];
+  }, [sourceList, randomOrder]);
 
-  // 多份试卷才按卷分组；单题集（算法课 / 单卷课程）直接平铺
+  // 多份试卷按原卷分组；随机练习时保持随机顺序，不重新按卷归类。
   const paperCount = useMemo(() => new Set(list.map((e) => e.paper)).size, [list]);
-  const grouped = paperCount > 1;
+  const grouped = paperCount > 1 && randomOrder === null;
+
+  const randomize = () => {
+    const ids = sourceList.map((entry) => entry.qid);
+    for (let i = ids.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [ids[i], ids[j]] = [ids[j], ids[i]];
+    }
+    setRandomOrder(ids);
+  };
 
   const onResult = (quizId: string, r: BookResult) => {
     const e = byQuizId.get(quizId);
@@ -136,6 +160,21 @@ export default function QuestionBookPage({
   return (
     <div className="page practice-page qbook-page">
       <h1>{title}</h1>
+
+      {notesCourse === 'prob' && list.length > 0 && (
+        <div className="prob-book-tools">
+          {list.length > 1 && (
+            <button type="button" className="btn" onClick={randomOrder ? () => setRandomOrder(null) : randomize}>
+              {randomOrder ? '恢复题集顺序' : '生成随机练习'}
+            </button>
+          )}
+          <PracticeExportActions
+            title={'概率论与数理统计 · ' + title}
+            math={math}
+            items={list.map((entry) => ({ quiz: entry.quiz, paper: entry.paper, label: entry.label }))}
+          />
+        </div>
+      )}
 
       <div className="pq-progress material">
         <div className="pq-progress-text">
@@ -172,7 +211,9 @@ export default function QuestionBookPage({
                   onResult={onResult}
                   tagNav={tagNav}
                   tagDeckKey={tagDeckKey}
+                  math={math}
                   favorite={{ on: books.favorited(e.qid), onToggle: () => books.toggleFavorite(e.qid) }}
+                  notesCourse={notesCourse}
                   cornerAction={
                     isWrong ? { label: '移出', onClick: () => books.removeFromWrong(e.qid) } : undefined
                   }

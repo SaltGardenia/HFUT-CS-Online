@@ -16,6 +16,10 @@ export interface PracticeQuestion {
   /** 全库唯一 id，如 's1'…'s100'、'm1'…、'j1'…、'f1'…、'e1'…'e20' */
   id: string;
   kind: PracticeKind;
+  /** 原题库的题号/题型标签；存在时优先于自动编号。 */
+  label?: string;
+  /** 原题库的填空题答案为完整推导式参考答案，不进行字符串判分。 */
+  revealOnly?: boolean;
   /** 题干 HTML */
   question: string;
   /** 选项 HTML（single/multi/judge 有；judge 固定为 ['对', '错']；fill/essay 无） */

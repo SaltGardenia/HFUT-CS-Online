@@ -9,6 +9,8 @@ import { IconArrowRight, IconFileText } from '../icons';
 import { BookCards } from '../practice/books';
 import PracticeReport from '../practice/report/PracticeReport';
 import { shellDeckMeta } from '../practice/report/aggregates';
+import ProbabilityBackupTools from '../practice/ProbabilityBackupTools';
+import PracticeExportActions from '../practice/PracticeExportActions';
 
 const KINDS: CourseQuizKind[] = ['single', 'multi', 'judge', 'fill', 'essay'];
 
@@ -56,6 +58,32 @@ export default function CoursePracticeIndex({ config }: { config: CourseConfig }
         progress={progress}
       />
       <BookCards base={config.base} course={config.base.replace(/^\/+/, '')} />
+      {config.privateNotes && (
+        <>
+          <ProbabilityBackupTools />
+          <PracticeExportActions
+            title="概率论与数理统计 · 全部题目"
+            math={config.mathRendering}
+            items={config.papers.flatMap((paper) => paper.questions.map((quiz) => ({ quiz, paper: paper.title, label: quiz.label })))}
+          />
+        </>
+      )}
+      {config.practiceResources?.length ? (
+        <nav className="ext-cards" aria-label="练习辅助资料">
+          {config.practiceResources.map((resource) => (
+            <Link key={resource.to} className="ext-card" to={resource.to}>
+              <span className="ext-card-icon">
+                <IconFileText size={18} />
+              </span>
+              <span className="ext-card-body">
+                <span className="ext-card-title">{resource.title}</span>
+                <span className="ext-card-desc">{resource.description}</span>
+              </span>
+              <IconArrowRight size={15} className="ext-card-arrow" />
+            </Link>
+          ))}
+        </nav>
+      ) : null}
       <nav className="ext-cards" aria-label="试卷列表">
         {cards.map(({ paper: p, done, right, kinds }) => (
           <Link key={p.id} className="ext-card" to={`${config.base}/practice/${p.id}`}>

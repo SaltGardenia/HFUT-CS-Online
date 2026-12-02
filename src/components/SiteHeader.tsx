@@ -2,6 +2,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { useReducedMotion } from 'motion/react';
 import ThemeToggle from './ThemeToggle';
 import AccountButton from './AccountButton';
+import GlobalFullscreenToggle from './GlobalFullscreenToggle';
 
 /** 站点层顶栏 —— 只有首页使用；各课程页面自带导航栏，与本组件无关。 */
 export default function SiteHeader() {
@@ -24,6 +25,9 @@ export default function SiteHeader() {
         HFUT-CS-Online
       </Link>
       <div className="hub-topbar-right">
+        <div className="topbar-ctl nav-pill">
+          <GlobalFullscreenToggle />
+        </div>
         <div className="topbar-ctl nav-pill">
           <ThemeToggle />
         </div>

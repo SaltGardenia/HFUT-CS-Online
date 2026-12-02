@@ -4,6 +4,8 @@ import { useNavigate } from 'react-router-dom';
 import { ALGO_BASE } from '../../courses/registry';
 import type { PracticeQuestion, PracticeTag } from '../../content/practice';
 import { decodeEntities } from '../../lib/text';
+import { MathBlock, MathInline } from './MathContent';
+import ProbabilityQuestionNotes from './ProbabilityQuestionNotes';
 import { IconArrowRight, IconCheck, IconChevronDown, IconReset, IconStar, IconX } from '../icons';
 
 interface EssayOptions {
@@ -41,6 +43,12 @@ interface Props {
   favorite?: { on: boolean; onToggle: () => void };
   /** 书页的角标动作（错题本页：移出错题本），与收藏按钮同排 */
   cornerAction?: { label: string; onClick: () => void };
+  /** 为概率论题目启用 KaTeX 渲染。 */
+  math?: boolean;
+  /** 仅概率论题卡启用私人笔记。 */
+  notesCourse?: string;
+  /** 填空题只展示原题库的完整推导，不进行字符串判分。 */
+  revealOnly?: boolean;
 }
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
@@ -65,7 +73,11 @@ export default function PracticeCard({
   essayOptions,
   favorite,
   cornerAction,
+  math = false,
+  notesCourse,
+  revealOnly: revealOnlyOverride,
 }: Props) {
+  const revealOnly = revealOnlyOverride ?? quiz.revealOnly ?? false;
   const navigate = useNavigate();
   const [pulse, setPulse] = useState(false);
 
@@ -83,10 +95,11 @@ export default function PracticeCard({
     [quiz],
   );
 
-  const questionHtml = useMemo(() => prettyMath(quiz.question), [quiz]);
-  const optionsHtml = useMemo(() => (quiz.options ?? []).map(prettyMath), [quiz]);
-  const answerHtml = useMemo(() => prettyMath(quiz.answer), [quiz]);
-  const explanationHtml = useMemo(() => prettyMath(quiz.explanation), [quiz]);
+  // KaTeX 定界符内的 ^ / _ 属于公式语法，不能再经过普通文本上标/下标替换。
+  const questionHtml = useMemo(() => math ? quiz.question : prettyMath(quiz.question), [quiz, math]);
+  const optionsHtml = useMemo(() => (quiz.options ?? []).map((value) => math ? value : prettyMath(value)), [quiz, math]);
+  const answerHtml = useMemo(() => math ? quiz.answer : prettyMath(quiz.answer), [quiz, math]);
+  const explanationHtml = useMemo(() => math ? quiz.explanation : prettyMath(quiz.explanation), [quiz, math]);
 
   // 挂载时从已保存结果恢复判分态：状态点与卡片内容同源，不出现「红点 + 未作答」的矛盾
   // （上次具体选了什么没有存，答错的卡片恢复为展示正确答案 + 红色状态点）
@@ -116,11 +129,11 @@ export default function PracticeCard({
   }, [pulse]);
 
   const isEssay = quiz.kind === 'essay';
-  const isFill = quiz.kind === 'fill';
+  const isFill = quiz.kind === 'fill' && !revealOnly;
+  const QuestionTag = essayOptions?.anchorId ? 'h3' : 'p';
   const showExplanation = submitted !== null || revealed;
   const effectiveStatus = isEssay && essayOptions?.review ? result : submitted;
   const cls = effectiveStatus === 'right' ? ' answered-right' : effectiveStatus === 'wrong' ? ' answered-wrong' : '';
-  const QuestionTag = essayOptions?.anchorId ? 'h3' : 'p';
   const statusText = result === 'right' ? essayOptions?.statusLabels?.right ?? '已答对'
     : result === 'wrong' ? essayOptions?.statusLabels?.wrong ?? '已答错'
       : essayOptions?.statusLabels?.revealed ?? '已看答案';
@@ -224,12 +237,26 @@ export default function PracticeCard({
         </div>
       )}
 
-      <QuestionTag className={`quiz-q${essayOptions?.anchorId ? ' pq-question-heading' : ''}`} id={essayOptions?.anchorId}>
-        <span className="pq-kind" data-kind={quiz.kind}>
-          {label}
-        </span>
-        <span dangerouslySetInnerHTML={{ __html: questionHtml }} />
-      </QuestionTag>
+      {math ? (
+        <div
+          className={`quiz-q${essayOptions?.anchorId ? ' pq-question-heading' : ''}`}
+          id={essayOptions?.anchorId}
+          role={essayOptions?.anchorId ? 'heading' : undefined}
+          aria-level={essayOptions?.anchorId ? 3 : undefined}
+        >
+          <span className="pq-kind" data-kind={quiz.kind}>
+            {label}
+          </span>
+          <MathBlock html={questionHtml} enabled={math} />
+        </div>
+      ) : (
+        <QuestionTag className={`quiz-q${essayOptions?.anchorId ? ' pq-question-heading' : ''}`} id={essayOptions?.anchorId}>
+          <span className="pq-kind" data-kind={quiz.kind}>
+            {label}
+          </span>
+          <span dangerouslySetInnerHTML={{ __html: questionHtml }} />
+        </QuestionTag>
+      )}
       {isEssay && essayOptions?.diagram && (
         <div className="pq-question-diagram" dangerouslySetInnerHTML={{ __html: essayOptions.diagram }} />
       )}
@@ -251,7 +278,7 @@ export default function PracticeCard({
                   onClick={() => pick(letter)}
                 >
                   <span className="opt-key">{letter}</span>
-                  <span dangerouslySetInnerHTML={{ __html: o }} />
+                  <MathInline html={o} enabled={math} />
                   {st === 'correct' && (
                     <motion.span
                       className="opt-mark"
@@ -299,6 +326,15 @@ export default function PracticeCard({
           </button>
           <button className="btn" onClick={reveal}>
             直接看答案
+          </button>
+        </div>
+      )}
+
+      {quiz.kind === 'fill' && revealOnly && !locked && (
+        <div className="quiz-actions">
+          <button className="btn pq-disclose" onClick={reveal}>
+            查看参考答案与解题步骤
+            <IconChevronDown size={14} />
           </button>
         </div>
       )}
@@ -356,15 +392,31 @@ export default function PracticeCard({
                 <div className="quiz-a pq-answer">
                   <b>{essayOptions?.answerLabel ?? '参考答案'}</b>
                   {essayOptions?.sourceNote && <p className="quiz-note">{essayOptions.sourceNote}</p>}
-                  <div className="pq-answer-body" dangerouslySetInnerHTML={{ __html: answerHtml }} />
+                  <MathBlock html={answerHtml} enabled={math} className="pq-answer-body" />
                 </div>
                 {explanationHtml.trim() && (
                   <div className="pq-rubric">
                     <b>{essayOptions?.explanationLabel ?? '解析与评分要点'}</b>
-                    <div className="pq-answer-body" dangerouslySetInnerHTML={{ __html: explanationHtml }} />
+                    <MathBlock html={explanationHtml} enabled={math} className="pq-answer-body" />
                   </div>
                 )}
               </>
+            ) : revealOnly ? (
+              <div className="quiz-a pq-answer">
+                <b>参考答案与解题步骤</b>
+                <MathBlock html={answerHtml} enabled={math} className="pq-answer-body" />
+                {explanationHtml.trim() && (
+                  <div className="pq-rubric">
+                    <b>秒解大招</b>
+                    <MathBlock html={explanationHtml} enabled={math} className="pq-answer-body" />
+                  </div>
+                )}
+              </div>
+            ) : math ? (
+              <div className="quiz-a">
+                <b>答案：{decodeEntities(quiz.answer)}</b>
+                <MathBlock html={explanationHtml} enabled={math} />
+              </div>
             ) : (
               <p className="quiz-a">
                 <b>答案：{decodeEntities(quiz.answer)}</b>
@@ -418,6 +470,7 @@ export default function PracticeCard({
           diagram: essayOptions?.diagram,
         })} />
       </div>
+      {notesCourse === 'prob' && <ProbabilityQuestionNotes questionId={quiz.id} />}
     </div>
   );
 }

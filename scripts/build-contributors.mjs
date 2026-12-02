@@ -1,4 +1,4 @@
-/* 构建时聚合 5 个仓库（主仓库 + 4 个上游）的贡献者，生成 src/content/contributors.ts。
+/* 构建时聚合 5 个仓库（主仓库 + 4 个上游）的贡献者，并补充明确署名的原作者，生成 src/content/contributors.ts。
  * 页面因此零运行时 API 请求（浏览器端匿名 40/h 限流不可靠）；CI 中用 GITHUB_TOKEN（5k/h）。
  * 全部拉取失败时保留现有生成文件，不中断构建。 */
 import { writeFileSync, existsSync } from 'node:fs';
@@ -14,6 +14,16 @@ const REPOS = [
   'mox-hub/hfut-cs',
   'styitches/HFUT-CS',
   'Tuning-Luna/HFUT_XC_Study_Things',
+];
+
+/** 原始课程 / 项目作者：贡献者 API 未必能关联没有公开提交记录的仓库所有者，故显式保留署名。 */
+const PINNED_CONTRIBUTORS = [
+  {
+    login: 'KYLeonis',
+    avatar_url: 'https://avatars.githubusercontent.com/u/79181578?v=4',
+    html_url: 'https://github.com/KYLeonis',
+    repo: 'KYLeonis/HFUT_Probability_Web',
+  },
 ];
 
 const HEADERS = { 'User-Agent': 'hfut-cs-online-build' };
@@ -80,6 +90,13 @@ for (const list of lists) {
   }
 }
 
+// 明确署名优先于自动聚合来源；已在其他仓库出现时只保留一个头像，并更新来源标注。
+for (const c of PINNED_CONTRIBUTORS) {
+  const existingIndex = merged.findIndex((item) => item.login.toLowerCase() === c.login.toLowerCase());
+  if (existingIndex >= 0) merged[existingIndex] = c;
+  else merged.push(c);
+}
+
 const rows = merged
   .map(
     (c) =>
@@ -89,7 +106,7 @@ const rows = merged
 
 writeFileSync(
   OUT,
-  `/* 【自动生成】由 scripts/build-contributors.mjs 在构建时聚合 5 个仓库的贡献者，请勿手改。
+  `/* 【自动生成】由 scripts/build-contributors.mjs 聚合 5 个仓库的贡献者，并补充明确署名的原作者，请勿手改。
  * 主仓库贡献者在前，上游仓库随后；按 login 去重，共 ${merged.length} 人。 */
 
 export interface Contributor {

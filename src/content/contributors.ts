@@ -1,5 +1,5 @@
-/* 【自动生成】由 scripts/build-contributors.mjs 在构建时聚合 5 个仓库的贡献者，请勿手改。
- * 主仓库贡献者在前，上游仓库随后；按 login 去重，共 11 人。 */
+/* 【自动生成】由 scripts/build-contributors.mjs 聚合 5 个仓库的贡献者，并补充明确署名的原作者。
+ * 主仓库贡献者在前，上游仓库随后；按 login 去重，共 12 人。 */
 
 export interface Contributor {
   login: string;
@@ -21,4 +21,5 @@ export const contributors: Contributor[] = [
   { login: "Maruiful", avatar_url: "https://avatars.githubusercontent.com/u/174574361?v=4", html_url: "https://github.com/Maruiful", repo: "mox-hub/hfut-cs" },
   { login: "styitches", avatar_url: "https://avatars.githubusercontent.com/u/88470467?v=4", html_url: "https://github.com/styitches", repo: "styitches/HFUT-CS" },
   { login: "Tuning-Luna", avatar_url: "https://avatars.githubusercontent.com/u/143938678?v=4", html_url: "https://github.com/Tuning-Luna", repo: "Tuning-Luna/HFUT_XC_Study_Things" },
+  { login: "KYLeonis", avatar_url: "https://avatars.githubusercontent.com/u/79181578?v=4", html_url: "https://github.com/KYLeonis", repo: "KYLeonis/HFUT_Probability_Web" },
 ];

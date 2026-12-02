@@ -1,0 +1,96 @@
+
+/* 概率论迁移功能：私人笔记、备份预览与打印导出 */
+.prob-question-notes { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--hairline-soft); }
+.prob-notes-heading, .prob-note-actions, .prob-note-editor-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.prob-notes-heading { justify-content: space-between; color: var(--ink-2); font-size: 12px; font-weight: 600; }
+.prob-notes-heading .btn, .prob-note-actions .btn { height: 28px; padding-inline: 10px; font-size: 12px; }
+.prob-note-item { margin-top: 9px; padding: 10px 12px; border: 1px solid var(--hairline-soft); border-radius: 10px; background: var(--panel-2); }
+.prob-note-body { color: var(--ink); font-size: 13px; line-height: 1.75; overflow-wrap: anywhere; }
+.prob-note-body p { margin: 0 0 6px; }
+.prob-note-actions { justify-content: flex-end; margin-top: 7px; }
+.prob-note-actions time { margin-right: auto; color: var(--ink-3); font-size: 11px; }
+.prob-note-editor { margin-top: 10px; padding: 12px; border: 1px solid var(--hairline); border-radius: 11px; background: var(--panel-solid); }
+.prob-note-editor label { display: grid; gap: 6px; color: var(--ink-2); font-size: 12px; font-weight: 600; }
+.prob-note-editor textarea { width: 100%; min-height: 100px; resize: vertical; padding: 10px 12px; border: 1px solid var(--hairline); border-radius: 9px; background: var(--panel-2); color: var(--ink); font: inherit; font-size: 13px; line-height: 1.65; }
+.prob-note-editor-actions { justify-content: flex-end; margin-top: 9px; }
+.prob-study-tools { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin: 14px 0 20px; padding: 14px 16px; border-radius: 14px; }
+.prob-study-tools-copy { min-width: 220px; flex: 1; }
+.prob-study-tools-copy b { font-size: 13px; }
+.prob-study-tools-copy p { margin: 3px 0 0; color: var(--ink-3); font-size: 12px; line-height: 1.6; }
+.prob-study-tools-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.prob-study-status, .prob-study-error { flex-basis: 100%; margin: 0; font-size: 12px; }
+.prob-study-status { color: var(--ok); }
+.prob-study-error { color: var(--hot); }
+.prob-import-backdrop { position: fixed; inset: 0; z-index: 150; display: grid; place-items: center; padding: 18px; background: rgba(0,0,0,.42); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.prob-import-dialog { width: min(620px, 100%); max-height: min(82vh, 760px); overflow: auto; padding: 20px; border: 1px solid var(--hairline); border-radius: 18px; background: var(--panel-solid); color: var(--ink); box-shadow: var(--shadow-2); }
+.prob-import-dialog > header, .prob-import-dialog > footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.prob-import-dialog h2 { margin: 0; font-size: 19px; }
+.prob-import-dialog header p { margin: 3px 0 0; color: var(--ink-3); font-size: 12px; }
+.prob-import-summary { display: flex; gap: 18px; flex-wrap: wrap; margin: 16px 0; padding: 12px; border-radius: 10px; background: var(--panel-2); font-size: 13px; }
+.prob-import-summary b { margin-left: 4px; font-variant-numeric: tabular-nums; }
+.prob-import-note, .prob-import-conflicts > p { color: var(--ink-3); font-size: 12px; line-height: 1.65; }
+.prob-import-conflicts { display: grid; gap: 10px; }
+.prob-import-conflict { min-width: 0; margin: 0; padding: 10px 12px; border: 1px solid var(--hairline-soft); border-radius: 10px; }
+.prob-import-conflict legend { max-width: 100%; padding: 0 5px; font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
+.prob-import-conflict label { display: flex; align-items: flex-start; gap: 8px; padding: 5px 0; color: var(--ink-2); font-size: 12px; }
+.prob-import-conflict input { margin-top: 4px; accent-color: var(--deck-accent); }
+.prob-import-dialog footer { justify-content: flex-end; margin-top: 18px; }
+.prob-book-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.prob-book-tools .practice-export-actions { margin: 0; }
+.practice-export-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 18px; }
+.practice-print-root { display: none; }
+@media (max-width: 560px) {
+  .prob-study-tools { align-items: stretch; }
+  .prob-study-tools-actions { width: 100%; }
+  .prob-study-tools-actions .btn { flex: 1; }
+  .prob-import-backdrop { padding: 8px; }
+  .prob-import-dialog { max-height: 90vh; padding: 15px; border-radius: 14px; }
+}
+@media print {
+  @page { margin: 14mm 15mm; }
+  html, body { height: auto !important; overflow: visible !important; background: #fff !important; color: #111 !important; }
+  body { margin: 0 !important; }
+  /* 打印文档通过 Portal 直接挂在 body 下，彻底移除应用页面布局，避免 fixed 容器逐页重复叠印。 */
+  body > *:not(.practice-print-root) { display: none !important; }
+  .practice-print-root {
+    display: block !important;
+    position: static !important;
+    inset: auto !important;
+    z-index: auto !important;
+    box-sizing: border-box !important;
+    width: auto !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    visibility: visible !important;
+    background: #fff !important;
+    color: #111 !important;
+    font: 10pt/1.65 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .practice-print-root h1 { margin: 0 0 8mm; font-size: 18pt; break-after: avoid-page; }
+  .practice-print-question {
+    box-sizing: border-box;
+    break-inside: avoid-page;
+    page-break-inside: avoid;
+    margin: 0 0 7mm;
+    padding: 0 0 5mm;
+    border-bottom: 1px solid #ddd;
+  }
+  .practice-print-question h2 { margin: 0 0 3mm; font-size: 12pt; break-after: avoid-page; }
+  .practice-print-question h3 { margin: 3mm 0 1mm; font-size: 10pt; break-after: avoid-page; }
+  .practice-print-question p { margin: 1.5mm 0; orphans: 2; widows: 2; }
+  .practice-print-meta { margin: 0 0 2mm; color: #555; font-size: 8.5pt; break-after: avoid-page; }
+  .practice-print-options { margin: 2mm 0; padding-left: 7mm; }
+  .practice-print-options li { margin: 1mm 0; break-inside: avoid; }
+  .practice-print-response { margin-top: 3mm; break-inside: avoid; }
+  .practice-print-response > strong { display: block; margin-bottom: 1mm; }
+  .practice-print-writing-lines { display: grid; gap: 2mm; }
+  .practice-print-writing-lines span { display: block; height: 7mm; border-bottom: 1px solid #bbb; }
+  .practice-print-response[data-kind='essay'] .practice-print-writing-lines span { height: 8mm; }
+  .practice-print-root .katex { color: #111 !important; }
+  .practice-print-root .katex-display { max-width: 100%; margin: 2mm 0; break-inside: avoid; }
+}
