@@ -627,7 +627,7 @@ create table if not exists public.user_security (
 
 alter table public.user_security enable row level security;
 
--- 刻意不给 select / delete：本人也读不到哈希，只能整组覆盖
+-- 不给 delete：密保只能整组覆盖，不能单独删掉
 drop policy if exists "security insert own" on public.user_security;
 create policy "security insert own"
   on public.user_security for insert to authenticated
@@ -639,8 +639,42 @@ create policy "security update own"
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
 
-revoke all on public.user_security from anon;
-grant insert, update on public.user_security to authenticated;
+-- ------------------------------------------------- 写入密保（RPC）
+-- 表格本身不给客户端任何权限（连 select 都没有），密保只能经此函数写入。
+-- 必须是 security definer：表已对 authenticated 全撤权，invoker 会得到 42501。
+-- 函数内部用 auth.uid() 决定写哪一行，越权无从谈起；且不回读、不返回任何数据。
+create or replace function public.save_security(
+  p_question text,
+  p_salt text,
+  p_hash text
+)
+returns void
+language plpgsql
+security definer
+set search_path = public, auth
+as $$
+declare
+  v_uid uuid := auth.uid();
+begin
+  if v_uid is null then
+    raise exception 'not authenticated' using errcode = '42501';
+  end if;
+  if coalesce(trim(p_question), '') = '' or coalesce(p_salt, '') = '' or coalesce(p_hash, '') = '' then
+    raise exception 'invalid security' using errcode = '22023';
+  end if;
+
+  insert into public.user_security (user_id, question, answer_salt, answer_hash, updated_at)
+  values (v_uid, trim(p_question), p_salt, p_hash, now())
+  on conflict (user_id) do update
+    set question = excluded.question,
+        answer_salt = excluded.answer_salt,
+        answer_hash = excluded.answer_hash,
+        updated_at = excluded.updated_at;
+end;
+$$;
+
+-- 表格对客户端完全关闭：读写只经上面的函数与 security definer 校验函数
+revoke all on public.user_security from anon, authenticated;
 
 -- --------------------------------------------------- 密保尝试限流
 -- 按邮箱计数（找回发生在登录前，拿不到 uid），窗口 1 小时、上限 5 次。
@@ -704,6 +738,9 @@ begin
   );
 end;
 $$;
+
+-- 修订（2026-12）：下面几个函数依赖公共函数 auth.uid() 与 schema auth，
+-- search_path 统一带上 public, auth，避免 definer 下找不到 auth.uid()。
 
 -- --------------------------------------------- 校验答案，签发令牌
 -- p_answer_hash 由前端用 get_security_question 返回的盐复算，云端只做等值比较。
@@ -825,6 +862,10 @@ $$;
 
 -- ----------------------------------------------------------------- grants
 -- 注意：anon 也参与限流计数，但计数表本身不开放读写
+revoke all on function public.save_security(text, text, text) from public;
+revoke all on function public.save_security(text, text, text) from anon;
+grant execute on function public.save_security(text, text, text) to authenticated;
+
 revoke all on function public.get_security_question(text) from public;
 grant execute on function public.get_security_question(text) to anon, authenticated;
 

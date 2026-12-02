@@ -43,7 +43,7 @@ export interface SyncBackend {
   getSecurityQuestion(email: string): Promise<SecurityQuestion>;
   /** 校验密保答案，成功拿到一次性重置令牌 */
   verifySecurityAnswer(email: string, answerHash: string): Promise<VerifyResult>;
-  /** 用令牌改密码（Edge Function reset-password），成功后令牌作废 */
+  /** 用令牌改密码（Edge Function reset-password 调 Auth Admin），令牌单次有效 */
   resetPasswordWithToken(token: string, password: string): Promise<{ ok: boolean; reason?: string }>;
   /** 本人资料（昵称） */
   getProfile(): Promise<AccountProfile | null>;
@@ -219,16 +219,11 @@ export function createSupabaseBackend(): SyncBackend {
 
     async saveSecurity(setup) {
       const supabase = await getSupabase();
-      const { data } = await supabase.auth.getSession();
-      const uid = data.session?.user.id;
-      if (!uid) throw new Error('未登录');
       if (!setup.question.trim() || !setup.answerSalt || !setup.answerHash) throw new Error('密保信息不完整');
-      const { error } = await supabase.from('user_security').upsert({
-        user_id: uid,
-        question: setup.question.trim(),
-        answer_salt: setup.answerSalt,
-        answer_hash: setup.answerHash,
-        updated_at: new Date().toISOString(),
+      const { error } = await supabase.rpc('save_security', {
+        p_question: setup.question.trim(),
+        p_salt: setup.answerSalt,
+        p_hash: setup.answerHash,
       });
       if (error) throw isMissingOptionalTable(error) ? unsupported() : new Error(error.message);
     },
@@ -255,13 +250,13 @@ export function createSupabaseBackend(): SyncBackend {
 
     async resetPasswordWithToken(token, password) {
       const supabase = await getSupabase();
+      // Edge Function reset-password：用一次性令牌调 Auth Admin 改密（需部署该函数）
       const { data, error } = await supabase.functions.invoke('reset-password', { body: { token, password } });
       if (error) {
-        const status = (error as { context?: Response }).context?.status;
-        if (status === 404) return { ok: false, reason: 'unsupported' };
-        if (status === 429) return { ok: false, reason: 'rate_limited' };
-        const body = (error as { context?: Response }).context;
-        const payload = body ? await body.json().catch(() => null) : null;
+        const response = (error as { context?: Response }).context;
+        if (response?.status === 404) return { ok: false, reason: 'unsupported' };
+        if (response?.status === 429) return { ok: false, reason: 'rate_limited' };
+        const payload = response ? await response.clone().json().catch(() => null) : null;
         return { ok: false, reason: payload?.reason ?? 'invalid' };
       }
       return (data as { ok: boolean; reason?: string } | null) ?? { ok: false, reason: 'invalid' };
