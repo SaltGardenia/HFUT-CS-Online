@@ -3620,14 +3620,14 @@ pre.code .cl-code:empty + .cl-com {
   transform: none;
 }
 
-/* --------------------------------------------- 右侧进度轨（仅 ≥1320px） */
+/* --------------------------------------------- 右侧进度轨（仅 ≥1440px） */
 /* 卡片右侧、版心之外的一列，形状跟随卡片：与卡片同档圆角、同材质、同描边与投影，
    段内的命中块改用小圆角——不再「外面大圆药丸、里面方」，也避免药丸叠在方角卡片上。
-   窗口放不下「卡片 + 12px 间隙 + 轨道」时不显示，避免压住卡片。 */
+   窗口放不下「卡片 + 32px 间隙 + 轨道」时不显示，避免压住卡片。 */
 .pq-track {
   position: fixed;
-  /* 卡片右缘（与 .practice-page 的 1200px 版心对齐）再留 12px 呼吸位 */
-  right: max(24px, calc((100vw - 1200px) / 2 - 62px));
+  /* 与卡片右缘保持呼吸位：版心 1200 + 轨道 54 + 32px 间隙，至少离窗口 32px */
+  right: max(32px, calc((100vw - 1200px) / 2 - 86px));
   top: 50%;
   transform: translateY(-50%);
   z-index: 45;
@@ -3644,7 +3644,8 @@ pre.code .cl-code:empty + .cl-com {
   border: 1px solid var(--hairline-soft);
   box-shadow: var(--shadow-1);
 }
-@media (min-width: 1320px) {
+/* 卡片 + 32px 间隙 + 轨道 + 32px 窗口边距：1440px 以下放不下就不显示（此时卡片自身也在收缩） */
+@media (min-width: 1440px) {
   .pq-track {
     display: flex;
   }
@@ -3700,8 +3701,8 @@ pre.code .cl-code:empty + .cl-com {
 /* --------------------------------------------- 置顶按钮 */
 .pq-top {
   position: fixed;
-  /* 与右侧进度轨同一条右缘，避免一个压卡片、一个留在窗口边 */
-  right: max(32px, calc((100vw - 1440px) / 2 + 32px));
+  /* 与右侧进度轨落在同一竖直中线：二者宽度 54 / 38，右缘各让开相称的间隙 */
+  right: max(32px, calc((100vw - 1200px) / 2 - 78px));
   bottom: 22px;
   z-index: 46;
   display: inline-flex;
