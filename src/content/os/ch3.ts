@@ -30,13 +30,13 @@ const ch: OsChapter = {
     { id: 'sec-ch3-openeuler-h1', text: 'openEuler 进程调度策略', level: 3 },
     { id: 'sec-ch3-openeuler-h2', text: 'CFS 调度算法', level: 3 },
     { id: 'sec-ch3-openeuler-h3', text: '多核调度策略', level: 3 },
-    { id: 'sec-ch3-deadlock', text: '4. 死锁的基本概念', level: 2 },
-    { id: 'sec-ch3-prevent', text: '5. 预防死锁', level: 2 },
-    { id: 'sec-ch3-avoid', text: '6. 避免死锁', level: 2 },
+    { id: 'sec-ch3-deadlock', text: '5. 死锁的基本概念', level: 2 },
+    { id: 'sec-ch3-prevent', text: '6. 预防死锁', level: 2 },
+    { id: 'sec-ch3-avoid', text: '7. 避免死锁', level: 2 },
     { id: 'sec-ch3-avoid-h1', text: '安全状态与不安全状态', level: 3 },
     { id: 'sec-ch3-avoid-h2', text: '银行家算法', level: 3 },
-    { id: 'sec-ch3-detect', text: '7. 死锁的检测和解除', level: 2 },
-    { id: 'sec-ch3-exercise', text: '8. 本章习题', level: 2 },
+    { id: 'sec-ch3-detect', text: '8. 死锁的检测和解除', level: 2 },
+    { id: 'sec-ch3-exercise', text: '9. 本章习题', level: 2 },
   ],
   sections: [
     {
@@ -242,7 +242,7 @@ const ch: OsChapter = {
     },
     {
       id: 'sec-ch3-deadlock',
-      heading: '4. 死锁的基本概念',
+      heading: '5. 死锁的基本概念',
       blocks: [
         {
           type: 'html',
@@ -285,7 +285,7 @@ const ch: OsChapter = {
     },
     {
       id: 'sec-ch3-prevent',
-      heading: '5. 预防死锁',
+      heading: '6. 预防死锁',
       blocks: [
         {
           type: 'html',
@@ -301,7 +301,7 @@ const ch: OsChapter = {
     },
     {
       id: 'sec-ch3-avoid',
-      heading: '6. 避免死锁',
+      heading: '7. 避免死锁',
       blocks: [
         {
           type: 'html',
@@ -409,7 +409,7 @@ const ch: OsChapter = {
     },
     {
       id: 'sec-ch3-detect',
-      heading: '7. 死锁的检测和解除',
+      heading: '8. 死锁的检测和解除',
       blocks: [
         {
           type: 'html',
@@ -437,7 +437,7 @@ const ch: OsChapter = {
     },
     {
       id: 'sec-ch3-exercise',
-      heading: '8. 本章习题',
+      heading: '9. 本章习题',
       blocks: [
         {
           type: 'html',
