@@ -1,4 +1,6 @@
-/* 操作系统 · 第3章 处理机调度与死锁 —— 依据「附件/PPT-按章/3-1处理机进程调度(操作系统).pdf」与「3-2处理机进程死锁(操作系统).pdf」（合肥工业大学操作系统课程组，2014）整理 */
+/* 操作系统 · 第3章 处理机调度与死锁 —— 依据 2025 版课件「补充资料/…/课件/2025变体/第03章 处理机调度与死锁.pdf」整理
+ * （主体与 2014 版「附件/PPT-按章/3-1处理机进程调度(操作系统).pdf」+「3-2处理机进程死锁(操作系统).pdf」一致；
+ *  新版在死锁专题前增补 3.4 openEuler 的进程/线程调度：调度策略、CFS、多核调度） */
 import type { OsChapter } from './types';
 
 const ch: OsChapter = {
@@ -24,6 +26,10 @@ const ch: OsChapter = {
     { id: 'sec-ch3-algo-h5', text: '时间片轮转调度算法（RR）', level: 3 },
     { id: 'sec-ch3-algo-h6', text: '多级反馈队列调度算法', level: 3 },
     { id: 'sec-ch3-realtime', text: '3. 实时调度', level: 2 },
+    { id: 'sec-ch3-openeuler', text: '4. openEuler 的进程/线程调度（新版课件补充）', level: 2 },
+    { id: 'sec-ch3-openeuler-h1', text: 'openEuler 进程调度策略', level: 3 },
+    { id: 'sec-ch3-openeuler-h2', text: 'CFS 调度算法', level: 3 },
+    { id: 'sec-ch3-openeuler-h3', text: '多核调度策略', level: 3 },
     { id: 'sec-ch3-deadlock', text: '4. 死锁的基本概念', level: 2 },
     { id: 'sec-ch3-prevent', text: '5. 预防死锁', level: 2 },
     { id: 'sec-ch3-avoid', text: '6. 避免死锁', level: 2 },
@@ -189,7 +195,47 @@ const ch: OsChapter = {
           <div class="callout key">
             <p class="callout-h">算法示例</p>
             <p>周期性任务 A 和 B，执行时间分别为 10ms 和 25ms，周期分别为 20ms 和 50ms，用 LLF 决定两个任务的运行次序。</p>
+            <p>按「松弛度 = 必须完成时间 − 本身运行时间 − 当前时间」逐时刻计算：0ms 时 A1 = 20−10−0 = 10、B1 = 50−25−0 = 25，先跑 A1；10ms 时 A2 = 40−10−10 = 20、B1 = 50−25−10 = 15，改跑 B1（跑到 30ms）；30ms 时 A2 = 40−10−30 = 0、B1 = 50−5−30 = 15，A2 松弛度为 0（最紧急）立刻抢占；40ms 时 A3 = 60−10−40 = 10、B1 = 50−5−40 = 5，B1 更紧急，B1 继续跑完剩余 5ms。运行次序：A1 → B1（部分）→ A2 → B1 → …（课件分四步画出）。</p>
           </div>
+          <p><strong>3.3.4 优先级倒置问题</strong>——<strong>现象</strong>：正常情况下高优先级进程先执行、低优先级进程后执行；特殊情况下低优先级进程反而先执行，高优先级进程的执行被延迟。课件实例：<code>T1(H)</code>、<code>T3(L)</code> 都要先 <code>wait(mutex)</code> 再进入临界区，<code>T2(M)</code> 不进临界区。当 T3 先拿到 mutex 进入临界区、T1 随后在 mutex 上等待时，T2 到达并抢占了 T3 的 CPU——结果是低优先级的 T2 比高优先级的 T1 先执行，T1 的执行被延迟。<strong>解决方法：优先级继承</strong>——当低优先级进程阻塞高优先级进程时，把低优先级进程的优先级提高到「被它阻塞的所有进程中的最高优先级」，使其尽快释放临界资源。</p>
+          `,
+        },
+      ],
+    },
+    {
+      id: 'sec-ch3-openeuler',
+      heading: '4. openEuler 的进程/线程调度（新版课件补充）',
+      blocks: [
+        {
+          type: 'html',
+          html: `
+          <p>前面几节的调度算法都停留在原理层面。新版课件用 openEuler（Linux 内核）把「调度策略 → CFS → 多核迁移」串成一条落地链路，说明通用操作系统在真实多核机器上如何落实这些原理。</p>
+          <h3 id="sec-ch3-openeuler-h1">openEuler 进程调度策略</h3>
+          <p>openEuler 按进程性质提供多种调度策略：</p>
+          <ul>
+            <li><strong>限期进程</strong>——对应限期调度策略，选择<strong>截止时间距当前最近</strong>的进程运行（对应本节的 EDF 思想）；</li>
+            <li><strong>实时进程</strong>——对应两种实时调度策略：<strong>先进先出</strong>调度策略与<strong>轮转</strong>调度策略；</li>
+            <li><strong>普通进程</strong>——对应标准的轮流分时调度策略，采用 <strong>CFS（完全公平调度）</strong>算法。</li>
+          </ul>
+          <h3 id="sec-ch3-openeuler-h2">CFS 调度算法</h3>
+          <p><strong>CFS 要解决的问题</strong>：先进先出与轮转调度策略用在实时进程的就绪队列中时，会出现部分低优先级进程长期得不到调度的现象。CFS 按<strong>进程优先级</strong>和<strong>当前系统负载</strong>为每个进程分配一定比例的 CPU 处理时间——保证所有进程都会被调度，只是运行时间不同。</p>
+          <p><strong>执行流程</strong>（课件给出四个步骤）：</p>
+          <ol>
+            <li><strong>计算每个进程的 CPU 处理时间比例</strong>：由权重（由 nice 值决定）占总权重的份额得出；</li>
+            <li><strong>确定调度时延</strong>：即轮转周期，周期内每个可运行进程至少被调度一次；</li>
+            <li><strong>计算每个进程的虚拟运行时间</strong>：vruntime 按权重缩放后的实际运行时间累加（权重越大，vruntime 增长越慢）；</li>
+            <li><strong>计算每个进程的实际运行时间</strong>：调度周期内本进程应分得的时间片。调度器总是挑选 <strong>vruntime 最小</strong> 的进程投入运行，通常用红黑树按其有序组织。</li>
+          </ol>
+          <h3 id="sec-ch3-openeuler-h3">多核调度策略</h3>
+          <p><strong>问题来源</strong>：多核处理器引入私有 Cache 后，缓存和主存的关系发生变化，系统要面对四类问题——<strong>缓存一致性、缓存亲和性、核间数据共享、负载均衡</strong>。</p>
+          <p>现有策略分为两类：<strong>单队列调度策略</strong>与<strong>多队列调度策略</strong>。以 5 个就绪进程 A～E、4 个 CPU 为例：</p>
+          <ul>
+            <li><strong>单队列·策略一</strong>：每个 CPU 用轮转算法从同一个队列里取下一个进程执行——进程会在不同 CPU 间转移，<strong>违背缓存亲和性</strong>；</li>
+            <li><strong>单队列·策略二</strong>：引入亲和度机制，尽量让进程在同一个 CPU 上执行——但牺牲了部分进程的亲和性，且仍然共享一个队列（锁竞争大）；</li>
+            <li><strong>多队列策略</strong>（openEuler 采用）：每个 CPU 维护自己的队列——队列 Q0 由 CPU0 维护、Q1 由 CPU1 维护。一段时间后 A、C 两个进程结束，负载失衡，直接把就绪进程跨 CPU 迁移即可：例如把进程 D 从 Q1 迁移到 Q0，两核重新均衡。</li>
+          </ul>
+          <p><strong>迁移的实现</strong>：openEuler 中每个处理器都有一个<strong>迁移线程</strong>（<code>migration/CPU-ID</code>），每个迁移线程都有一个由函数组成的<strong>停机工作队列</strong>（stop work queue）。迁移线程从该队列中依次取出函数执行，只要队列上还有待执行的函数就一直运行；这些函数负责把进程从一个 CPU 迁移到另一个 CPU。迁移线程可以抢占其它所有进程，但其它进程不可抢占迁移线程。</p>
+          <p><strong>典型场景</strong>：CPU0 向 CPU1 的停机工作队列添加一个工作函数，并唤醒 CPU1 上的迁移线程 → 迁移线程不会被其它进程抢占，第一时间取出函数执行 → 进程从 CPU1 迁移到 CPU0，实现负载均衡。</p>
           `,
         },
       ],
@@ -396,7 +442,7 @@ const ch: OsChapter = {
         {
           type: 'html',
           html: `
-          <p>两份专题课件末页均标注修订版教材 P68：习题 2、4、6、8、11、17、18、23、25、26、28、33、36、41（与第 2 章习题页相同，按课件原样收录）。</p>
+          <p>两份专题课件末页均标注修订版教材 P68：习题 2、4、6、8、11、17、18、23、25、26、28、33、36、41（与第 2 章习题页相同，按课件原样收录，2025 版课件中未再出现此页）。</p>
           `,
         },
       ],

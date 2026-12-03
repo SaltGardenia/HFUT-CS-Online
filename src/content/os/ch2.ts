@@ -1,4 +1,6 @@
-/* 操作系统 · 第2章 进程管理 —— 依据「附件/PPT-按章/2-进程管理.pdf」（合肥工业大学操作系统课程组，2014）整理 */
+/* 操作系统 · 第2章 进程管理 —— 依据 2025 版课件「补充资料/…/课件/2025变体/第02章 进程管理.pdf」整理
+ * （主体与 2014 版「附件/PPT-按章/2-进程管理.pdf」一致；新版增补 openEuler 进程树与进程状态、
+ *  2.3.5 qspinlock、openEuler 管道通信与 openEuler 线程实现） */
 import type { OsChapter } from './types';
 
 const ch: OsChapter = {
@@ -9,6 +11,7 @@ const ch: OsChapter = {
   lede: `
   本章是全课程的<strong>核心章</strong>：从程序顺序执行与并发执行引入进程概念，讲进程控制、<strong>进程同步（信号量与 PV 原语）</strong>、
         经典同步问题（生产者-消费者、读者-写者、哲学家进餐）、进程通信与线程，最后补充 OS 的运行（特权指令与系统态/用户态）。
+        新版课件另穿插 openEuler 的实现细节（进程树与状态、管道通信、NPTL 线程）与 Linux qspinlock 自旋锁。
         期末试卷中信号量编程题、进程状态转换与线程辨析是高频考点。
 `,
   toc: [
@@ -25,6 +28,7 @@ const ch: OsChapter = {
     { id: 'sec-ch2-sync-h3', text: '实现进程同步的早期方法', level: 3 },
     { id: 'sec-ch2-sync-h4', text: '信号量机制', level: 3 },
     { id: 'sec-ch2-sync-h5', text: '信号量的应用：互斥与同步', level: 3 },
+    { id: 'sec-ch2-sync-h6', text: 'qspinlock：Linux 排号自旋锁', level: 3 },
     { id: 'sec-ch2-classic', text: '4. 经典进程同步问题', level: 2 },
     { id: 'sec-ch2-classic-h1', text: '生产者-消费者问题', level: 3 },
     { id: 'sec-ch2-classic-h2', text: '读者-写者问题', level: 3 },
@@ -32,9 +36,11 @@ const ch: OsChapter = {
     { id: 'sec-ch2-classic-h4', text: '睡眠理发师问题（课后思考题）', level: 3 },
     { id: 'sec-ch2-classic-h5', text: '信号量集机制', level: 3 },
     { id: 'sec-ch2-ipc', text: '5. 进程通信', level: 2 },
+    { id: 'sec-ch2-ipc-h1', text: 'openEuler 的管道（Pipe）通信', level: 3 },
     { id: 'sec-ch2-thread', text: '6. 线程', level: 2 },
     { id: 'sec-ch2-thread-h1', text: '线程的基本概念', level: 3 },
     { id: 'sec-ch2-thread-h2', text: '线程的实现方式', level: 3 },
+    { id: 'sec-ch2-thread-h3', text: 'openEuler 的线程实现（NPTL）', level: 3 },
     { id: 'sec-ch2-osrun', text: '7. 补充材料：OS 的运行', level: 2 },
     { id: 'sec-ch2-exercise', text: '8. 本章习题', level: 2 },
   ],
@@ -226,6 +232,14 @@ const ch: OsChapter = {
             </g>
           </svg>
           <p class="fig-cap">图 2-3　引入挂起状态的五状态模型（中级调度/对换在内外存之间移动进程）</p>
+          <p><strong>openEuler 的进程状态与进程树</strong>——Linux 内核沿用三态模型但细分得更细：<strong>正在运行态</strong>与<strong>就绪态</strong>之间由「进程调度」与「时间片到」切换；进程因未申请到所需资源进入<strong>可中断等待态</strong>或<strong>不可中断等待态</strong>，资源被满足时被唤醒回到就绪态；另有<strong>停止态</strong>（进程跟踪停止命令）与<strong>僵死态</strong>（进程终止后父进程尚未回收）。</p>
+          <p>openEuler 启动后，用 <code>init_task</code> 创建 <strong>0 号进程</strong>完成内核初始化，再调用 <code>Kernel_thread()</code> 创建 1 号与 2 号进程——此时三个进程都运行在内核态：</p>
+          <ul>
+            <li><strong>0 号进程</strong>演变为 <strong>idle 进程</strong>（空闲时调度）；</li>
+            <li><strong>1 号进程</strong>执行 <code>/sbin/init</code> 成为 <strong>init 进程</strong>（用户态），是之后所有用户进程的祖先，并负责孤儿进程的管理和回收；</li>
+            <li><strong>2 号进程</strong>（<code>kthreadd</code> 内核线程）留在内核空间，管理其后创建的所有内核线程。</li>
+          </ul>
+          <p>各进程按创建的先后顺序组成一棵<strong>进程树</strong>：0 号处在上层，1 号、2 号向下分叉出各自的子进程，init 的分支即全部用户进程。</p>
 
           <h3 id="sec-ch2-concept-h5">进程控制块（PCB）</h3>
           <p><strong>基本概念</strong>：Process Control Block，PCB——OS 管理进程的数据结构；<strong>进程控制块是进程存在的唯一标志</strong>；位置在操作系统内核。</p>
@@ -458,6 +472,25 @@ Parend</code></pre>
        until false
    End
 Parend</code></pre>
+          <h3 id="sec-ch2-sync-h6">qspinlock：Linux 排号自旋锁</h3>
+          <p><strong>背景</strong>：早期的 Linux 自旋锁（ticket spinlock）在锁竞争激烈时，所有等待的 CPU 都挤在同一个变量上自旋，缓存一致性流量大、公平性差。新版课件补充的 <strong>qspinlock</strong>（queue spinlock，Linux 4.2 起）把它改造为「一个原子字 + 按 CPU 排号的 MCS 队列」。</p>
+          <p><strong>结构</strong>：整个锁只占 32 位（<code>val</code>），按字节与位段拆成四个字段：</p>
+          <table class="tbl">
+            <thead><tr><th>字段</th><th>位宽</th><th>作用</th></tr></thead>
+            <tbody>
+              <tr><td>locked</td><td>8 bit</td><td>是否已加锁，0 表示未加锁；解锁时只把这一字节置 0</td></tr>
+              <tr><td>pending</td><td>8 bit</td><td>第一个前来等待的 CPU 先置 pending 位，后续等待者全部转入 MCS 自旋队列</td></tr>
+              <tr><td>tail</td><td>16 bit</td><td>由 <strong>idx</strong>（2 bit，MCS 数组下标）与 <strong>cpu</strong>（14 bit，队尾 CPU 编号 + 1，用来和「无 CPU 排队」区分）构成，标识等待队列的最后一个节点</td></tr>
+            </tbody>
+          </table>
+          <p><strong>加锁流程</strong>——把 (locked, pending, tail) 看作三元组 (x, y, z)，初值 (0,0,0)：</p>
+          <ol>
+            <li><strong>第一个 CPU 获取锁</strong>：locked 由 0 变 1，三元组变为 (0,0,1)，该 CPU 成为 owner。</li>
+            <li><strong>第二个 CPU 获取锁</strong>：在第一个 CPU 未释放前必须等待——设置 pending，(0,0,1) → (0,1,1)，然后在 qspinlock 的 locked 位上自旋；第一个 CPU 释放锁后，(0,1,1) → (0,1,0) → (0,0,1)，锁转给第二个 CPU。</li>
+            <li><strong>第 N 个 CPU 获取锁</strong>：当第二个 CPU 还在等待时，第三个 CPU 需新建一个 MCS 节点，tail 指向该节点；N&gt;3 时这些节点串成一个等待队列。队头节点对 qspinlock 的 locked 与 pending 自旋，队中其余节点基于自身节点自旋（各自盯着前驱的 next 标志）。当前面的 CPU 释放锁后，第三个 CPU 结束自旋取得 qspinlock，队中第二个节点也随之结束自身自旋、切换为新的队头。</li>
+          </ol>
+          <p><strong>解锁流程</strong>：只需把 locked 字节置 0——等待链由队头节点自己按 MCS 顺序向下传递，避免所有 CPU 争抢同一个缓存行。</p>
+          <p><strong>要点</strong>：qspinlock 是把「自旋锁」与「排队机制」结合的产物——用 1 个 word 的代价换来 O(1) 的加锁操作与近似 FIFO 的公平性，这正是本章信号量「忙则等待、有限等待」原则在 Linux 内核中的工程落地。</p>
           `,
         },
       ],
@@ -685,6 +718,10 @@ Parend</code></pre>
           <h4>管道通信系统</h4>
           <p><strong>基本思想</strong>：在磁盘创建一个文件；大小固定（如 4kB）；写连续字符流；读连续字符流。UNIX 首创。<strong>实现技术</strong>：对管道文件的资源共享——同步、互斥。</p>
           <p><strong>Windows 操作系统的管道通信</strong>：Windows Server 2003 提供无名管道和命名管道两种管道机制；利用 CreatePipe 可创建无名管道并得到两个读写句柄；利用 ReadFile 和 WriteFile 可并行无名管道的读写。</p>
+          <h3 id="sec-ch2-ipc-h1">openEuler 的管道（Pipe）通信</h3>
+          <p><strong>基本思想</strong>：在磁盘上创建一个<strong>管道文件</strong>，大小固定（如 4 kB）；发送进程向它写连续字符流，接收进程按顺序读连续字符流——读写两端各是一个进程。</p>
+          <p><strong>实现技术</strong>：进程 A 与进程 B 通过对管道文件的共享完成通信，OS 负责在两者之间维持对管道文件的<strong>同步</strong>（写满则写者等待、读空则读者等待）与<strong>互斥</strong>（同一时刻只有一个方向在写或读）。</p>
+          <p>这一设计与 UNIX 的管道一致（课件把「管道通信系统」的实现直接标为 openEuler 管道通信系统），区别只是 openEuler 以 Linux 内核的管道实现落地：管道是内核中的一页缓冲，写端与读端各持一个文件描述符。</p>
           `,
         },
       ],
@@ -726,6 +763,23 @@ Parend</code></pre>
             <li>优点：线程切换不调用核心；调度是应用程序特定的——可以选择最好的算法；ULT 可运行在任何操作系统上（只需要线程库）；</li>
             <li>缺点：大多数系统调用是阻塞的，核心阻塞进程，故进程中所有线程将被阻塞；核心只将处理器分配给进程，同一进程中的两个线程不能同时运行于两个处理器上。</li>
           </ul>
+          <h3 id="sec-ch2-thread-h3">openEuler 的线程实现（NPTL）</h3>
+          <p>openEuler 采用<strong>内核级线程模型</strong>（与 Linux 相同）：用户空间的线程库是 POSIX 标准线程库 <strong>NPTL</strong>（Native POSIX Thread Library）。</p>
+          <ul>
+            <li><strong>调用链</strong>：用户调用 NPTL 提供的 pthread API（<code>pthread_create</code> 等）→ 线程库完成对 openEuler 系统调用接口的调用 → 内核创建/管理内核调度的线程实体（Linux 内核用 <code>clone()</code> 实现，线程与进程共用 task_struct）；</li>
+            <li><strong>状态</strong>：以线程/进程实体为单位走本章的「创建 → 就绪 → 运行 → 阻塞 → 终止」六种状态转换；</li>
+            <li><strong>线程库 API 与进程原语的对应</strong>：</li>
+          </ul>
+          <table class="tbl">
+            <thead><tr><th>基本控制</th><th>线程库 API</th><th>进程原语</th></tr></thead>
+            <tbody>
+              <tr><td>创建</td><td><code>pthread_create()</code></td><td><code>fork()</code> / <code>clone()</code></td></tr>
+              <tr><td>终止</td><td><code>pthread_exit()</code></td><td><code>exit()</code></td></tr>
+              <tr><td>等待回收</td><td><code>pthread_join()</code></td><td><code>wait()</code></td></tr>
+              <tr><td>获取 ID</td><td><code>pthread_self()</code></td><td><code>getpid()</code></td></tr>
+            </tbody>
+          </table>
+          <p>由于是内核级线程，同一进程的多个线程可以被内核同时调度到多个 CPU 上——这正是前面「内核支持线程」一节所说的优点。</p>
           `,
         },
       ],
@@ -746,12 +800,13 @@ Parend</code></pre>
             <li>控制转移指令：指定一个新的指令的执行起点；</li>
             <li>处理器控制指令：修改处理器状态，改变处理器工作方式。</li>
           </ul>
-          <p><strong>特权指令和非特权指令</strong>：特权指令——只能由操作系统使用的指令。特权指令一般引起处理器状态的切换：处理器通过特殊的机制将处理器状态切换到操作系统运行的特权状态（管态），然后将处理权移交给操作系统中的一段特殊代码，这一个过程称为<strong>陷入</strong>。使用多道程序设计技术的计算机指令系统必须要区分为特权指令和非特权指令。</p>
+          <p><strong>特权指令和非特权指令</strong>：<strong>特权指令</strong>——权限级别较高的指令，只能由操作系统使用，例如 I/O 和处理器控制指令（<code>IN AL, 3FH</code>、<code>OUT 80H, AL</code>）；<strong>非特权指令</strong>——权限级别较低的指令，任何程序都可以使用，例如数据传送指令、算术逻辑运算及跳转指令等。两者构成完整的指令集。特权指令一般引起处理器状态的切换：处理器通过特殊的机制将处理器状态切换到操作系统运行的特权状态（管态），然后将处理权移交给操作系统中的一段特殊代码，这一个过程称为<strong>陷入</strong>。使用多道程序设计技术的计算机指令系统必须要区分为特权指令和非特权指令。</p>
           <p><strong>(3) 系统态和用户态</strong>：根据运行程序对资源和机器指令的使用权限将处理器设置为不同状态。将处理器工作状态划分为系统态（管态）和用户态（目态）：</p>
           <ul>
-            <li><strong>系统态</strong>：操作系统管理程序运行的状态，较高的特权级别，又称为特权态（特态）、核心态、管态；</li>
-            <li><strong>用户态</strong>：用户程序运行时的状态，较低的特权级别，又称为普通态（普态）、目态。</li>
+            <li><strong>系统态</strong>：操作系统管理程序运行的状态，较高的特权级别，又称为特权态（特态）、核心态、内核态、管态——可以运行所有指令（包括特权指令）；</li>
+            <li><strong>用户态</strong>：用户程序运行时的状态，较低的特权级别，又称为普通态（普态）、目态——只可以运行非特权指令。</li>
           </ul>
+          <p><strong>状态切换与特权指令的执行</strong>：用户态 → 系统态，执行特殊的<strong>访管（陷入）指令</strong>；系统态 → 用户态，执行特殊指令。特权指令在系统态下执行没有任何问题；在用户态下执行会引起<strong>处理器异常</strong>（处理器由用户态转为系统态），由异常处理程序（属于 OS 内核）接管。</p>
           <p><strong>(4) 实例：Intel x86 环保护机制</strong>：4 级环——Ring0～Ring3（课件原文标注 Ring0-Ring4 为笔误，实为 0～3 四级）；各级有保护性检查（地址校验、I/O 限制）。四个级别运行不同类程序：Ring0——操作系统核心代码；Ring1——运行关键设备驱动程序和 I/O 处理例程；Ring2——其他受保护共享代码，如语言系统运行环境；Ring3——各种用户程序。现有基于 x86 处理器的操作系统，多数 UNIX、Linux 以及 Windows 系列只用了 Ring0 和 Ring3 两级。</p>
           `,
         },

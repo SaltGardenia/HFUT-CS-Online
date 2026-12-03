@@ -1,4 +1,5 @@
-/* 操作系统 · 第6章 文件管理 —— 依据「课件/PPT-按章/第6章 文件管理.pdf」（合肥工业大学操作系统课程组，2014）整理 */
+/* 操作系统 · 第6章 文件管理 —— 依据 2025 版课件「补充资料/…/课件/2025变体/第06章 文件管理.pdf」整理
+ * （主体与 2014 版「课件/PPT-按章/第6章 文件管理.pdf」一致；新版把 6.3.3 索引分配标为「openEuler 的 Ext4 混合索引分配」） */
 import type { OsChapter } from './types';
 
 const ch: OsChapter = {
@@ -21,7 +22,7 @@ const ch: OsChapter = {
     { id: 'sec-ch6-alloc', text: '3. 文件的物理结构：外存分配方式', level: 2 },
     { id: 'sec-ch6-alloc-h1', text: '连续分配', level: 3 },
     { id: 'sec-ch6-alloc-h2', text: '链接分配（隐式链接与显式链接 FAT）', level: 3 },
-    { id: 'sec-ch6-alloc-h3', text: '索引分配（单级/多级/UNIX 混合索引）', level: 3 },
+    { id: 'sec-ch6-alloc-h3', text: '索引分配（UNIX 混合索引 / openEuler Ext4）', level: 3 },
     { id: 'sec-ch6-dir', text: '4. 目录管理', level: 2 },
     { id: 'sec-ch6-dir-h1', text: '文件控制块（FCB）与索引结点', level: 3 },
     { id: 'sec-ch6-dir-h2', text: '目录结构', level: 3 },
@@ -118,7 +119,7 @@ const ch: OsChapter = {
             </tbody>
           </table>
           <p class="fig-cap">（课件原表 FAT32 一栏给出多种口径：4×4M = 16M、4×16M = 64M 等，上表按课件原样归纳主要口径。）</p>
-          <h3 id="sec-ch6-alloc-h3">索引分配（单级/多级/UNIX 混合索引）</h3>
+          <h3 id="sec-ch6-alloc-h3">索引分配（UNIX 混合索引 / openEuler Ext4）</h3>
           <p><strong>什么是索引分配：索引文件</strong>——为每个文件设置索引表，存储其分配到的磁盘块号。所形成的文件结构称索引文件结构，物理文件称为索引文件。</p>
           <p><strong>单级索引：索引表的存储空间</strong>——假设磁盘块尺寸为 4KB，磁盘块号为 32bits，则每个磁盘块可以存储磁盘块号的数量为 4K/4 = 1K 个；而单级索引支持的文件尺寸为 1K × 4K = 4M。即小于 4M 文件的索引表只占 1 磁盘块。</p>
           <p><strong>二级和多级索引</strong>——对于索引表的存储，也采用索引表来记录其所占用的磁盘块号，从而形成二级索引。二级索引支持的文件尺寸为 1K × 1K × 4K = 4G；索引表占用空间 4K + 1K×4K。</p>
@@ -160,6 +161,7 @@ const ch: OsChapter = {
             </g>
           </svg>
           <p class="fig-cap">图 6-1　UNIX System V 混合索引分配：i_node 直接地址 + 一/二/三次间接地址</p>
+          <p><strong>openEuler 的 Ext4 混合索引</strong>：新版课件把这一小节直接命名为「openEuler 的 Ext4 混合索引分配」，把上面的通用混合索引与 Linux Ext4 文件系统的落地实现对应起来——Ext4 的索引结点（inode）同样采用「直接块 + 各级间接块」的混合结构，小文件只用到直接块、大文件才逐级展开间接块，从而在降低索引表存储空间与同时支持大中小文件之间取得平衡。</p>
           <p><strong>索引分配的特点</strong>：即能顺序存取，又能随机存取；满足了文件动态增长、插入删除的要求；能充分利用外存空间；较多的寻道次数和寻道时间；索引表本身带来了系统开销（如内外存空间、存取时间）。</p>
           `,
         },

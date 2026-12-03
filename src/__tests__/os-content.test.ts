@@ -13,9 +13,9 @@ const ENTITY_RE = /&(#x?[0-9a-fA-F]+|[a-zA-Z][a-zA-Z0-9]*);/;
 
 /** 章节结构契约：8 个章（第 1～7 章 + 大题精讲），各章 section 数 */
 const EXPECT_SECTIONS: Record<string, number> = {
-  ch1: 6,
+  ch1: 7,
   ch2: 8,
-  ch3: 8,
+  ch3: 9,
   ch4: 9,
   ch5: 5,
   ch6: 8,

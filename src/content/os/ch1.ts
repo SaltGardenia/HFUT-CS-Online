@@ -1,4 +1,6 @@
-/* 操作系统 · 第1章 操作系统引论 —— 依据「课件/PPT-按章/第1章 操作系统引论.pdf」（合肥工业大学操作系统课程组，2014）整理 */
+/* 操作系统 · 第1章 操作系统引论 —— 依据 2025 版课件「补充资料/…/课件/2025变体/第01章 操作系统引论.pdf」整理
+ * （主体与 2014 版「课件/PPT-按章/第1章 操作系统引论.pdf」一致，新版末尾增补 openEuler 家族材料）；
+ * 早期版本内容与旧版「课件/PPT-按章/」同名 PDF 对照亦一致。 */
 import type { OsChapter } from './types';
 
 const ch: OsChapter = {
@@ -9,7 +11,7 @@ const ch: OsChapter = {
   lede: `
   本章回答「什么是操作系统」。操作系统是一组<strong>管理和控制计算机软硬件资源</strong>、合理组织计算机系统工作流程、
         方便用户使用的软件集合。内容沿「目标与作用 → 发展历程（无操作系统 → 批处理 → 分时 → 实时）→ 四大基本特征 →
-        五大功能 → 四种结构」推进。
+        五大功能 → 四种结构」推进；新版课件在「操作系统动物园」之后增补了国产 <strong>openEuler</strong> 家族的起源、版本演化与定位。
 `,
   toc: [
     { id: 'sec-ch1-what', text: '1. 什么是操作系统', level: 2 },
@@ -29,6 +31,9 @@ const ch: OsChapter = {
     { id: 'sec-ch1-struct-h2', text: '模块化操作系统结构', level: 3 },
     { id: 'sec-ch1-struct-h3', text: '分层式操作系统结构', level: 3 },
     { id: 'sec-ch1-struct-h4', text: '微内核操作系统结构', level: 3 },
+    { id: 'sec-ch1-openeuler', text: '7. openEuler 家族（新版课件补充）', level: 2 },
+    { id: 'sec-ch1-openeuler-h1', text: '从 EulerOS 到 openEuler', level: 3 },
+    { id: 'sec-ch1-openeuler-h2', text: '版本演化与定位', level: 3 },
   ],
   sections: [
     {
@@ -212,6 +217,51 @@ const ch: OsChapter = {
               <li>操作系统运行效率较低。</li>
             </ul>
           </div>
+          `,
+        },
+      ],
+    },
+    {
+      id: 'sec-ch1-openeuler',
+      heading: '7. openEuler 家族（新版课件补充）',
+      blocks: [
+        {
+          type: 'html',
+          html: `
+          <p>2025 版课件在「The Operating System Zoo」的 UNIX 家族、Windows 家族之后，补充了第三张谱系图：<strong>openEuler 家族</strong>。后面各章（进程管理、处理机调度、文件管理、操作系统接口）的 openEuler 实现细节都建立在这一节之上。</p>
+          <h3 id="sec-ch1-openeuler-h1">从 EulerOS 到 openEuler</h3>
+          <p><strong>EulerOS 的定位</strong>：一款基于 Linux 内核的服务器操作系统，支持 x86 和 ARM 等多种处理器架构，适用于数据库、大数据、云计算、人工智能等应用场景。</p>
+          <ul>
+            <li>随着云计算的兴起和鲲鹏芯片的发展，EulerOS 成为与鲲鹏芯片配套最合适的软件基础设施；</li>
+            <li>为推动鲲鹏生态的发展、繁荣国内和全球的计算产业，2019 年底 EulerOS 被正式推送到开源社区，命名为 <strong>openEuler</strong>。</li>
+          </ul>
+          <p><strong>演进时间线</strong>（课件按年份给出各阶段的应用落地）：</p>
+          <ul>
+            <li><strong>2010</strong>：高性能计算项目立项；</li>
+            <li><strong>2013—2016</strong>：EulerOS 1.x 开始在华为企业存储、无线控制器、Cloud Edge 等产品上应用——落地存储全系列产品、无线控制器、Cloud Edge 管理面，并参与国内金融联合创新项目；</li>
+            <li><strong>2016—2019</strong>：EulerOS 2.x 开始在华为消费者云、公有云/私有云、NFV、分布式存储、服务器、云核心网解决方案中应用——上线德电、法电、西班牙电信、华为云，ARM64 版本落地华为云数据中心，昆仑 32 路高端服务器竞争力业界领先，业界首款 ARM 芯片的企业级存储使成本下降 25%；</li>
+            <li><strong>2018</strong>：openEuler 社区运营启动；</li>
+            <li><strong>2019</strong>：EulerOS 开源。</li>
+          </ul>
+          <h3 id="sec-ch1-openeuler-h2">版本演化与定位</h3>
+          <table class="tbl">
+            <thead><tr><th>时间</th><th>版本节点</th></tr></thead>
+            <tbody>
+              <tr><td>2019.09</td><td>EulerOS 宣布开源</td></tr>
+              <tr><td>2019.12</td><td>代码开源上线，命名为 openEuler</td></tr>
+              <tr><td>2020.03</td><td>首个 LTS 版本发布（基础版本）</td></tr>
+              <tr><td>2020.09</td><td>创新版本（多样性算力释放）</td></tr>
+              <tr><td>2021.03</td><td>创新版本（内核创新）</td></tr>
+              <tr><td>2021.09</td><td>创新版本（服务器、云计算、边缘计算、嵌入式全场景支持）</td></tr>
+              <tr><td>2022.03</td><td>LTS 版本（全场景融合）</td></tr>
+            </tbody>
+          </table>
+          <p><strong>openEuler 的定位</strong>：</p>
+          <ul>
+            <li>面向<strong>数字基础设施</strong>的开源操作系统，支持服务器、云计算、边缘计算、嵌入式等应用场景，支持多样性计算，致力于提供安全、稳定、易用的操作系统；</li>
+            <li>通过为应用提供确定性保障能力，支持 OT 领域应用及 OT 与 ICT 的融合；</li>
+            <li>是<strong>自主演进的根操作系统</strong>，不基于其他任何 OS 二次开发——这是它与其他国产 OS 的主要差异。</li>
+          </ul>
           `,
         },
       ],

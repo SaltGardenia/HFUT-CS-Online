@@ -1,4 +1,5 @@
-/* 操作系统 · 第4章 存储管理 —— 依据「课件/PPT-按章/第4章 存储管理.pdf」（合肥工业大学操作系统课程组，2014）整理 */
+/* 操作系统 · 第4章 存储管理 —— 依据 2025 版课件「补充资料/…/课件/2025变体/第04章 存储管理.pdf」整理
+ * （主体与 2014 版「课件/PPT-按章/第4章 存储管理.pdf」一致，逐节核对后仅补入 4.1.0 编译/链接/装入流水线与分段地址变换示例） */
 import type { OsChapter } from './types';
 
 const ch: OsChapter = {
@@ -48,6 +49,7 @@ const ch: OsChapter = {
           type: 'html',
           html: `
           <p><strong>存储体系概述</strong>：寄存器 → Cache → 主存 → 磁盘，构成「价格/速度递减、容量递增」的存储层次。内存是由存储单元（字节或字）组成的一维连续的地址空间，简称内存空间；用来存放当前正在运行程序的代码及数据，是程序中指令本身地址所指的、亦即程序计数器所指的存储器。内存是性能「瓶颈」：关键、紧张。<strong>帕金森定律：内存多大，程序多长</strong>。</p>
+          <p><strong>4.1.0 程序的编程、编译、链接和装入</strong>：源程序（<code>A1.C</code>、<code>B1.CPP</code>、<code>M1.ASM</code> 等）经<strong>编译</strong>得到目标模块（<code>.OBJ</code>），再与库（<code>Lx.LIB</code>）一起<strong>链接</strong>成装入模块 <code>A.EXE</code>，最后由<strong>装入</strong>（Load）放进物理内存。链接的三种时机：<strong>静态链接</strong>（编程时链接所有模块）、<strong>装入时动态链接</strong>（装入时链接所有模块）、<strong>运行时动态链接</strong>（运行时根据需要链接模块）。</p>
           <h3 id="sec-ch4-load-h1">程序的装入</h3>
           <ul>
             <li><strong>绝对装入方式</strong>：编程时直接确定内存位置。特点：不灵活，不支持多道程序设计技术；</li>
@@ -118,7 +120,7 @@ const ch: OsChapter = {
         {
           type: 'html',
           html: `
-          <p><strong>连续分配方式</strong>：为程序分配一段连续存储空间。<strong>离散分配方式</strong>：为程序分配若干段连续的存储空间。</p>
+          <p><strong>连续分配方式</strong>：为程序分配<strong>一段连续</strong>的存储空间（整块内存 0～1M 都归程序 A）。与之相对的是<strong>离散分配方式</strong>——为程序分配若干段连续的存储空间（程序 A 的各部分分散落在内存的不同位置）。后面的分页、分段、段页式都属于离散分配。</p>          <p><strong>连续分配方式</strong>：为程序分配一段连续存储空间。<strong>离散分配方式</strong>：为程序分配若干段连续的存储空间。</p>
           <h3 id="sec-ch4-contig-h1">单一连续分配存储管理方案</h3>
           <p><strong>(1) 应用背景</strong>：单用户系统。在一段时间内，只有一个进程在内存。<strong>(2) 基本思想</strong>：内存分为两个区域——一个供操作系统使用，一个供用户使用。三种典型内存布局：OS 在低址端、OS 在高址端、或 OS 在两端之间夹住用户程序区。<strong>(3) 实现</strong>：设置基址寄存器、限界寄存器。<strong>(4) 特点</strong>：简单；适用于单任务 OS。</p>
           <h3 id="sec-ch4-contig-h2">固定分区分配存储管理方案</h3>

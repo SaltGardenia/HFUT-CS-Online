@@ -1,4 +1,6 @@
-/* 操作系统 · 第7章 操作系统接口 —— 依据「课件/PPT-按章/第7章 操作系统接口.pdf」（合肥工业大学操作系统课程组，2014）整理 */
+/* 操作系统 · 第7章 操作系统接口 —— 依据 2025 版课件「补充资料/…/课件/2025变体/第07章 操作系统接口.pdf」整理
+ * （主体与 2014 版「课件/PPT-按章/第7章 操作系统接口.pdf」一致；新版把 Shell 编程标为 openEuler 版本、
+ *  系统调用一节补入汇编/C 语言调用示例与「INT/IRET 对比 CALL/RET」的机器指令层面差异） */
 import type { OsChapter } from './types';
 
 const ch: OsChapter = {
@@ -66,6 +68,7 @@ const ch: OsChapter = {
           type: 'html',
           html: `
           <p><strong>Shell 编程（UNIX）</strong>：利用 UNIX 操作系统提供的命令，将需要完成的命令按执行次序写成文件，形成所谓 shell 程序文件；执行这类文件，可以实现一批命令的自动执行。</p>
+          <p><strong>Shell 编程（openEuler）</strong>：完全同理——利用 openEuler（Linux/Unix）操作系统提供的命令，按执行次序写成 shell 程序文件，执行这类文件即可实现一批命令的自动执行。新版课件把这一节同时标注为 UNIX 与 openEuler 两个环境，说明 Shell 作为「命令接口」在不同 UNIX 系系统上是同构的。</p>
           `,
         },
       ],
@@ -87,6 +90,7 @@ INT 21H</code></pre>
           <pre class="code"><code>char buff[] = "abcde";
 for (i = 4; i &gt;= 0; i--)
     printf("%c", buff[i]);</code></pre>
+          <p>课件把第二个例子标为「C 语言，间接」：C 程序里并不直接出现系统调用指令，而是调用 <code>printf</code> 这类库函数，由库函数内部再发出系统调用——这就是「间接」的含义，也是本章「程序接口是面向程序员的接口」的具体体现。</p>
           <p><strong>(2) 系统调用过程</strong>：用户程序执行到系统调用指令时陷入内核，由 OS 完成相应功能后返回。</p>
           <h3 id="sec-ch7-syscall-h2">系统调用特点</h3>
           <ul>
