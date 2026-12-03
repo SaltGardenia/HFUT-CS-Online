@@ -56,6 +56,16 @@
   margin-left: auto;
 }
 
+/* 左侧控件组：与课程页 .topbar-left 同宽同距，账号类页面的返回胶囊/标题直接复用它 */
+.hub-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  width: fit-content;
+  max-width: 100%;
+}
+
 /* 占位页顶栏的回目录链接：收进 .topbar-ctl.nav-pill 胶囊，与全站控件同语言 */
 .hub-toplink {
   display: inline-flex;

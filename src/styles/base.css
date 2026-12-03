@@ -532,7 +532,8 @@ button {
     grid-template-columns: minmax(0, 1fr) auto;
   }
   /* 窄屏不再把左右两组控件套进一个大胶囊：每个控件保持独立胶囊，与宽屏一致 */
-  .topbar-left {
+  .topbar-left,
+  .hub-topbar-left {
     /* 贴内容收窄；max-width 兜底，课程名过长时让位截断 */
     width: fit-content;
     max-width: 100%;
