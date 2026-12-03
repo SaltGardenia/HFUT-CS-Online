@@ -22,6 +22,9 @@ function rawParentPath(pathname: string): string | null {
     return segments.length <= 2 ? '/' : '/quiz/' + segments[1];
   }
 
+  // 账号：找回密码是账号设置的子流程；账号设置本身回到站点首页。
+  if (segments[0] === 'account') return segments.length === 1 ? '/' : '/account';
+
   // 未开放课程落地页。
   if (segments[0] === 'course') return '/';
   if (segments.length === 1) return '/';

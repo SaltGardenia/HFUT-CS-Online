@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useSync } from '../lib/sync';
 import { syncManager } from '../lib/sync/manager';
 import { buildSecuritySetup, passwordStrength, SECURITY_QUESTIONS, validateSecurityInput } from '../lib/account/security';
-import { IconArrowLeft } from '../components/icons';
+import BackNav from '../components/BackNav';
 import GlobalFullscreenToggle from '../components/GlobalFullscreenToggle';
 import ThemeToggle from '../components/ThemeToggle';
 import AccountButton from '../components/AccountButton';
@@ -301,10 +301,13 @@ export default function AccountPage() {
 function PageHead() {
   return (
     <header className="hub-topbar">
-      <Link to="/" className="topbar-ctl nav-pill topbar-title" title="账号设置">
-        <IconArrowLeft size={16} />
-        账号设置
-      </Link>
+      <div className="hub-topbar-left">
+        {/* 与课程页一致：层级返回（↰）+ 历史后退（←）+ 页面名，三枚同款胶囊 */}
+        <BackNav />
+        <Link to="/" className="topbar-ctl nav-pill topbar-title" title="账号设置">
+          账号设置
+        </Link>
+      </div>
       <div className="hub-topbar-right">
         <div className="topbar-ctl nav-pill">
           <GlobalFullscreenToggle />

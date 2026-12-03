@@ -17,6 +17,8 @@ describe('课程路由的层级返回', () => {
     ['/quiz/maogai/quiz/learn', '/quiz/maogai'],
     ['/quiz/maogai/book/wrong', '/quiz/maogai'],
     ['/course/待建设课程', '/'],
+    ['/account', '/'],
+    ['/account/recover', '/account'],
   ])('%s 的父级是 %s', (path, parent) => {
     expect(getHierarchicalParentPath(path)).toBe(parent);
   });

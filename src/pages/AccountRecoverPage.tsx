@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { syncManager } from '../lib/sync/manager';
 import { decodeSalt, hashSecurityAnswer, passwordStrength, validateSecurityInput } from '../lib/account/security';
-import { IconArrowLeft, IconCheck } from '../components/icons';
+import { IconCheck } from '../components/icons';
+import BackNav from '../components/BackNav';
 import GlobalFullscreenToggle from '../components/GlobalFullscreenToggle';
 import ThemeToggle from '../components/ThemeToggle';
 
@@ -132,10 +133,13 @@ export default function AccountRecoverPage() {
   return (
     <div className="acct-shell">
       <header className="hub-topbar">
-        <Link to="/" className="topbar-ctl nav-pill topbar-title" title="找回密码" ref={titleRef} tabIndex={-1}>
-          <IconArrowLeft size={16} />
-          找回密码
-        </Link>
+        <div className="hub-topbar-left">
+          {/* 与课程页一致：层级返回（↰，回账号设置）+ 历史后退（←）+ 页面名，三枚同款胶囊 */}
+          <BackNav />
+          <Link to="/account" className="topbar-ctl nav-pill topbar-title" title="找回密码" ref={titleRef} tabIndex={-1}>
+            找回密码
+          </Link>
+        </div>
         <div className="hub-topbar-right">
           <div className="topbar-ctl nav-pill">
             <GlobalFullscreenToggle />
