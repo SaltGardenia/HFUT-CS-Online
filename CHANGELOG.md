@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.3.0 (2026-12-03)
+
+<!-- Release notes generated using configuration in .github/release.yml at main -->
+
+## What's Changed
+### 其他改动
+* feat(os): 操作系统课程按 2025 版课件重写内容整理，新课件入附件页 by @SaltGardenia in https://github.com/SaltGardenia/HFUT-CS-Online/pull/112
+* fix(account): 账号设置页顶栏改为与课程页一致的三胶囊（↰ / ← / 页面名） by @SaltGardenia in https://github.com/SaltGardenia/HFUT-CS-Online/pull/115
+
+
+**Full Changelog**: https://github.com/SaltGardenia/HFUT-CS-Online/compare/v3.2.0...v3.3.0
+
 ## 3.2.0 (2026-12-02)
 
 <!-- Release notes generated using configuration in .github/release.yml at main -->
