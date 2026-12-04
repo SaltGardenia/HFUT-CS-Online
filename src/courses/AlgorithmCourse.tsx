@@ -21,6 +21,7 @@ const ALGO_BOOK_ENTRIES = buildBookEntries(
   { single: '单选', multi: '多选', judge: '判断', fill: '填空', essay: '简答' },
 );
 import { decodeEntities } from '../lib/text';
+import { useReportHistoryTitle } from '../lib/navigationHistory';
 
 /**
  * 「算法设计与分析」课程根组件 —— 挂在 /algo/* 下。
@@ -28,7 +29,10 @@ import { decodeEntities } from '../lib/text';
  * 内部路由全部相对，整体换前缀只改 registry.base。
  */
 export default function AlgorithmCourse() {
+  /** 后退键长按的最近记录里显示「课程名 · 页面主标题」 */
+  const contentRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
+  useReportHistoryTitle(contentRef, '算法设计与分析');
 
   // 记录「最近查看」（本地 localStorage），供首页最近查看板块使用
   useEffect(() => {
@@ -151,6 +155,7 @@ export default function AlgorithmCourse() {
         <Sidebar />
         <AnimatePresence mode="wait" initial={false} custom={dir}>
           <motion.div
+            ref={contentRef}
             key={location.pathname}
             custom={dir}
             variants={{

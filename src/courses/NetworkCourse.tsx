@@ -20,6 +20,7 @@ import QuestionBookPage, { type BookEntry } from '../components/practice/books';
 import { NET_BASE, findCourseByBase } from './registry';
 import { recordCourseView } from '../lib/recentCourses';
 import { decodeEntities } from '../lib/text';
+import { useReportHistoryTitle } from '../lib/navigationHistory';
 
 /** 计网课搜索索引：各章目录 + 试卷 + 全部试题 + 总目录 */
 function buildNetIndex(): SearchIndexItem[] {
@@ -67,7 +68,10 @@ const NET_BOOK_ENTRIES: BookEntry[] = netPapers.flatMap((paper) =>
 );
 
 export default function NetworkCourse() {
+  /** 后退键长按的最近记录里显示「课程名 · 页面主标题」 */
+  const contentRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
+  useReportHistoryTitle(contentRef, '计算机网络');
 
   // 记录「最近查看」（本地 localStorage），供首页最近查看板块使用
   const course = findCourseByBase(NET_BASE);
@@ -210,6 +214,7 @@ export default function NetworkCourse() {
         <Sidebar />
         <AnimatePresence mode="wait" initial={false} custom={dir}>
           <motion.div
+            ref={contentRef}
             key={location.pathname}
             custom={dir}
             variants={{

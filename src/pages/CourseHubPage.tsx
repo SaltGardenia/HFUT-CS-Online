@@ -6,6 +6,7 @@ import { courses, findCourseByName, STUB_BASE } from '../courses/registry';
 import SiteHeader from '../components/SiteHeader';
 import { useFavoriteCourses, useRecentCourses } from '../lib/sync';
 import { useSiteVisits } from '../lib/visits';
+import { useReportHistoryTitle } from '../lib/navigationHistory';
 import { contributors } from '../content/contributors';
 import ContactCard from '../components/ContactCard';
 import { IconArrowUpRight, IconChevronDown, IconChevronUp, IconGitHub, IconStar } from '../components/icons';
@@ -107,6 +108,10 @@ export default function CourseHubPage() {
   const toc = useToc();
   const reduced = useReducedMotion();
   const [contactOpen, setContactOpen] = useState(false);
+
+  /** 后退键长按的最近记录里显示本页标题 */
+  const contentRef = useRef<HTMLDivElement>(null);
+  useReportHistoryTitle(contentRef);
 
   // 最近查看的课程（本地优先，登录后随云端合并刷新）
   const recentNames = useRecentCourses();
@@ -311,7 +316,7 @@ export default function CourseHubPage() {
   }, [favCards, recentCards, favs]);
 
   return (
-    <div className="hub-shell">
+    <div className="hub-shell" ref={contentRef}>
       <SiteHeader />
 
       <section className="hub-hero" aria-label="站点简介">

@@ -4,6 +4,7 @@ import { syncManager } from '../lib/sync/manager';
 import { decodeSalt, hashSecurityAnswer, passwordStrength, validateSecurityInput } from '../lib/account/security';
 import { IconCheck } from '../components/icons';
 import BackNav from '../components/BackNav';
+import { useReportHistoryTitle } from '../lib/navigationHistory';
 import GlobalFullscreenToggle from '../components/GlobalFullscreenToggle';
 import ThemeToggle from '../components/ThemeToggle';
 
@@ -19,6 +20,10 @@ export default function AccountRecoverPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const presetEmail = (location.state as { email?: string } | null)?.email ?? '';
+
+  /** 后退键长按的最近记录里显示本页标题 */
+  const contentRef = useRef<HTMLDivElement>(null);
+  useReportHistoryTitle(contentRef, '找回密码');
   const [step, setStep] = useState<Step>('email');
   const [email, setEmail] = useState(presetEmail);
   const [question, setQuestion] = useState('');
@@ -131,7 +136,7 @@ export default function AccountRecoverPage() {
   };
 
   return (
-    <div className="acct-shell">
+    <div className="acct-shell" ref={contentRef}>
       <header className="hub-topbar">
         <div className="hub-topbar-left">
           {/* 与课程页一致：层级返回（↰，回账号设置）+ 历史后退（←）+ 页面名，三枚同款胶囊 */}

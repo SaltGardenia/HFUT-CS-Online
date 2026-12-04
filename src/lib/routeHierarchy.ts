@@ -1,5 +1,20 @@
 import { findCourseByBase } from '../courses/registry';
 
+/** 层级返回的悬停提示里「上一级」的名字：站点首页叫「首页」，课程根叫课程全名，续接路径叫课程全名·末段 */
+export function getHierarchicalParentLabel(pathname: string): string | null {
+  const parent = getHierarchicalParentPath(pathname);
+  if (!parent) return null;
+  const segments = parent.split('/').filter(Boolean);
+  if (segments.length === 0) return '首页';
+  if (segments[0] === 'account') return '账号设置';
+  if (segments[0] === 'quiz') return segments.length === 1 ? '学习通题库' : '题库总览';
+  const course = findCourseByBase('/' + segments[0]);
+  if (!course) return null;
+  if (segments.length === 1) return course.name;
+  const rest = segments[segments.length - 1].replace(/[-_]+/g, ' ');
+  return `${course.name} · ${rest}`;
+}
+
 /**
  * 站点各课程使用统一的层级路由：章节、练习、附件和课程扩展页各有自己的父级。
  * 返回 null 表示站点首页没有父级。

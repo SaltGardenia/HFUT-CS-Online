@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useSync } from '../lib/sync';
 import { syncManager } from '../lib/sync/manager';
 import { buildSecuritySetup, passwordStrength, SECURITY_QUESTIONS, validateSecurityInput } from '../lib/account/security';
 import BackNav from '../components/BackNav';
+import { useReportHistoryTitle } from '../lib/navigationHistory';
 import GlobalFullscreenToggle from '../components/GlobalFullscreenToggle';
 import ThemeToggle from '../components/ThemeToggle';
 import AccountButton from '../components/AccountButton';
@@ -32,6 +33,10 @@ export default function AccountPage() {
   const sync = useSync();
   const navigate = useNavigate();
   const user = sync.user;
+
+  /** 后退键长按的最近记录里显示本页标题 */
+  const contentRef = useRef<HTMLDivElement>(null);
+  useReportHistoryTitle(contentRef, '账号设置');
 
   // 昵称
   const [nickname, setNickname] = useState(user?.displayName ?? '');
@@ -74,7 +79,7 @@ export default function AccountPage() {
 
   if (!sync.enabled) {
     return (
-      <div className="acct-shell">
+      <div className="acct-shell" ref={contentRef}>
         <PageHead />
         <main className="acct-main">
           <Fields><p className="acct-empty">账号功能未启用</p></Fields>
@@ -85,7 +90,7 @@ export default function AccountPage() {
 
   if (!user) {
     return (
-      <div className="acct-shell">
+      <div className="acct-shell" ref={contentRef}>
         <PageHead />
         <main className="acct-main">
           <Fields>
@@ -180,7 +185,7 @@ export default function AccountPage() {
   const strength = passwordStrength(newPassword);
 
   return (
-    <div className="acct-shell">
+    <div className="acct-shell" ref={contentRef}>
       <PageHead />
       <main className="acct-main">
         <section className="acct-group">

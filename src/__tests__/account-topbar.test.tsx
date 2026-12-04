@@ -38,9 +38,13 @@ describe('账号设置页顶栏', () => {
     const pills = left!.querySelectorAll('.nav-pill');
     expect(pills).toHaveLength(3);
 
-    const [up, back, title] = Array.from(left!.children) as HTMLElement[];
-    expect(up.classList.contains('topbar-up')).toBe(true);
-    expect(back.classList.contains('topbar-back')).toBe(true);
+    const [backNav, title] = Array.from(left!.children) as HTMLElement[];
+    // 两枚返回胶囊套在 .back-nav 里（后退键与长按历史菜单共用一个定位框）
+    expect(backNav.classList.contains('back-nav')).toBe(true);
+    const up = backNav.querySelector<HTMLButtonElement>('.topbar-up')!;
+    const back = backNav.querySelector('.topbar-back');
+    expect(up).not.toBeNull();
+    expect(back).not.toBeNull();
     expect(title.classList.contains('topbar-title')).toBe(true);
     // 标题胶囊不再自带返回箭头，图标只出现在两枚返回胶囊里
     expect(title.querySelector('svg')).toBeNull();

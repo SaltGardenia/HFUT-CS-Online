@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import { useScrollMemory } from '../lib/scrollMemory';
@@ -17,6 +17,7 @@ import QuestionBookPage, { type BookEntry } from '../components/practice/books';
 import { PAT_BASE } from './registry';
 import { recordCourseView } from '../lib/recentCourses';
 import { decodeEntities } from '../lib/text';
+import { useReportHistoryTitle } from '../lib/navigationHistory';
 
 /** 本课程的搜索索引：讲次目录 + 课程首页目录 + 赛题（跳在线练习） */
 export function buildPatIndex(): SearchIndexItem[] {
@@ -65,7 +66,10 @@ function patDeckTitle(deck: number): string {
 }
 
 export default function PatCourse() {
+  /** 后退键长按的最近记录里显示「课程名 · 页面主标题」 */
+  const contentRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
+  useReportHistoryTitle(contentRef, '程序设计艺术与方法');
 
   // 记录「最近查看」（本地 localStorage），供首页最近查看板块使用
   useEffect(() => {
@@ -198,6 +202,7 @@ export default function PatCourse() {
         <Sidebar />
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
+            ref={contentRef}
             key={location.pathname}
             variants={{
               enter: reduced ? { opacity: 0 } : { opacity: 0, y: 12 },

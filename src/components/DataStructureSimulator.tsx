@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import ThemeToggle from './ThemeToggle';
 import BackNav from './BackNav';
+import { useReportHistoryTitle } from '../lib/navigationHistory';
 import { mountSimulator } from './data-structure/runtime.js';
 import template from './data-structure/template.html?raw';
 import styles from './data-structure/simulator.css?raw';
@@ -39,8 +40,11 @@ export function SimulatorCanvas({ algorithmId, embedded = false }: { algorithmId
 /** 独立整页版本（/ds/simulator） */
 export default function DataStructureSimulator() {
   const { algorithmId } = useParams();
+  /** 后退键长按的最近记录里显示本页标题 */
+  const contentRef = useRef<HTMLDivElement>(null);
+  useReportHistoryTitle(contentRef, '数据结构 · 可视化');
   return (
-    <>
+    <div ref={contentRef}>
       <header className="hub-topbar">
         <div className="hub-nav-left">
           <BackNav />
@@ -54,6 +58,6 @@ export default function DataStructureSimulator() {
         </nav>
       </header>
       <SimulatorCanvas algorithmId={algorithmId} />
-    </>
+    </div>
   );
 }

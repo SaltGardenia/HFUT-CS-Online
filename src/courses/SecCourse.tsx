@@ -14,6 +14,7 @@ import SecChapterPage from '../pages/SecChapterPage';
 import CourseAttachmentsPage from '../pages/CourseAttachmentsPage';
 import { recordCourseView } from '../lib/recentCourses';
 import { decodeEntities } from '../lib/text';
+import { useReportHistoryTitle } from '../lib/navigationHistory';
 
 /** 信息安全技术课搜索索引：章节目录（试题未收录，无试卷条目） */
 function buildSecIndex(): SearchIndexItem[] {
@@ -30,7 +31,10 @@ function buildSecIndex(): SearchIndexItem[] {
 
 /** 信息安全技术课程根组件 —— 挂在 /sec/* 下；课件无第 5 章 PDF，试题未收录，不设在线练习页与导航按钮 */
 export default function SecCourse() {
+  /** 后退键长按的最近记录里显示「课程名 · 页面主标题」 */
+  const contentRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
+  useReportHistoryTitle(contentRef, '信息安全技术');
 
   const course = findCourseByBase(SEC_BASE);
   useEffect(() => {
@@ -143,6 +147,7 @@ export default function SecCourse() {
         <Sidebar />
         <AnimatePresence mode="wait" initial={false} custom={dir}>
           <motion.div
+            ref={contentRef}
             key={location.pathname}
             custom={dir}
             variants={{

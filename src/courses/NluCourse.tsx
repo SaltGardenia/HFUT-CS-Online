@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import { useScrollMemory } from '../lib/scrollMemory';
@@ -13,6 +13,7 @@ import CourseAttachmentsPage from '../pages/CourseAttachmentsPage';
 import { NLU_BASE, findCourseByBase } from './registry';
 import { recordCourseView } from '../lib/recentCourses';
 import { decodeEntities } from '../lib/text';
+import { useReportHistoryTitle } from '../lib/navigationHistory';
 
 /** 自然语言理解课搜索索引：讲次目录（试题未收录，无试卷条目；单讲课程不设总目录页） */
 function buildNluIndex(): SearchIndexItem[] {
@@ -33,7 +34,10 @@ function buildNluIndex(): SearchIndexItem[] {
  * 试题未收录，不设在线练习页与导航按钮。
  */
 export default function NluCourse() {
+  /** 后退键长按的最近记录里显示「课程名 · 页面主标题」 */
+  const contentRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
+  useReportHistoryTitle(contentRef, '自然语言理解');
 
   // 记录「最近查看」（本地 localStorage），供首页最近查看板块使用
   const course = findCourseByBase(NLU_BASE);
@@ -142,6 +146,7 @@ export default function NluCourse() {
         <Sidebar />
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
+            ref={contentRef}
             key={location.pathname}
             variants={{
               enter: reduced ? { opacity: 0 } : { opacity: 0, y: 12 },

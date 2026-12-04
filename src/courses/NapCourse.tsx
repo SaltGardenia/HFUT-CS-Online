@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import { useScrollMemory } from '../lib/scrollMemory';
@@ -9,6 +9,7 @@ import { useAttachmentSearchIndex } from '../lib/attachmentSearch';
 import CourseAttachmentsPage from '../pages/CourseAttachmentsPage';
 import { NAP_BASE, findCourseByBase } from './registry';
 import { recordCourseView } from '../lib/recentCourses';
+import { useReportHistoryTitle } from '../lib/navigationHistory';
 
 /**
  * 「网络攻防实践」课程根组件 —— 挂在 /nap/* 下。
@@ -16,7 +17,10 @@ import { recordCourseView } from '../lib/recentCourses';
  * 导航仅「附件」一项，首页与旧链接统一兜底到附件页；布局与算法课完全一致（同一套上游样式）。
  */
 export default function NapCourse() {
+  /** 后退键长按的最近记录里显示「课程名 · 页面主标题」 */
+  const contentRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
+  useReportHistoryTitle(contentRef, '网络攻防实践');
 
   // 记录「最近查看」（本地 localStorage），供首页最近查看板块使用
   const course = findCourseByBase(NAP_BASE);
@@ -102,6 +106,7 @@ export default function NapCourse() {
         <Sidebar />
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
+            ref={contentRef}
             key={location.pathname}
             variants={{
               enter: reduced ? { opacity: 0 } : { opacity: 0, y: 12 },

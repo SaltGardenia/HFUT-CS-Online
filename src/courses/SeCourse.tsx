@@ -17,6 +17,7 @@ import CourseAttachmentsPage from '../pages/CourseAttachmentsPage';
 import QuestionBookPage, { buildBookEntries } from '../components/practice/books';
 import { recordCourseView } from '../lib/recentCourses';
 import { decodeEntities } from '../lib/text';
+import { useReportHistoryTitle } from '../lib/navigationHistory';
 
 /** 软件工程课程搜索索引：章节目录 + 试卷 + 全部试题 */
 function buildSeIndex(): SearchIndexItem[] {
@@ -53,7 +54,10 @@ const SE_BOOK_ENTRIES = buildBookEntries(
 );
 
 export default function SeCourse() {
+  /** 后退键长按的最近记录里显示「课程名 · 页面主标题」 */
+  const contentRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
+  useReportHistoryTitle(contentRef, '软件工程');
 
   const course = findCourseByBase(SE_BASE);
   useEffect(() => {
@@ -191,6 +195,7 @@ export default function SeCourse() {
         <Sidebar />
         <AnimatePresence mode="wait" initial={false} custom={dir}>
           <motion.div
+            ref={contentRef}
             key={location.pathname}
             custom={dir}
             variants={{

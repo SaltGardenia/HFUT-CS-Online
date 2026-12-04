@@ -17,6 +17,7 @@ import CourseAttachmentsPage from '../pages/CourseAttachmentsPage';
 import QuestionBookPage, { buildBookEntries } from '../components/practice/books';
 import { recordCourseView } from '../lib/recentCourses';
 import { decodeEntities } from '../lib/text';
+import { useReportHistoryTitle } from '../lib/navigationHistory';
 
 /** OS 课程搜索索引：章节目录 + 试卷 + 全部试题 */
 function buildOsIndex(): SearchIndexItem[] {
@@ -50,7 +51,10 @@ const OS_BOOK_ENTRIES = buildBookEntries(osPapers, OS_KIND_LABEL, {
 
 /** 操作系统课程根组件 —— 挂在 /os/* 下，布局与算法课同构（顶栏 + 侧栏 + 章节页/练习页） */
 export default function OsCourse() {
+  /** 后退键长按的最近记录里显示「课程名 · 页面主标题」 */
+  const contentRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
+  useReportHistoryTitle(contentRef, '操作系统');
 
   useEffect(() => {
     recordCourseView(courses[1].name);
@@ -182,6 +186,7 @@ export default function OsCourse() {
         <Sidebar />
         <AnimatePresence mode="wait" initial={false} custom={dir}>
           <motion.div
+            ref={contentRef}
             key={location.pathname}
             custom={dir}
             variants={{

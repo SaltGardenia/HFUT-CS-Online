@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, useEffect, useRef, Suspense } from 'react';
 import { Link, Navigate, Route, Routes, useLocation, useNavigationType, useParams } from 'react-router-dom';
 import BackNav from '../../components/BackNav';
 import ThemeToggle from '../../components/ThemeToggle';
@@ -7,6 +7,7 @@ import GlobalFullscreenToggle from '../../components/GlobalFullscreenToggle';
 import { recordCourseView } from '../../lib/recentCourses';
 import { useScrollMemory } from '../../lib/scrollMemory';
 import { findQuizCourse } from '../../content/quizbank';
+import { useReportHistoryTitle } from '../../lib/navigationHistory';
 
 const QuizHome = lazy(() => import('./QuizHome'));
 const QuizSession = lazy(() => import('./QuizSession'));
@@ -21,6 +22,10 @@ export default function QuizCourse() {
   const course = findQuizCourse(slug);
   const location = useLocation();
   const navType = useNavigationType();
+
+  /** 后退键长按的最近记录里显示本页标题 */
+  const contentRef = useRef<HTMLDivElement>(null);
+  useReportHistoryTitle(contentRef, course?.name);
 
   // 后退回到总览 / 错题本时恢复原位，而不是跳回顶部
   useScrollMemory(location, navType);
@@ -37,7 +42,7 @@ export default function QuizCourse() {
   if (!course) return <Navigate to="/" replace />;
 
   return (
-    <div className="hub-shell mq-shell">
+    <div className="hub-shell mq-shell" ref={contentRef}>
       <header className="hub-topbar">
         {/* 与课程页顶栏一致：两枚返回胶囊 + 课程名胶囊 */}
         <div className="hub-nav-left">

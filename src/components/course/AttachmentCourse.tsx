@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import { useScrollMemory } from '../../lib/scrollMemory';
@@ -9,13 +9,17 @@ import type { SearchIndexItem } from '../SearchBox';
 import CourseAttachmentsPage from '../../pages/CourseAttachmentsPage';
 import { findCourseByBase } from '../../courses/registry';
 import { recordCourseView } from '../../lib/recentCourses';
+import { useReportHistoryTitle } from '../../lib/navigationHistory';
 
 /**
  * 纯附件课程外壳：课件目录为空（或仅有扫描件 / 上机代码），全课只含附件资料。
  * 与其它课程共用同一套顶栏、侧栏、页面骨架与样式，只把首页兜底到附件页。
  */
 export default function AttachmentCourse({ base, tip }: { base: string; tip: string }) {
+  /** 后退键长按的最近记录里显示「课程名 · 页面主标题」 */
+  const contentRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
+  useReportHistoryTitle(contentRef, course?.name);
   const course = findCourseByBase(base);
 
   useEffect(() => {
@@ -85,6 +89,7 @@ export default function AttachmentCourse({ base, tip }: { base: string; tip: str
         <Sidebar />
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
+            ref={contentRef}
             key={location.pathname}
             variants={{
               enter: reduced ? { opacity: 0 } : { opacity: 0, y: 12 },

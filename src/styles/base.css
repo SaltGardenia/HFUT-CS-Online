@@ -249,6 +249,129 @@ button {
   color: var(--ink-2);
   transform: none;
 }
+/* 左上角两枚返回胶囊的容器：两枚胶囊并排，悬停提示（title 浮层）以各自胶囊定位 */
+.back-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+/* 后退键与长按弹出的最近记录共用一个定位框 */
+.back-nav-back {
+  position: relative;
+  display: inline-flex;
+}
+@media (hover: hover) {
+  .back-nav-back:hover {
+    z-index: 2;
+  }
+}
+/* 返回 / 后退的悬停提示：与顶栏 tab 同语言，延迟 300ms 浮出。
+   借用浏览器的 title 属性（悬停/读屏器都认），浮层本身由这里接管，不弹原生提示，
+   也不会在菜单展开后被长按误触发 */
+.back-nav > .topbar-up,
+.back-nav-back > .topbar-back {
+  position: relative;
+}
+.back-nav > .topbar-up::after,
+.back-nav-back > .topbar-back::after {
+  content: attr(title);
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 0;
+  padding: 6px 11px;
+  border-radius: 9px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--ink-2);
+  white-space: nowrap;
+  background: var(--panel-solid);
+  border: 1px solid var(--hairline-soft);
+  box-shadow: var(--shadow-1);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-4px);
+  transition: opacity 160ms ease 300ms, transform 160ms ease 300ms;
+}
+.back-nav > .topbar-up:hover::after,
+.back-nav > .topbar-up:focus-visible::after,
+.back-nav-back > .topbar-back:hover::after,
+.back-nav-back > .topbar-back:focus-visible::after {
+  opacity: 1;
+  transform: translateY(0);
+}
+/* 后退键的提示里点名「按住」：菜单展开期间与刚展开的瞬间都不再浮出 */
+.back-nav-back:has(.history-menu) > .topbar-back::after {
+  opacity: 0;
+  transition: none;
+}
+/* 后退键长按（或右键 / 方向键）弹出的最近记录：实底小卡，条目由近及远。
+   left 由 BackNav 换算到后退键容器坐标并按视口夹住，不按胶囊宽度写死 */
+.history-menu {
+  position: absolute;
+  top: calc(100% + 10px);
+  z-index: 95;
+  width: 288px;
+  max-width: calc(100vw - 24px);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--panel-solid);
+  border: 1px solid var(--hairline-soft);
+  border-radius: 14px;
+  box-shadow: var(--shadow-2);
+}
+.history-item {
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 0.8125rem;
+  text-align: left;
+  cursor: pointer;
+  transition: color 140ms ease;
+}
+.history-item:hover,
+.history-item:focus-visible {
+  color: var(--ink);
+}
+/* 最近一条即单击后退的去处，加粗标出 */
+.history-item.nearest {
+  color: var(--ink);
+  font-weight: 600;
+}
+.history-item-title {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .back-nav > .topbar-up::after,
+  .back-nav-back > .topbar-back::after {
+    transition: opacity 160ms ease;
+    transform: none;
+  }
+}
+/* 触屏没有悬停：长按弹不出提示卡，系统长按菜单也不该冒出来；长按历史仍可用 */
+@media (hover: none) {
+  .back-nav > .topbar-up::after,
+  .back-nav-back > .topbar-back::after {
+    display: none;
+  }
+  /* 触屏由 BackNav 接管长按（弹最近记录），压掉系统长按菜单；鼠标悬停的提示卡不受影响 */
+  .back-nav > .topbar-up,
+  .back-nav-back > .topbar-back {
+    touch-action: manipulation;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}
 /* 课程名胶囊：文字型控件，横向内距比图标胶囊宽；高度同样锁 42px */
 .topbar-ctl.topbar-title {
   padding: 0 14px;

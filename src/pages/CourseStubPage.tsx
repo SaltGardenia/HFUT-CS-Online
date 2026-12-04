@@ -1,8 +1,9 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigationType, useParams } from 'react-router-dom';
 import { catalog, type CatalogCourse } from '../content/catalog';
 import { recordCourseView } from '../lib/recentCourses';
 import { useToc } from '../lib/toc';
+import { useReportHistoryTitle } from '../lib/navigationHistory';
 import { useScrollMemory } from '../lib/scrollMemory';
 import ThemeToggle from '../components/ThemeToggle';
 import GlobalFullscreenToggle from '../components/GlobalFullscreenToggle';
@@ -11,6 +12,10 @@ import BackNav from '../components/BackNav';
 /** 未上线课程的统一落地页：自带简易导航栏（不继承首页导航），展示资料统计与建设状态 */
 export default function CourseStubPage() {
   const { name } = useParams();
+
+  /** 后退键长按的最近记录里显示本页标题 */
+  const contentRef = useRef<HTMLDivElement>(null);
+  useReportHistoryTitle(contentRef, name);
   const toc = useToc();
 
   // 后退回到本页时恢复原位，而不是跳回顶部
@@ -26,7 +31,7 @@ export default function CourseStubPage() {
   const course: CatalogCourse | undefined = catalog.find((c) => c.name === name);
 
   return (
-    <div className="hub-shell">
+    <div className="hub-shell" ref={contentRef}>
       <header className="hub-topbar">
         <div className="hub-nav-left">
           <BackNav />

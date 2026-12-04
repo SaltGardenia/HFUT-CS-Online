@@ -17,6 +17,7 @@ import CourseAttachmentsPage from '../pages/CourseAttachmentsPage';
 import QuestionBookPage, { buildBookEntries } from '../components/practice/books';
 import { recordCourseView } from '../lib/recentCourses';
 import { decodeEntities } from '../lib/text';
+import { useReportHistoryTitle } from '../lib/navigationHistory';
 
 /** 高等数学搜索索引：章节目录 + 试卷 + 全部试题 */
 function buildMathIndex(): SearchIndexItem[] {
@@ -43,7 +44,10 @@ const MATH_BOOK_ENTRIES = buildBookEntries(
 );
 
 export default function MathCourse() {
+  /** 后退键长按的最近记录里显示「课程名 · 页面主标题」 */
+  const contentRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
+  useReportHistoryTitle(contentRef, '高等数学');
 
   useEffect(() => {
     const course = findCourseByBase(MATH_BASE) ?? courses[0];
@@ -173,6 +177,7 @@ export default function MathCourse() {
         <Sidebar />
         <AnimatePresence mode="wait" initial={false} custom={dir}>
           <motion.div
+            ref={contentRef}
             key={location.pathname}
             custom={dir}
             variants={{

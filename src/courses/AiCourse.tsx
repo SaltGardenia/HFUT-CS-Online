@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import { useScrollMemory } from '../lib/scrollMemory';
@@ -15,6 +15,7 @@ import QuestionBookPage, { type BookEntry } from '../components/practice/books';
 import { AI_BASE, findCourseByBase } from './registry';
 import { recordCourseView } from '../lib/recentCourses';
 import { decodeEntities } from '../lib/text';
+import { useReportHistoryTitle } from '../lib/navigationHistory';
 
 /** 人工智能课搜索索引：5 个方向 + 15 个设计题目（题干/要求整段可检索） */
 function buildAiIndex(): SearchIndexItem[] {
@@ -39,7 +40,10 @@ const AI_BOOK_ENTRIES: BookEntry[] = aiPaper.questions.map((q) => {
 });
 
 export default function AiCourse() {
+  /** 后退键长按的最近记录里显示「课程名 · 页面主标题」 */
+  const contentRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
+  useReportHistoryTitle(contentRef, '人工智能原理');
 
   // 记录「最近查看」（本地 localStorage），供首页最近查看板块使用
   const course = findCourseByBase(AI_BASE);
@@ -146,6 +150,7 @@ export default function AiCourse() {
         <Sidebar />
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
+            ref={contentRef}
             key={location.pathname}
             variants={{
               enter: reduced ? { opacity: 0 } : { opacity: 0, y: 12 },

@@ -18,6 +18,7 @@ import CourseAttachmentsPage from '../../pages/CourseAttachmentsPage';
 import QuestionBookPage, { buildBookEntries } from '../practice/books';
 import { recordCourseView } from '../../lib/recentCourses';
 import { decodeEntities } from '../../lib/text';
+import { useReportHistoryTitle } from '../../lib/navigationHistory';
 
 /** 课程内额外页面（如数据结构的可视化）：顶栏 tab 插在「在线练习」左侧 */
 export interface CourseExtraPage {
@@ -48,6 +49,9 @@ export default function CourseShell({ config, extras = [] }: { config: CourseCon
   const navType = useNavigationType();
   const reduced = useReducedMotion();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  /** 后退键长按的最近记录里显示「课程名 · 页面主标题」 */
+  const contentRef = useRef<HTMLDivElement>(null);
+  useReportHistoryTitle(contentRef);
 
   // 错题本/收藏本：一门课一份账（slug 取路由前缀），覆盖本课全部试卷题集
   const courseSlug = config.base.replace(/^\//, '');
@@ -276,6 +280,7 @@ export default function CourseShell({ config, extras = [] }: { config: CourseCon
         <AnimatePresence mode="wait" initial={false} custom={dir}>
           <motion.div
             key={location.pathname}
+            ref={contentRef}
             custom={dir}
             variants={{
               enter: (d: number) =>
