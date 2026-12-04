@@ -19,8 +19,8 @@ export default function AttachmentCourse({ base, tip }: { base: string; tip: str
   /** 后退键长按的最近记录里显示「课程名 · 页面主标题」 */
   const contentRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
-  useReportHistoryTitle(contentRef, course?.name);
   const course = findCourseByBase(base);
+  useReportHistoryTitle(contentRef, course?.name);
 
   useEffect(() => {
     if (course) recordCourseView(course.name);
