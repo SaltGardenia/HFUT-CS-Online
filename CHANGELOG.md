@@ -1,5 +1,16 @@
 # Changelog
 
+## 3.4.0 (2026-12-04)
+
+<!-- Release notes generated using configuration in .github/release.yml at main -->
+
+## What's Changed
+### 其他改动
+* feat(topbar): 返回/后退键悬停提示，后退键长按弹出最近浏览记录 by @SaltGardenia in https://github.com/SaltGardenia/HFUT-CS-Online/pull/116
+
+
+**Full Changelog**: https://github.com/SaltGardenia/HFUT-CS-Online/compare/v3.3.0...v3.4.0
+
 ## 3.3.0 (2026-12-03)
 
 <!-- Release notes generated using configuration in .github/release.yml at main -->
