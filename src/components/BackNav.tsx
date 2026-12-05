@@ -91,7 +91,7 @@ export default function BackNav() {
     const host = trigger?.parentElement;
     if (!trigger || !host) return;
     const rect = trigger.getBoundingClientRect();
-    const width = host.querySelector<HTMLElement>('.history-menu')?.offsetWidth || 288;
+    const width = host.querySelector<HTMLElement>('.history-menu')?.offsetWidth || 320;
     const viewportLeft = Math.max(12, Math.min(rect.left, window.innerWidth - width - 12));
     setMenu({ entries, left: viewportLeft - host.getBoundingClientRect().left });
   };

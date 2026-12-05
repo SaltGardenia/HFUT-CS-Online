@@ -6,7 +6,7 @@ import { netHomework } from './homework';
 
 /** 按 2025 版章节正文顺序归纳；卡片计数直接读取作业数据。 */
 const chapterMap = [
-  { no: 1, title: '概论', summary: '网络形成与发展、定义、功能、结构、拓扑、分类、交换技术与覆盖范围；<strong>速率、带宽、吞吐量、时延、丢包率、RTT、利用率</strong>。' },
+  { no: 1, title: '计算机网络概述', summary: '网络形成与发展、定义、功能、结构、拓扑、分类、交换技术与覆盖范围；<strong>速率、带宽、吞吐量、时延、丢包率、RTT、利用率</strong>。' },
   { no: 2, title: '网络结构与协议', summary: '网络体系结构形成、协议及三要素、分层、服务与接口；<strong>OSI/RM 七层、PDU、五层体系结构及 TCP/IP</strong>。' },
   { no: 3, title: '物理层与数据通信', summary: '通信系统、数字编码、ASK/FSK/PSK、PCM、信道极限容量、传输介质；传输方式与同步；<strong>FDM/TDM、T1/E1、STDM、WDM、SONET/SDH</strong>、交换与物理层协议。' },
   { no: 4, title: '数据链路层', summary: '链路与成帧、透明传输、<strong>CRC 与 FCS</strong>；停止等待、连续 ARQ、GBN/SRP 与窗口；PPP。' },

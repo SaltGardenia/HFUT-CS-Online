@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { ALGO_BASE } from '../../courses/registry';
 import type { PracticeQuestion, PracticeTag } from '../../content/practice';
 import { decodeEntities } from '../../lib/text';
+import { setHistoryEntryTitle } from '../../lib/navigationHistory';
 import { MathBlock, MathInline } from './MathContent';
 import ProbabilityQuestionNotes from './ProbabilityQuestionNotes';
 import { IconArrowRight, IconCheck, IconChevronDown, IconReset, IconStar, IconX } from '../icons';
@@ -35,6 +36,8 @@ interface Props {
   onResult: (qid: string, result: 'right' | 'wrong' | 'revealed') => void;
   /** 知识点标签 → 跳转目标；缺省为算法课（第 N 讲 ?s=） */
   tagNav?: (t: PracticeTag) => { href: string; tip: string };
+  /** 点击知识点标签时，回填当前历史条目的来源题目标题。 */
+  historyTitle?: string;
   /** 标签主题色的 data-deck 取值；缺省为算法课的 deckN（计网课传 () => 'net'） */
   tagDeckKey?: (deck: number) => string;
   /** 仅主观题的来源、锚点及自评扩展；其他课程默认行为不变。 */
@@ -69,6 +72,7 @@ export default function PracticeCard({
   result,
   onResult,
   tagNav,
+  historyTitle,
   tagDeckKey,
   essayOptions,
   favorite,
@@ -452,9 +456,13 @@ export default function PracticeCard({
               type="button"
               className="ptag"
               data-deck={tagDeckKey ? tagDeckKey(t.deck) : `deck${t.deck}`}
+              data-section-id={t.sec}
               data-tip={nav.tip}
               title={nav.tip}
-              onClick={() => navigate(nav.href)}
+              onClick={() => {
+                if (historyTitle) setHistoryEntryTitle(historyTitle);
+                navigate(nav.href);
+              }}
             >
               <span className="ptag-no">{t.deck}</span>
               {decodeEntities(t.text)}
