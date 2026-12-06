@@ -51,8 +51,13 @@ export default function QuizBrowse({ course }: Props) {
   const [jump, setJump] = useState('');
   /** 手机端目录默认收起，只露前几行，点「展开目录」再看全部题号 */
   const [dirOpen, setDirOpen] = useState(false);
+  const dirRef = useRef<HTMLElement>(null);
   const [jumpError, setJumpError] = useState(false);
   const [savedPos] = useState(() => readBrowsePosition(course.slug));
+  /** 首屏按上次读到的题号落位：等题库渲染完再滚一次，之后用户一动就交给滚动监听 */
+  const restorePending = useRef(savedPos !== null);
+  const st = useRef({ pos: savedPos ?? 0, t0: 0, beat: 0, done: savedPos === null });
+  const stv = st.current;
   const marks = useCourseQMarks(course.slug);
   const books = useQuizBooks(course.slug);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -123,6 +128,19 @@ export default function QuizBrowse({ course }: Props) {
   }, [filtered, setting.order, setting.shuffle]);
 
   const displayNumbers = useMemo(() => new Set(display.map((r) => r.number)), [display]);
+  /**
+   * 目录格子：收起时只给前 20 个题号，但当前题读到后面时要把那一格也放进来
+   * （否则 100 之后的题号没有 DOM，跳转与高亮都找不到它），按位置插在末尾一段。
+   */
+  const dirRows = useMemo(() => {
+    if (dirOpen) return display;
+    if (display.length <= 20) return display;
+    const head = display.slice(0, 20);
+    const idx = display.findIndex((r) => r.number === current);
+    if (idx < 20) return head;
+    const around = display.slice(Math.max(20, idx - 2), idx + 3);
+    return [...head, ...around];
+  }, [display, dirOpen, current]);
   const activeIndex = display.findIndex((r) => r.number === current);
   const progress = display.length ? Math.round(((activeIndex >= 0 ? activeIndex : 0) + 1) * 100 / display.length) : 0;
 
@@ -131,30 +149,75 @@ export default function QuizBrowse({ course }: Props) {
     const el = listRef.current?.querySelector<HTMLElement>(`[data-browse-number="${number}"]`);
     if (el) {
       el.scrollIntoView({ block: 'start', behavior: 'instant' as ScrollBehavior });
+      // 外壳的整页滚动记忆会在别处回写 window.scrollY，这里清掉本次跳转带来的整页偏移
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
       posRef.current = number;
       setCurrent(number);
       if (unbrowsed) writeBrowsePosition(course.slug, number);
     }
   };
 
-  // 滚动时记录当前位置（命中当前视口的第一张卡）；只有原始顺序且无筛选才落盘阅读位置
+  /**
+   * 滚动时记录当前位置（命中当前视口的第一张卡）；只有原始顺序且无筛选才落盘阅读位置。
+   * 首屏恢复期间不记录：列表刚铺开时的中间态会落到第 1 题，把上次位置覆盖掉。
+   */
+  /** 恢复期里是否收到过「用户自己的」滚动：程序触发的 scroll（scrollIntoView / 布局变化）不算 */
+  const userScrolled = useRef(false);
+  useEffect(() => {
+    const scroller = scrollRef.current;
+    if (!scroller) return;
+    const mark = (e: Event) => {
+      if (e.isTrusted) userScrolled.current = true;
+    };
+    const keys = ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End'];
+    const onKey = (e: KeyboardEvent) => {
+      if (keys.includes(e.key)) userScrolled.current = true;
+    };
+    scroller.addEventListener('wheel', mark, { passive: true });
+    scroller.addEventListener('touchmove', mark, { passive: true });
+    scroller.addEventListener('pointerdown', mark, { passive: true });
+    scroller.addEventListener('mousedown', mark, { passive: true });
+    window.addEventListener('keydown', onKey);
+    return () => {
+      scroller.removeEventListener('wheel', mark);
+      scroller.removeEventListener('touchmove', mark);
+      scroller.removeEventListener('pointerdown', mark);
+      scroller.removeEventListener('mousedown', mark);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, []);
+
   const onScroll = () => {
+    if (restorePending.current) return;
     cancelAnimationFrame(rafRef.current);
     rafRef.current = requestAnimationFrame(() => {
       const list = listRef.current;
       const scroller = scrollRef.current;
       if (!list || !scroller || !list.children.length) return;
       const top = scroller.getBoundingClientRect().top + 120;
+      // 用阅读线（不是视口顶边）判断「当前读到哪一题」：取第一张越过阅读线的卡
       let pick: HTMLElement | null = null;
-      for (const child of Array.from(list.children) as HTMLElement[]) {
-        if (child.getBoundingClientRect().bottom > top) {
-          pick = child;
+      for (const card of Array.from(list.querySelectorAll<HTMLElement>('[data-browse-number]'))) {
+        if (card.getBoundingClientRect().bottom > top) {
+          pick = card;
           break;
         }
       }
       const n = Number(pick?.dataset.browseNumber);
       if (Number.isFinite(n) && n > 0) {
         setCurrent(n);
+        // 同步把目录滚到当前题，否则「当前」那一格可能在目录的可视区外
+        {
+          const nav = document.querySelector<HTMLElement>('.mb-dir-grid');
+          const btn = nav?.querySelector<HTMLElement>(`[data-dir-n="${n}"]`);
+          if (nav && btn) {
+            const nr = nav.getBoundingClientRect();
+            const br = btn.getBoundingClientRect();
+            if (br.top < nr.top || br.bottom > nr.bottom) {
+              nav.scrollTop += br.top - nr.top - (nr.height - br.height) / 2;
+            }
+          }
+        }
         if (unbrowsed && posRef.current !== n) {
           posRef.current = n;
           writeBrowsePosition(course.slug, n);
@@ -164,14 +227,80 @@ export default function QuizBrowse({ course }: Props) {
   };
   useEffect(() => () => cancelAnimationFrame(rafRef.current), []);
 
-  // 筛选条件变化：回到顶部，并把当前题号归到第一张展示的卡
+  /** 筛选条件变化：回到顶部，并把当前题号归到第一张展示的卡 */
   const filterKey = `${setting.keyword}|${setting.type}|${setting.chapter}|${setting.status}|${setting.order}|${setting.shuffle}`;
+  const firstFilterRun = useRef(true);
   useEffect(() => {
+    if (firstFilterRun.current) {
+      firstFilterRun.current = false;
+      return;
+    }
+    restorePending.current = false;
     scrollRef.current?.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     const first = display[0]?.number;
     if (first) setCurrent(first);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filterKey]);
+
+  /**
+   * 首屏恢复阅读位置：题卡是虚拟渲染的（content-visibility），首批卡出现后高度还会继续变大，
+   * 单次 scrollIntoView 会被后续布局夹回去。这里按时间表连续校正几次（不随重挂载重置），
+   * 校正期间不记录位置；用户一旦自己滚动（wheel/touch）就停下，不把人拽走。
+   */
+  useEffect(() => {
+    // 题卡渲染出来时才有高度可滚。StrictMode 会「挂载→卸载→再挂载」，卸载时定时器会被清掉，
+    // 所以这里用一个「每帧检查」的循环来推进，completion 是最后一个待执行的节拍，
+    // 重挂载后按已过时间继续走，不会从头再来（st && stv.t0 记录开始时间）。
+    if (stv.t0 === 0) {
+      const el = listRef.current;
+      if (!el || !el.children.length) return;
+      stv.t0 = performance.now();
+    }
+    let cancelled = false;
+    const beats = [0, 160, 480, 1000, 1700];
+    const apply = () => {
+      if (cancelled || stv.done) return;
+      const list = listRef.current;
+      const el = list?.querySelector<HTMLElement>(`[data-browse-number="${stv.pos}"]`);
+      if (!list || !el) return;
+      el.scrollIntoView({ block: 'start', behavior: 'instant' as ScrollBehavior });
+      // 保持整页停在顶栏下方，位置只由内层滚动容器承担（外壳的整页记忆会回写 window.scrollY）
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+      posRef.current = stv.pos;
+      setCurrent(stv.pos);
+    };
+    const stop = () => {
+      stv.done = true;
+      restorePending.current = false;
+    };
+    window.addEventListener('wheel', stop, { passive: true, once: true });
+    window.addEventListener('touchmove', stop, { passive: true, once: true });
+    const tick = () => {
+      if (cancelled || stv.done) return;
+      if (userScrolled.current) {
+        // 用户自己滚动：立刻把阅读位置交给滚动监听，并沿用他滚到的位置
+        stv.done = true;
+        restorePending.current = false;
+        return;
+      }
+      const elapsed = performance.now() - stv.t0;
+      for (; stv.beat < beats.length && beats[stv.beat] <= elapsed; stv.beat += 1) apply();
+      if (stv.beat >= beats.length) {
+        stv.done = true;
+        restorePending.current = false;
+        return;
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    let frame = requestAnimationFrame(tick);
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(frame);
+      window.removeEventListener('wheel', stop);
+      window.removeEventListener('touchmove', stop);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const submitJump = (e: React.FormEvent) => {
     e.preventDefault();
@@ -235,20 +364,16 @@ export default function QuizBrowse({ course }: Props) {
             <button type="submit" disabled={!jump}>跳转</button>
           </form>
           {jumpError && <p className="mb-jump-err">当前筛选下没有第 {jump} 题</p>}
-          {unbrowsed && savedPos !== null && savedPos > 1 && (
-            <button type="button" className="mb-resume" onClick={() => goTo(savedPos)}>
-              继续第 {savedPos} 题
-              <IconChevronDown size={14} />
-            </button>
-          )}
+
           <div className="mb-dir-count">
             <b>{activeIndex >= 0 ? activeIndex + 1 : 0}</b> / {display.length}
           </div>
-          <nav className={`mb-dir-grid${dirOpen ? ' is-open' : ''}`} aria-label="题号导航">
-            {(dirOpen ? display : display.slice(0, 20)).map((row) => (
+          <nav ref={dirRef} className={`mb-dir-grid${dirOpen ? ' is-open' : ''}`} aria-label="题号导航">
+            {dirRows.map((row) => (
               <button
                 key={row.q.id}
                 type="button"
+                data-dir-n={row.number}
                 className="mb-dir-n"
                 data-status={
                   books.mastered.has(row.q.id)

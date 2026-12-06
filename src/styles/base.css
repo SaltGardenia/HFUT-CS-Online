@@ -6394,21 +6394,6 @@ pre.code .cl-code:empty + .cl-com {
 .mb-jump button:hover:not(:disabled) { color: var(--ink); }
 .mb-jump button:disabled { opacity: 0.45; cursor: default; }
 .mb-jump-err { margin: 0; font-size: 0.75rem; color: var(--hot); }
-.mb-resume {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  padding: 8px 10px;
-  border: 1px solid color-mix(in srgb, var(--deck-accent) 30%, transparent);
-  border-radius: 10px;
-  background: transparent;
-  color: var(--deck-accent);
-  font: inherit;
-  font-size: 0.7813rem;
-  font-weight: 600;
-  cursor: pointer;
-}
 .mb-dir-count { font-size: 0.7813rem; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .mb-dir-count b { color: var(--deck-accent); font-size: 0.9375rem; }
 .mb-dir-grid {

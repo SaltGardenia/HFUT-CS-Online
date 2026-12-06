@@ -12,6 +12,7 @@ import { useReportHistoryTitle } from '../../lib/navigationHistory';
 const QuizHome = lazy(() => import('./QuizHome'));
 const QuizBook = lazy(() => import('./QuizBook'));
 const QuizBrowse = lazy(() => import('./QuizBrowse'));
+const QuizSession = lazy(() => import('./QuizSession'));
 
 /**
  * 学习通题库课程页（七门课共用）。
@@ -69,6 +70,8 @@ export default function QuizCourse() {
       <Suspense fallback={null}>
         <Routes>
           <Route index element={<QuizHome course={course} />} />
+          {/* 刷题 / 背题 / 错题攻坚 / 收藏夹会话：独立路由，顶栏返回与后退都能用 */}
+          <Route path="session/:mode" element={<QuizSession course={course} />} />
           <Route path="browse" element={<QuizBrowse course={course} />} />
           <Route path="book/:kind" element={<QuizBook course={course} />} />
           <Route path="*" element={<Navigate to={`/quiz/${slug}`} replace />} />

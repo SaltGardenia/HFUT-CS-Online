@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { motion, useReducedMotion } from 'motion/react';
 import { loadQuizBank, type QuizCourse } from '../../content/quizbank';
 import type { QuizQuestion } from '../../content/quizbank/types';
@@ -38,13 +38,6 @@ type Result = 'correct' | 'wrong';
 
 interface Props {
   course: QuizCourse;
-  start: PracticeStart | null;
-  /** 按当前设置重新选一组 */
-  onRestart: () => void;
-  /** 错题攻坚（按错题模式重新选题） */
-  onRetryWrong: () => void;
-  /** 结束本组，回总览 */
-  onExit: () => void;
 }
 
 /**
@@ -54,7 +47,30 @@ interface Props {
  *   - 作答都写回：调度账（maoquiz）、三本账（错题自动入/出、收藏、掌握）、作答统计；
  *   - 键盘：1–8 / A–H 选择、空格或 F 看答案、空格 / Enter 下一题、← / → 翻题。
  */
-export default function QuizSession({ course, start, onRestart, onRetryWrong, onExit }: Props) {
+/**
+ * 会话由路由带着走：`/quiz/:slug/session/:mode`，题目 id 放在 history state（{ ids }）。
+ * 这样顶栏的「返回上一级」与「后退」都能生效；总览会重新挂载并回到顶部。
+ */
+const MODE_BY_PARAM: Record<string, PracticeMode> = {
+  quiz: 'quiz',
+  memorize: 'memorize',
+  mistakes: 'mistakes',
+  favorites: 'favorites',
+};
+
+export default function QuizSession({ course }: Props) {
+  const { mode: modeParam } = useParams();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const mode = MODE_BY_PARAM[modeParam ?? ''] ?? 'quiz';
+  const start = useMemo<PracticeStart | null>(() => {
+    const ids = (location.state as { ids?: unknown } | null)?.ids;
+    return Array.isArray(ids) && ids.every((x) => typeof x === 'string') && ids.length ? { mode, ids: ids as string[] } : null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.key]);
+  const onExit = () => navigate(`/quiz/${course.slug}`, { replace: true });
+  const onRestart = () => navigate(`/quiz/${course.slug}`, { replace: true });
+  const onRetryWrong = () => navigate(`/quiz/${course.slug}`, { replace: true });
   const reduced = useReducedMotion();
   const marks = useCourseQMarks(course.slug);
   const [bank, setBank] = useState<QuizQuestion[] | null>(null);
@@ -71,10 +87,11 @@ export default function QuizSession({ course, start, onRestart, onRetryWrong, on
     };
   }, [course]);
 
-  // 每次进入新会话（或点「再练一组」）都从第一题重新开始
+  // 每次进入新会话都从第一题重新开始，并把页面滚到顶部（上一页可能停在中间）
   useEffect(() => {
     setIdx(0);
     setResults({});
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, [start]);
 
   const byId = useMemo(() => new Map((bank ?? []).map((q) => [q.id, q])), [bank]);
@@ -83,7 +100,6 @@ export default function QuizSession({ course, start, onRestart, onRetryWrong, on
     [start, byId],
   );
   const ids = start?.ids ?? [];
-  const mode = start?.mode ?? 'quiz';
   const q = queue[idx] ?? null;
   const finished = ids.length > 0 && bank !== null && idx >= ids.length;
 
@@ -118,9 +134,10 @@ export default function QuizSession({ course, start, onRestart, onRetryWrong, on
   });
 
   if (!start || ids.length === 0) {
+    // 刷新 / 直接打开会话链接时 history state 已经不在了：题目组无法重建，回总览重选
     return (
       <main className="mq-main mq-center">
-        <p className="mq-empty">还没有选好要练的题。</p>
+        <p className="mq-empty">这一组练习已结束（或链接已失效），请回到总览重新选题。</p>
         <Link className="btn" to={`/quiz/${course.slug}`}>返回总览</Link>
       </main>
     );

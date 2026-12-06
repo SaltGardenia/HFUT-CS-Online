@@ -33,7 +33,6 @@ import {
 } from '../../lib/quizPractice';
 import { useCourseQMarks } from '../../lib/sync';
 import ClearProgress from '../../components/practice/ClearProgress';
-import type { PracticeStart } from './QuizSession';
 import {
   IconArrowRight,
   IconBook,
@@ -156,7 +155,6 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
   const cards = useQuizCardMap(course.slug);
   const attempts = useAttempts(course.slug);
   const [bank, setBank] = useState<QuizQuestion[] | null>(null);
-  const [start, setStart] = useState<PracticeStart | null>(null);
   const [book, setBook] = useState<'wrong' | 'fav'>('wrong');
   const [openChapter, setOpenChapter] = useState(false);
   const [cfg, updateCfg] = usePracticeConfig(course);
@@ -214,12 +212,15 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
   const poolSize = (mode: PracticeMode) => selectQuestions(data, cfg, facts, { mode }).length;
   const quizPool = poolSize('quiz');
 
-  /** 按当前配置选题并进入会话 */
+  /**
+   * 按当前配置选题并进入会话：跳独立路由 /session/:mode（顶栏返回、后退都能用），
+   * 本组题目 id 放在 history state 里，刷新这一页时（没有 state）退回总览。
+   */
   const begin = (mode: PracticeMode) => {
     const list = selectQuestions(data, cfg, facts, { mode });
     const picked = takeCount(cfg.shuffle ? shuffleItems(list) : list, cfg.count);
     if (!picked.length) return;
-    setStart({ mode, ids: picked.map((q) => q.id) });
+    navigate(`/quiz/${course.slug}/session/${mode}`, { state: { ids: picked.map((q) => q.id) } });
   };
 
   const countLabel = (mode: PracticeMode) => {
@@ -235,19 +236,6 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
     ...QUIZ_KINDS.map((k) => ({ value: k.kind, label: k.label })),
   ];
   const filterLabel = (f: FilterKind) => FILTER_OPTIONS.find((x) => x.value === f)?.label ?? '全部';
-
-  /* ---------- 进入会话后整页切到刷题界面（不带总览） ---------- */
-  if (start) {
-    return (
-      <SessionView
-        course={course}
-        start={start}
-        onRestart={() => begin(start.mode)}
-        onRetryWrong={() => begin('mistakes')}
-        onExit={() => setStart(null)}
-      />
-    );
-  }
 
   return (
     <main className="mq-main qh-main">
@@ -544,8 +532,3 @@ function BookList({ course, bank, book }: { course: QuizCourse; bank: QuizQuesti
     </ul>
   );
 }
-
-/* ------------------------------------------------ 会话视图（转给 QuizSession） */
-
-import SessionView from './QuizSession';
-export type { PracticeStart };
