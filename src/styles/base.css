@@ -6421,7 +6421,7 @@ pre.code .cl-code:empty + .cl-com {
   border: 1px solid var(--hairline-soft);
   border-radius: var(--r-l);
   background: var(--panel-solid);
-  max-height: calc(100dvh - 120px);
+  max-height: calc(100dvh - 230px);
 }
 .mb-dir { overflow: hidden; }
 .mb-jump { display: flex; gap: 6px; }
@@ -6509,7 +6509,10 @@ pre.code .cl-code:empty + .cl-com {
 .mb-dir-n[data-status='fav']::after { background: #eda817; }
 .mb-dir-n[aria-current='true'][data-status]::after { box-shadow: 0 0 0 1.5px var(--deck-accent); }
 
-.mb-scroll { min-height: 60vh; max-height: calc(100dvh - 120px); overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; border-radius: var(--r-l); }
+/* 阅读区自己滚动；左右两栏同样是整页高度，三栏底部对齐，目录不会比正文矮一截 */
+.mb-scroll { height: calc(100dvh - 230px); min-height: 420px; overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; border-radius: var(--r-l); }
+/* 宽度优先给正文（1100–1250 区间版心偏窄），右侧筛选栏收窄；宽度足够再把目录让出来 */
+.mb-side { width: 216px; justify-self: end; }
 .mb-list { display: flex; flex-direction: column; gap: 12px; padding-bottom: 24px; }
 .mb-group { margin: 4px 0 -4px; font-size: 12px; font-weight: 700; color: var(--deck-accent); }
 .mb-card {
@@ -6653,9 +6656,13 @@ pre.code .cl-code:empty + .cl-com {
 .mb-dir-more:hover { color: var(--deck-accent); border-color: color-mix(in srgb, var(--deck-accent) 45%, transparent); }
 
 /* ------------------------------------------------ 响应式 */
+@media (max-width: 1250px) {
+  /* 窄一些的桌面：中间栏从 200px 分给正文，不再让正文被挤到 680px */
+  .mb-layout { grid-template-columns: 176px minmax(0, 1fr) 216px; gap: 14px; }
+}
 @media (max-width: 1180px) {
   .mb-layout { grid-template-columns: 170px minmax(0, 1fr); }
-  .mb-side { grid-column: 1 / -1; position: static; max-height: none; flex-direction: row; flex-wrap: wrap; }
+  .mb-side { width: auto; grid-column: 1 / -1; position: static; max-height: none; flex-direction: row; flex-wrap: wrap; }
   .mb-side-sec { flex: 1 1 220px; border-bottom: 0; }
 }
 @media (max-width: 960px) {
