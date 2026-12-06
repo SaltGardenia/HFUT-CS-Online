@@ -22,11 +22,10 @@ concurrency:
 
 jobs:
   site:
-    # release-please 的发布 PR 与 promote 的提升 PR（head=dev）只改版本号 / 合并既有内容，
-    # 预览没有意义。
-    if: >-
-      !startsWith(github.event.pull_request.head.ref, 'release-please--')
-      && github.event.pull_request.head.ref != 'dev'
+    # 不要在这个 job 上写 `if`：可复用工作流（uses）的调用 job 只允许条件依赖
+    # inputs / vars，读 github.event 会让整个 workflow 在启动阶段失败（0 个 job）。
+    # 过滤放在 on.pull_request.branches：提升 PR 的 base 是 main，本来就不会进来；
+    # release-please 的版本 PR 即使构建一次预览也无副作用，模板同样不过滤。
     uses: ./.github/workflows/deploy-site.yml
     with:
       publish: false
