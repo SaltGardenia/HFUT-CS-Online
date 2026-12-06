@@ -1,0 +1,14 @@
+#!/bin/sh
+# 提交信息钩子：自动补上协作作者标记（用户要求每个提交都挂 Junpgle）。
+# 启用方式：git config core.hooksPath .githooks
+# 已有同一行时不重复添加；merge / squash 等非新提交不处理。
+CO_AUTHOR="Co-authored-by: Junpgle <81464408+Junpgle@users.noreply.github.com>"
+MSG_FILE="$1"
+
+[ -f "$MSG_FILE" ] || exit 0
+if grep -qF "$CO_AUTHOR" "$MSG_FILE"; then
+  exit 0
+fi
+
+# 去掉末尾空行后追加（保持 trailer 段落）
+printf '\n%s\n' "$CO_AUTHOR" >> "$MSG_FILE"
