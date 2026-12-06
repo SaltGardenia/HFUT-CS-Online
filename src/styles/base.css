@@ -6188,6 +6188,16 @@ pre.code .cl-code:empty + .cl-com {
 .qh-main .mq-stats { display: grid; margin: 0; }
 .qh-data-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; }
 .qh-data-cards .card { display: flex; flex-direction: column; gap: 8px; }
+/* 专项卡与数据卡在页面灰底上要和背景分开：底色提亮到白、给发丝边（与练习面板同材质） */
+.qh-special-card,
+.qh-data-cards .card {
+  background: var(--panel-strong);
+  border-color: var(--hairline-soft);
+}
+.qh-special-card:hover:not(:disabled),
+.qh-data-cards .card:hover {
+  background: var(--panel-solid);
+}
 .qh-data-cards .card p { color: var(--ink-3); }
 .qh-data-cards .pq-progress-bar { margin: 2px 0 0; }
 .qh-trend { margin-top: 4px; }
