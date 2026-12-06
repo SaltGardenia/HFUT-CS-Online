@@ -9,7 +9,6 @@ import {
   studyBank,
   resetQuizState,
   useSkipFill,
-  writeSkipFill,
   useQuizGroupSize,
   writeGroupSize,
   type QuizGroupMode,
@@ -158,7 +157,7 @@ function ThresholdField() {
   );
 }
 
-/** 背题设置：每组题数 + 不学填空题（与背题调度共用全局偏好） */
+/** 背题设置：学习 / 复习各自的每组题数（与背题调度共用全局偏好） */
 function StudySettingField({ mode, title }: { mode: QuizGroupMode; title: string }) {
   const size = useQuizGroupSize(mode);
   const [text, setText] = useState(() => String(size));
@@ -261,7 +260,6 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
 
   const now = Date.now();
   const data = useMemo(() => studyBank(bank ?? [], skipFill), [bank, skipFill]);
-  const hasFill = useMemo(() => (bank ?? []).some((q) => q.kind === 'fill' || q.kind === 'essay'), [bank]);
   const stats = useMemo(() => countsOf(data, qstate, now), [data, qstate]); // eslint-disable-line react-hooks/exhaustive-deps
   const chapters = useMemo(() => chapterListOf(data), [data]);
   const facts = useMemo(
@@ -445,20 +443,6 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
                 <StudySettingField mode="learn" title="学习" />
                 <StudySettingField mode="review" title="复习" />
               </div>
-              {hasFill && (
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={skipFill}
-                  className="mq-setting-row"
-                  onClick={() => writeSkipFill(!skipFill)}
-                >
-                  不学填空题
-                  <span className="mq-switch" aria-hidden="true">
-                    <i />
-                  </span>
-                </button>
-              )}
               <div className="qh-sub-actions">
                 <button
                   type="button"

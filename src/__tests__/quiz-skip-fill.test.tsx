@@ -5,7 +5,7 @@
  * 3) 课程总览页的开关：开启后总题量与题型进度立即剔除填空题。
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import QuizHome from '../pages/quiz/QuizHome';
 import type { QuizCourse } from '../content/quizbank';
@@ -33,7 +33,6 @@ const q = (id: string, kind: QuizQuestion['kind']): QuizQuestion => ({
 });
 
 const BANK = [q('S1', 'single'), q('F1', 'fill'), q('J1', 'judge'), q('F2', 'fill')];
-const NO_FILL_BANK = [q('S1', 'single'), q('J1', 'judge')];
 
 const courseOf = (slug: string, bank: QuizQuestion[]): QuizCourse => ({
   slug,
@@ -100,38 +99,21 @@ describe('队列与统计跟随开关', () => {
   });
 });
 
-describe('课程总览页开关', () => {
-  it('默认关闭，开启后总题量与题型进度剔除填空题', async () => {
+describe('课程总览页', () => {
+  it('题型筛选胶囊按题库给齐五种题型（不再另设「不学填空题」开关）', async () => {
     render(
       <MemoryRouter>
         <QuizHome course={courseOf('testquiz', BANK)} />
       </MemoryRouter>,
     );
 
-    const sw = await screen.findByRole('switch', { name: '不学填空题' });
-    expect(sw.getAttribute('aria-checked')).toBe('false');
-    expect(screen.getByText('总题量').previousElementSibling?.textContent).toBe('4');
-    // 题型胶囊（「题目类型」筛选）随开关剔除填空
+    // 等题库加载完（总题量落位数）
+    await waitFor(() => expect(screen.getByText('总题量').previousElementSibling?.textContent).toBe('4'));
     const typeGroup = screen.getByRole('group', { name: '题目类型' });
-    expect(within(typeGroup).getByText('填空')).toBeTruthy();
-
-    fireEvent.click(sw);
-
-    expect(sw.getAttribute('aria-checked')).toBe('true');
-    expect(localStorage.getItem(QUIZ_SKIP_FILL_KEY)).toBe('1');
-    expect(screen.getByText('总题量').previousElementSibling?.textContent).toBe('2');
-    expect(within(typeGroup).queryByText('填空')).toBeNull();
-  });
-
-  it('题库没有填空题时不显示开关', async () => {
-    render(
-      <MemoryRouter>
-        <QuizHome course={courseOf('testquiz-nofill', NO_FILL_BANK)} />
-      </MemoryRouter>,
-    );
-
-    // 等题库加载完（总题量落位数）再断言开关不存在
-    await waitFor(() => expect(screen.getByText('总题量').previousElementSibling?.textContent).toBe('2'));
+    for (const label of ['全部', '单选', '多选', '判断', '填空', '简答']) {
+      expect(within(typeGroup).getByText(label)).toBeTruthy();
+    }
+    // 题型只在「题目类型」一处选择；「不学填空题」开关已移除
     expect(screen.queryByRole('switch', { name: '不学填空题' })).toBeNull();
   });
 });
