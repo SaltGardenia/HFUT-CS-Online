@@ -71,17 +71,16 @@ jobs:
             exit 0
           fi
 
-          if git cat-file -e "$BEFORE:version.txt" 2>/dev/null && \
-             git diff --quiet "$BEFORE" "$AFTER" -- version.txt; then
-            echo "is_release=false" >> "$GITHUB_OUTPUT"
-            echo "version.txt 未变化，普通提交，跳过。"
-          elif ! git cat-file -e "$BEFORE:version.txt" 2>/dev/null; then
-            # 首次引入 version.txt 的提交不是版本提交：此前从未发过版，RELEASE 也还没有。
-            echo "is_release=false" >> "$GITHUB_OUTPUT"
-            echo "before 提交里没有 version.txt（首次引入），跳过。"
-          else
+          # 判定「版本提交」用 release-please 写进 dev 的那次提交本身，而不是
+          # 「version.txt 有没有变」：手动调整 version.txt（首次接入时把基准立到
+          # 3.6.0 之类）也会改动该文件，但那不是发版，不该触发提升。
+          subject="$(git log -1 --format=%s "$AFTER")"
+          if printf '%s' "$subject" | grep -qE '^chore(\([^)]*\))?: release [0-9]'; then
             echo "is_release=true" >> "$GITHUB_OUTPUT"
-            echo "version.txt 已变为 $(cat version.txt)，判定为版本提交。"
+            echo "本次 push 的提交「${subject}」是 release-please 的版本提交，version.txt=$(cat version.txt)。"
+          else
+            echo "is_release=false" >> "$GITHUB_OUTPUT"
+            echo "本次 push 的提交「${subject}」不是版本提交，跳过。"
           fi
 
       - name: Open promotion pull request
