@@ -1,5 +1,7 @@
-# GitHub 自动生成 Release notes 的分类（release-please 的 changelog-type: github 也走这里）。
-# 标签由 .github/workflows/pr-label.yml 按 PR 标题前缀自动打。
+# GitHub 自动生成 Release notes 的分类（release-please 的 changelog-type: github 走这里）。
+# 模板把版本号写在 version.txt 且 skip-changelog，只由 release-please 写一行标题，
+# 正文全部来自这里，所以分类标题就是 Release 里的分组名。
+# 标签由 .github/workflows/pr-labels.yml 按 PR 标题前缀自动打（不加 `type: ` 前缀）。
 changelog:
   exclude:
     labels:
@@ -20,22 +22,15 @@ changelog:
     - title: 文档
       labels:
         - docs
-    - title: 样式与文案
-      labels:
-        - style
-    - title: 重构
-      labels:
-        - refactor
-    - title: 持续集成与构建
-      labels:
-        - ci
-        - build
-    - title: 测试
-      labels:
-        - test
-    - title: 杂项
+    - title: 维护
       labels:
         - chore
+        - build
+        - ci
+        - refactor
+        - style
+        - test
+        - revert
     - title: 其他改动
       labels:
         - '*'

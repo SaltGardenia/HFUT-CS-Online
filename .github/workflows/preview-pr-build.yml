@@ -8,6 +8,9 @@ name: Preview PR (build)
 on:
   pull_request:
     types: [opened, synchronize, reopened]
+    # 功能 PR 的目标分支是 dev；对 main 的 PR 只有 promote 的 dev -> main，
+    # 内容已在 dev 的 PR 上构建过预览，这里不重复构建。
+    branches: [dev]
 
 permissions:
   contents: read
@@ -19,8 +22,11 @@ concurrency:
 
 jobs:
   site:
-    # release-please 的发布 PR 只有版本号与 CHANGELOG，预览没有意义
-    if: ${{ !startsWith(github.event.pull_request.head.ref, 'release-please--') }}
+    # release-please 的发布 PR 与 promote 的提升 PR（head=dev）只改版本号 / 合并既有内容，
+    # 预览没有意义。
+    if: >-
+      !startsWith(github.event.pull_request.head.ref, 'release-please--')
+      && github.event.pull_request.head.ref != 'dev'
     uses: ./.github/workflows/deploy-site.yml
     with:
       publish: false

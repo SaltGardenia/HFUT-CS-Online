@@ -2,11 +2,15 @@ name: Preview PR (publish)
 
 # 由 Preview PR (build) 触发，在默认分支上下文里发布它构建好的产物。
 # 这样 fork PR 的代码只在只读的 build 里被执行，发布这一步拿到的是成品目录。
-# 版本号用 PR head SHA：deploy-pages 会把 GITHUB_SHA（这里是 main）当版本，同一提交重复发布会
-# 命中 Pages 去重导致内容不更新，所以改用 pages-deploy.mjs 显式指定版本。
+# 版本号用 PR head SHA：deploy-pages 会把 GITHUB_SHA（这里是 default branch 的 HEAD）当版本，
+# 同一提交重复发布会命中 Pages 去重导致内容不更新，所以改用 pages-deploy.mjs 显式指定版本。
 #
 # 手动补发：Actions → Preview PR (publish) → Run workflow，填构建运行 ID
 # （同分支上 Preview PR (build) 的 run id）。用于同组排队时被新运行取代、没发出去的那次。
+#
+# 镜像变形：workflow_run 只在默认分支（main）上运行这里的定义。默认分支上的这份副本
+# 只在 dev 被提升进 main 时更新，所以设置为「main 或 dev 推送时都同步镜像」，
+# 保证在 dev 上验证过的改动及时生效。
 
 on:
   workflow_run:

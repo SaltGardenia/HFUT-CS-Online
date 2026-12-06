@@ -2,7 +2,8 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    # 功能 PR 一律进 dev，dev 自身也需要 push 时的构建结果
+    branches: [dev, main]
   pull_request:
 
 # 只读检出：本工作流不需要写仓库，锁死 GITHUB_TOKEN 权限

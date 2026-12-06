@@ -2,6 +2,9 @@ name: Deploy main site (release)
 
 # 主站只在发版时更新：发布 GitHub Release → 构建该 tag 并部署。
 # 手动运行可指定 tag 回滚到旧版本，或填 main 重新部署 main 的最新提交。
+#
+# 正常发版由 release-please.yml 在同一个运行里直接部署（GITHUB_TOKEN 建的 Release
+# 不会触发本工作流）；本工作流负责手动补发 / 回滚，以及使用 PAT 发版时的兜底。
 
 on:
   release:
