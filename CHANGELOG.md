@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.5.0 (2026-12-06)
+
+<!-- Release notes generated using configuration in .github/release.yml at main -->
+
+## What's Changed
+### 其他改动
+* chore(git): 提交信息钩子自动补协作作者 Junpgle by @SaltGardenia in https://github.com/SaltGardenia/HFUT-CS-Online/pull/120
+* feat(quiz): 学习通七门课刷题界面对齐 Qbank by @SaltGardenia in https://github.com/SaltGardenia/HFUT-CS-Online/pull/119
+
+
+**Full Changelog**: https://github.com/SaltGardenia/HFUT-CS-Online/compare/v3.4.0...v3.5.0
+
 ## 3.4.0 (2026-12-04)
 
 <!-- Release notes generated using configuration in .github/release.yml at main -->
