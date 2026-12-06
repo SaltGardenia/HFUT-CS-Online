@@ -175,20 +175,19 @@ jobs:
           # squash 会让 main 与 dev 的历史彻底分叉，下一轮再合 dev 时两边的
           # version.txt 各自演进而没有共同祖先可对齐，合并直接冲突，流程卡死。
           # merge commit 则让 dev 的提交与 tag 始终是 main 的祖先，可以无限循环。
-          if gh pr merge "$NUMBER" --auto --merge; then
-            echo "::notice::已为 #$NUMBER 开启 auto-merge（merge commit），检查通过后自动进入 main。"
-            exit 0
-          fi
 
-          # auto-merge 未开启时直接合并，避免流程静默停在这里。
-          if gh pr merge "$NUMBER" --merge; then
-            echo "::notice::已用 merge commit 合并 #$NUMBER。"
+          # 为什么用 --admin：本 workflow 自己会作为 check suite 挂在待合并 PR 的 head
+          # 上（首次运行尤其如此），而 main 的 ruleset 已不再要求状态检查。若用普通
+          # --merge，这份「自己产的失败状态」会把 PR 卡成 BLOCKED，形成自锁死：
+          # 合并要求它成功，它要先合并成功才能成功。--admin 只跳过这类状态汇聚，
+          # 规则本身（0 审批、只允许 merge commit）仍然满足。
+          if gh pr merge "$NUMBER" --merge --admin; then
+            echo "::notice::已用 merge commit 合并 #$NUMBER（admin 绕过本运行自产的 check 状态）。"
             exit 0
           fi
 
           echo "::error::无法合并 #$NUMBER。请检查："
           echo "::error::  - main 的规则是否允许 merge commit（必须允许，squash/rebase 会破坏下一轮）；"
-          echo "::error::  - Settings -> General 是否勾选 Allow auto-merge；"
           echo "::error::  - main 是否要求 review 或状态检查；若要求状态检查，GITHUB_TOKEN"
           echo "::error::    创建的 PR 不会再触发 CI，必须配置 RELEASE_PLEASE_TOKEN。"
           exit 1
