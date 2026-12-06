@@ -3,16 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { QUIZ_KINDS } from '../../content/quizbank/consts';
 import { loadQuizBank, type QuizCourse } from '../../content/quizbank';
 import type { QuizQuestion } from '../../content/quizbank/types';
-import {
-  useQuizState,
-  countsOf,
-  studyBank,
-  resetQuizState,
-  useSkipFill,
-  useQuizGroupSize,
-  writeGroupSize,
-  type QuizGroupMode,
-} from '../../lib/maoquiz';
+import { resetQuizState, studyBank } from '../../lib/maoquiz';
 import {
   COUNT_OPTIONS,
   FILTER_OPTIONS,
@@ -22,7 +13,6 @@ import {
   bookStatsOf,
   brushedIdsOf,
   chapterListOf,
-  clearBook,
   clearAttempts,
   readPracticeConfig,
   selectQuestions,
@@ -32,6 +22,7 @@ import {
   useMasterThreshold,
   useQuizBooks,
   useQuizCardMap,
+  clearBook,
   writeMasterThreshold,
   writePracticeConfig,
   clampThreshold,
@@ -52,8 +43,6 @@ import {
   IconX,
 } from '../../components/icons';
 
-const DAY = 86_400_000;
-
 /** 练习配置的可编辑副本（总览页控件共用） */
 function usePracticeConfig(course: QuizCourse) {
   const [cfg, setCfg] = useState<PracticeConfig>(() => readPracticeConfig(course.slug));
@@ -68,7 +57,7 @@ function usePracticeConfig(course: QuizCourse) {
   return [cfg, update] as const;
 }
 
-/** 胶囊选项组（数量 / 题型 / 模式 / 阈值共用） */
+/** 胶囊选项组（数量 / 题型 / 范围 / 顺序 / 选项 / 阈值共用） */
 function PillGroup<T extends string | number>({
   label,
   options,
@@ -102,7 +91,7 @@ function PillGroup<T extends string | number>({
   );
 }
 
-/** 自动掌握阈值：1 / 2 / 3 / 5 遍 + 自定义 */
+/** 自动掌握阈值：1 / 2 / 3 / 5 遍 + 自定义（与 Qbank 同款：连续答对 N 遍自动掌握，答错重置） */
 function ThresholdField() {
   const threshold = useMasterThreshold();
   const [text, setText] = useState(() => String(threshold));
@@ -155,59 +144,17 @@ function ThresholdField() {
   );
 }
 
-/** 背题设置：学习 / 复习各自的每组题数（与背题调度共用全局偏好） */
-function StudySettingField({ mode, title }: { mode: QuizGroupMode; title: string }) {
-  const size = useQuizGroupSize(mode);
-  const [text, setText] = useState(() => String(size));
-  useEffect(() => setText(String(size)), [size]);
-  const apply = () => {
-    if (!text.trim()) {
-      setText(String(size));
-      return;
-    }
-    setText(String(writeGroupSize(mode, Number(text))));
-  };
-  return (
-    <div className="qh-field">
-      <span className="qh-field-label">{title}每组题数</span>
-      <div className="qh-pills">
-        {[5, 10, 20].map((n) => (
-          <button key={n} type="button" className="qh-pill" aria-pressed={size === n} onClick={() => setText(String(writeGroupSize(mode, n)))}>
-            {n} 题
-          </button>
-        ))}
-        <label className="qh-custom" data-active={[5, 10, 20].includes(size) ? undefined : true}>
-          自定义
-          <input
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={100}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            onBlur={apply}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                apply();
-              }
-            }}
-            aria-label={`自定义${title}每组题数`}
-          />
-          题
-        </label>
-      </div>
-    </div>
-  );
-}
-
+/**
+ * 学习通题库 · 课程总览（对齐 Qbank 的科目页）：
+ *   1. 开始新的练习：章节 / 数量 / 题型 / 范围 / 顺序 / 掌握阈值，三个入口 刷题 · 背题 · 题库速览；
+ *   2. 专项：错题攻坚、我的收藏、错题清单；
+ *   3. 学习数据：总量、作答趋势、错题收藏账本、掌握进度。
+ */
 export default function QuizHome({ course }: { course: QuizCourse }) {
   const navigate = useNavigate();
-  const qstate = useQuizState(course.slug);
   const books = useQuizBooks(course.slug);
   const cards = useQuizCardMap(course.slug);
   const attempts = useAttempts(course.slug);
-  const skipFill = useSkipFill();
   const [bank, setBank] = useState<QuizQuestion[] | null>(null);
   const [start, setStart] = useState<PracticeStart | null>(null);
   const [book, setBook] = useState<'wrong' | 'fav'>('wrong');
@@ -243,8 +190,8 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
   }, [openChapter]);
 
   const now = Date.now();
-  const data = useMemo(() => studyBank(bank ?? [], skipFill), [bank, skipFill]);
-  const stats = useMemo(() => countsOf(data, qstate, now), [data, qstate]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 题型只在「题目类型」里选一次：题库始终是整本，不再按旧「跳过填空」偏好收窄
+  const data = useMemo(() => studyBank(bank ?? [], false), [bank]);
   const chapters = useMemo(() => chapterListOf(data), [data]);
   const facts = useMemo(
     () => ({
@@ -260,9 +207,10 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
   const masteredCount = books.mastered.size;
   const report = bookStatsOf(attempts);
   const trend = attemptDaysOf(attempts, now, 7);
-  const attemptsMarks = useMemo(() => Object.values(attempts).filter((s) => s.n > 0).length, [attempts]);
+  const attemptsCount = useMemo(() => Object.values(attempts).filter((s) => s.n > 0).length, [attempts]);
+  const brushedCount = facts.brushed.size;
 
-  // 当前配置能选出多少题（4 个入口按钮显示数量）
+  // 当前配置能选出多少题（每个入口按钮显示数量）
   const poolSize = (mode: PracticeMode) => selectQuestions(data, cfg, facts, { mode }).length;
   const quizPool = poolSize('quiz');
 
@@ -282,33 +230,11 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
   };
 
   const counts = COUNT_OPTIONS.map((c) => ({ value: c, label: c === 'all' ? '全部' : String(c) }));
-  // 开着「不学填空题」时题型筛选也不再给填空 / 简答（与生效题库一致）
   const typeOptions = [
     { value: 'all' as const, label: '全部' },
-    ...QUIZ_KINDS.filter((k) => !skipFill || (k.kind !== 'fill' && k.kind !== 'essay')).map((k) => ({ value: k.kind, label: k.label })),
+    ...QUIZ_KINDS.map((k) => ({ value: k.kind, label: k.label })),
   ];
-  const filterLabel = (f: FilterKind) =>
-    f === 'all' ? '随机' : FILTER_OPTIONS.find((x) => x.value === f)?.label ?? '全部';
-
-  // 未来 14 天到期曲线
-  const forecastDays = useMemo(() => {
-    const start = new Date(now);
-    start.setHours(0, 0, 0, 0);
-    const out = Array.from({ length: 14 }, (_, i) => ({ t: start.getTime() + i * DAY, n: 0 }));
-    for (const q of data) {
-      const rec = qstate.cards[q.id];
-      if (!rec || rec.st === 0 || rec.st === 3) continue;
-      for (const d of out) {
-        if (rec.due >= d.t && rec.due < d.t + DAY) {
-          d.n += 1;
-          break;
-        }
-      }
-    }
-    return out;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data, qstate]);
-  const forecastPeak = Math.max(1, ...forecastDays.map((d) => d.n));
+  const filterLabel = (f: FilterKind) => FILTER_OPTIONS.find((x) => x.value === f)?.label ?? '全部';
 
   /* ---------- 进入会话后整页切到刷题界面（不带总览） ---------- */
   if (start) {
@@ -459,11 +385,11 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
         </div>
       </section>
 
-      {/* 2. 专项复习 */}
+      {/* 2. 专项 */}
       <section className="qh-sec">
         <h2>
           <span className="h2-no" aria-hidden="true">2</span>
-          <span className="h2-title">专项复习</span>
+          <span className="h2-title">专项</span>
         </h2>
         <div className="qh-special">
           <button type="button" className="card qh-special-card" onClick={() => begin('mistakes')} disabled={wrongCount === 0}>
@@ -490,78 +416,20 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
         </div>
       </section>
 
-      {/* 3. 背题排期 */}
+      {/* 3. 学习数据 */}
       <section className="qh-sec">
         <h2>
           <span className="h2-no" aria-hidden="true">3</span>
-          <span className="h2-title">背题排期</span>
-        </h2>
-        <p className="qh-sec-sub">按「学习中 → 复习中 → 薄弱 → 毕业」推进，学习与复习的每组题数分开设置。</p>
-        <div className="card-grid qh-plan">
-          <div className="card">
-            <h3>学新题</h3>
-            <p>
-              待学 {stats.fresh + stats.learning} 题，学过 {stats.learned} / {stats.total} 题。
-            </p>
-            <div className="qh-plan-foot">
-              <button
-                type="button"
-                className="btn primary"
-                disabled={stats.fresh + stats.learning === 0}
-                onClick={() => navigate(`/quiz/${course.slug}/drill/learn`)}
-              >
-                开始学习
-              </button>
-              <StudySettingField mode="learn" title="学习" />
-            </div>
-          </div>
-          <div className="card">
-            <h3>复习到期</h3>
-            <p>
-              今天到期 {stats.due} 题，已毕业 {stats.graduated} 题。
-            </p>
-            <div className="qh-plan-foot">
-              <button
-                type="button"
-                className="btn primary"
-                disabled={stats.due === 0}
-                onClick={() => navigate(`/quiz/${course.slug}/drill/review`)}
-              >
-                开始复习
-              </button>
-              <StudySettingField mode="review" title="复习" />
-            </div>
-          </div>
-        </div>
-        <div className="mq-chart qh-forecast" role="img" aria-label="未来十四天每天到期题数">
-          {forecastDays.map((d, i) => (
-            <div key={d.t} className="mq-col">
-              <span className="mq-col-n">{d.n > 0 ? d.n : ''}</span>
-              <div className="mq-bar-track">
-                <div className="mq-bar" style={{ height: `${(d.n / forecastPeak) * 100}%` }} data-now={i === 0 || undefined} />
-              </div>
-              <span className="mq-col-x">
-                {i === 0 ? '今天' : i === 1 ? '明天' : `${new Date(d.t).getMonth() + 1}/${new Date(d.t).getDate()}`}
-              </span>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* 4. 学习数据 */}
-      <section className="qh-sec">
-        <h2>
-          <span className="h2-no" aria-hidden="true">4</span>
           <span className="h2-title">学习数据</span>
         </h2>
         <div className="qh-stats">
           <div className="mq-stat">
-            <b>{stats.total}</b>
+            <b>{data.length || course.count}</b>
             <span>总题量</span>
           </div>
           <div className="mq-stat">
             <b>{report.attempted}</b>
-            <span>累计作答</span>
+            <span>累计已刷</span>
           </div>
           <div className="mq-stat">
             <b>{masteredCount}</b>
@@ -576,7 +444,7 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
           <div className="card">
             <h3>近 7 天作答</h3>
             <p>
-              已刷 {attemptsMarks} 题 · 答对率 {report.attempted ? Math.round((report.correct / report.attempted) * 100) : 0}%
+              已刷 {attemptsCount} 题 · 答对率 {report.attempted ? Math.round((report.correct / report.attempted) * 100) : 0}%
             </p>
             <div className="qh-trend">
               <div className="qh-chart" role="img" aria-label="近 7 天每天作答的题数">
@@ -615,22 +483,22 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
             <BookList course={course} bank={bank} book={book} />
           </div>
           <div className="card">
-            <h3>背题进度</h3>
+            <h3>学习进度</h3>
             <p>
-              已学 {stats.learned} / {stats.total || course.count} 题 · 待复习 {stats.due} · 已毕业 {stats.graduated}
+              已做过 {brushedCount} / {data.length || course.count} 题 · 已掌握 {masteredCount} 题
             </p>
-            <div className="pq-progress-bar" role="progressbar" aria-valuenow={stats.learned} aria-valuemax={stats.total || course.count}>
-              <span style={{ width: `${(stats.learned / (stats.total || course.count)) * 100}%` }} />
+            <div className="pq-progress-bar" role="progressbar" aria-valuenow={brushedCount} aria-valuemax={data.length || course.count}>
+              <span style={{ width: `${(brushedCount / (data.length || course.count)) * 100}%` }} />
             </div>
             <div className="qh-plan-foot">
               <ClearProgress
-                done={stats.learned + Object.keys(attempts).length + masteredCount}
+                done={brushedCount + masteredCount}
                 onClear={() => {
-                  resetQuizState(course.slug);
                   clearAttempts(course.slug);
-                  clearBook(course.slug, MASTERED_KIND);
+                  // 背题账与已掌握标记一并清空（两本旧账：旧版本的排期与掌握）
+                  clearLegacy(course.slug);
                 }}
-                tip={`清空「${course.name}」的全部背题进度、作答统计与已掌握标记？`}
+                tip={`清空「${course.name}」的作答统计与已掌握标记？`}
               />
             </div>
           </div>
@@ -640,7 +508,16 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
   );
 }
 
-/** 错题 / 收藏账本（右侧卡片内的题目列表） */
+/**
+ * 清空本课的作答统计、背题账（旧版本遗留的排期账，本页已不再写入）与已掌握标记；
+ * 错题本与收藏本保留，由各自的「整本查看」页单独清理。
+ */
+function clearLegacy(slug: string) {
+  resetQuizState(slug);
+  clearBook(slug, MASTERED_KIND);
+}
+
+/** 错题 / 收藏账本（数据卡内的题目列表） */
 function BookList({ course, bank, book }: { course: QuizCourse; bank: QuizQuestion[] | null; book: 'wrong' | 'fav' }) {
   const marks = useCourseQMarks(course.slug);
   const entries = (bank ?? [])

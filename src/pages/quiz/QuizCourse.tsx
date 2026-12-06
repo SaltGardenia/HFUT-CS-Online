@@ -11,7 +11,6 @@ import { useReportHistoryTitle } from '../../lib/navigationHistory';
 
 const QuizHome = lazy(() => import('./QuizHome'));
 const QuizBook = lazy(() => import('./QuizBook'));
-const QuizDrill = lazy(() => import('./QuizDrill'));
 const QuizBrowse = lazy(() => import('./QuizBrowse'));
 
 /**
@@ -70,9 +69,6 @@ export default function QuizCourse() {
       <Suspense fallback={null}>
         <Routes>
           <Route index element={<QuizHome course={course} />} />
-          {/* 旧链接兼容：/quiz/learn|review → 背题排期会话 */}
-          <Route path="quiz/:kind" element={<QuizDrill course={course} />} />
-          <Route path="drill/:kind" element={<QuizDrill course={course} />} />
           <Route path="browse" element={<QuizBrowse course={course} />} />
           <Route path="book/:kind" element={<QuizBook course={course} />} />
           <Route path="*" element={<Navigate to={`/quiz/${slug}`} replace />} />

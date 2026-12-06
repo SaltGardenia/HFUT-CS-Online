@@ -6178,16 +6178,13 @@ pre.code .cl-code:empty + .cl-com {
 .qh-special-card:disabled:hover { transform: none; box-shadow: none; border-color: var(--hairline-soft); }
 .qh-special-card:disabled h3 svg { color: var(--ink-3); }
 
-/* 3. 背题排期：卡片里一句状态 + 主按钮 + 每组题数 */
-.qh-plan { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; }
-.qh-plan .card p { line-height: 1.7; }
+/* 数据卡里的小操作行（清空进度等） */
 .qh-plan-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 12px; }
 .qh-plan-foot .btn { flex: none; height: 30px; padding: 0 14px; font-size: 0.8125rem; white-space: nowrap; }
-.qh-forecast { margin: 16px 0 0; padding: 16px 18px 12px; border: 1px solid var(--hairline-soft); border-radius: var(--r-l); }
-.qh-forecast .mq-bar:not([data-now]) { opacity: 0.18; }
 
-/* 4. 学习数据 */
+/* 3. 学习数据 */
 .qh-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+.qh-data-cards + .qh-stats, .qh-stats + .qh-stats { margin-bottom: 0; }
 .qh-main .mq-stats { display: grid; margin: 0; }
 .qh-data-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; }
 .qh-data-cards .card { display: flex; flex-direction: column; gap: 8px; }
@@ -6610,7 +6607,6 @@ pre.code .cl-code:empty + .cl-com {
   .qh-console-card { padding: 16px; }
   .qh-row2 { grid-template-columns: 1fr; }
   .qh-pill { flex: 1 1 30%; padding: 0 8px; }
-  .qh-plan { grid-template-columns: 1fr; }
   .qh-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mb-main { width: calc(100% - 24px); }
   .mb-layout { grid-template-columns: minmax(0, 1fr); }
