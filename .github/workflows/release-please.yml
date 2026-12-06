@@ -87,10 +87,12 @@ jobs:
           # tag 永远打不出来。所以两件事任一成立都要放行。
 
           # ---- (b) 版本 PR 刚合并：本次 push 改动了 version.txt ----
+          # 「改动」必须是「旧值 → 新值」：首次引入 version.txt 的那次 push 不算发版。
           before="${{ github.event.before }}"
           after="${{ github.sha }}"
           if printf '%s' "$before" | grep -qE '^[0-9a-f]{40}$' \
-             && ! printf '%s' "$before" | grep -qE '^0+$'; then
+             && ! printf '%s' "$before" | grep -qE '^0+$' \
+             && git cat-file -e "$before:version.txt" 2>/dev/null; then
             if ! git diff --quiet "$before" "$after" -- version.txt; then
               echo "should_release=true" >> "$GITHUB_OUTPUT"
               echo "version.txt 在本次 push 中变为 $(cat version.txt)：有版本 PR 刚合并，需要打 tag。"

@@ -71,9 +71,14 @@ jobs:
             exit 0
           fi
 
-          if git diff --quiet "$BEFORE" "$AFTER" -- version.txt; then
+          if git cat-file -e "$BEFORE:version.txt" 2>/dev/null && \
+             git diff --quiet "$BEFORE" "$AFTER" -- version.txt; then
             echo "is_release=false" >> "$GITHUB_OUTPUT"
             echo "version.txt 未变化，普通提交，跳过。"
+          elif ! git cat-file -e "$BEFORE:version.txt" 2>/dev/null; then
+            # 首次引入 version.txt 的提交不是版本提交：此前从未发过版，RELEASE 也还没有。
+            echo "is_release=false" >> "$GITHUB_OUTPUT"
+            echo "before 提交里没有 version.txt（首次引入），跳过。"
           else
             echo "is_release=true" >> "$GITHUB_OUTPUT"
             echo "version.txt 已变为 $(cat version.txt)，判定为版本提交。"
