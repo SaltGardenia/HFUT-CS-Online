@@ -1,5 +1,16 @@
 # Changelog
 
+## 3.5.1 (2026-12-06)
+
+<!-- Release notes generated using configuration in .github/release.yml at main -->
+
+## What's Changed
+### 其他改动
+* fix(quiz): 速览阅读位置/当前题高亮/题号跳转，刷题会话返回与后退 by @SaltGardenia in https://github.com/SaltGardenia/HFUT-CS-Online/pull/122
+
+
+**Full Changelog**: https://github.com/SaltGardenia/HFUT-CS-Online/compare/v3.5.0...v3.5.1
+
 ## 3.5.0 (2026-12-06)
 
 <!-- Release notes generated using configuration in .github/release.yml at main -->
