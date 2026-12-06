@@ -91,7 +91,7 @@ const cache = new Map<string, QuizQuestion[]>();
 interface RawQuestion {
   id: string;
   chapter: string;
-  type: 'single' | 'multiple' | 'judge' | 'blank' | 'text';
+  type: 'single' | 'multiple' | 'judge' | 'blank' | 'text' | 'essay';
   question: string;
   options: string[];
   answer: number[] | number | string;
@@ -105,6 +105,7 @@ const KIND: Record<RawQuestion['type'], QuizKind> = {
   judge: 'judge',
   blank: 'fill',
   text: 'fill',
+  essay: 'essay',
 };
 
 function normalize(raw: unknown): QuizQuestion[] {

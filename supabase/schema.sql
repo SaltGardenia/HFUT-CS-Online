@@ -8,7 +8,7 @@
 --   user_favorites  课程收藏（按课程一行，favorited=false 为取消收藏墓碑）
 --   user_recent     最近查看（按课程一行，取最大 viewed_at）
 --   user_reading    阅读进度（按页面一行，记录滚动位置与百分比）
---   user_qmarks     题目收藏本/错题本（course + question_id + kind 唯一；marked=false 为移出墓碑）
+--   user_qmarks     题目收藏本/错题本/已掌握（course + question_id + kind 唯一；marked=false 为移出墓碑）
 --   user_quiz_cards 学习通题库背题排期（course + question_id 唯一；卡片按 updated_at 取新）
 --   site_visits     首页访问计数（按访客 + 会话 + 日期去重，匿名可上报、不可直接读写）
 --
@@ -208,7 +208,7 @@ create policy "reading delete own"
   using (auth.uid() = user_id);
 
 -- ---------------------------------------------------------------- qmarks
--- 每门课两本账：收藏本（kind='fav'）与错题本（kind='wrong'），一行一道题；
+-- 每门课三本账：收藏本（kind='fav'）、错题本（kind='wrong'）与已掌握（kind='mastered'），一行一道题；
 -- qid 与该课作答进度的 question_id 同一空间（net/phys 为 `${paperId}:${qid}`）。
 create table if not exists public.user_qmarks (
   user_id uuid not null references auth.users (id) on delete cascade,
@@ -222,6 +222,23 @@ create table if not exists public.user_qmarks (
 );
 
 create index if not exists user_qmarks_user_idx on public.user_qmarks (user_id);
+
+-- 已掌握（kind='mastered'）为后加入账本：把旧库上的 kind 白名单同步放宽。
+-- 新建库没有该约束时本段为空操作（只清掉旧的 kind 白名单再按三本账重建）。
+do $$
+  declare c record;
+begin
+  for c in
+    select conname from pg_constraint
+    where conrelid = 'public.user_qmarks'::regclass and contype = 'c'
+      and pg_get_constraintdef(oid) like '%kind%'
+  loop
+    execute format('alter table public.user_qmarks drop constraint %I', c.conname);
+  end loop;
+  alter table public.user_qmarks
+    add constraint user_qmarks_kind_check check (kind in ('fav', 'wrong', 'mastered'));
+end;
+$$;
 
 alter table public.user_qmarks enable row level security;
 
@@ -448,7 +465,7 @@ begin
     device_id text
   )
   where x.course is not null and x.question_id is not null
-    and x.kind in ('fav', 'wrong')
+    and x.kind in ('fav', 'wrong', 'mastered')
   on conflict (user_id, course, question_id, kind) do update
     set marked = excluded.marked,
         updated_at = excluded.updated_at,

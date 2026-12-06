@@ -5,12 +5,12 @@
  * - 删除用墓碑参与比较，避免「本机清空后被云端旧数据复活」；
  * - 首次登录前的本地数据没有时间戳，调用方先补成「现在」再合并（本机进度上传）。
  */
+import { QMARK_KINDS } from './types';
 import type {
   CourseQMarks,
   FavoriteMeta,
   ProgressMap,
   ProgressMeta,
-  QMarkKind,
   ReadingEntry,
   ReadingMap,
   RemoteFavoriteRow,
@@ -231,10 +231,10 @@ export function mergeQMarks(
   local: CourseQMarks,
   remote: RemoteQMarkRow[],
 ): MergeQMarksResult {
-  const marks: CourseQMarks = { fav: {}, wrong: {} };
+  const marks: CourseQMarks = { fav: {}, wrong: {}, mastered: {} };
   const push: QMarkPushDraft[] = [];
 
-  for (const kind of ['fav', 'wrong'] as QMarkKind[]) {
+  for (const kind of QMARK_KINDS) {
     const remoteBy = new Map(
       remote.filter((r) => r.kind === kind).map((r) => [r.question_id, r]),
     );

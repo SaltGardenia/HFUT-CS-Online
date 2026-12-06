@@ -19,8 +19,11 @@ export interface FavoriteStamp {
 
 export type FavoriteMeta = Record<string, FavoriteStamp>;
 
-/** 题目级标记的两类账本：收藏本（fav）与错题本（wrong） */
-export type QMarkKind = 'fav' | 'wrong';
+/** 题目级标记的三本账：收藏本（fav）、错题本（wrong）与已掌握（mastered） */
+export type QMarkKind = 'fav' | 'wrong' | 'mastered';
+
+/** 云端/本地都认的账本列表（遍历、合并用） */
+export const QMARK_KINDS: readonly QMarkKind[] = ['fav', 'wrong', 'mastered'];
 
 /** 一道题的标记：on=false 为「移出」墓碑 */
 export interface QMarkStamp {
@@ -30,10 +33,14 @@ export interface QMarkStamp {
 
 export type QMarkMeta = Record<string, QMarkStamp>;
 
-/** 一门课的两本账；键为课程 slug（localStorage：`hb-qmarks:<course>`） */
+/**
+ * 一门课的三本账；键为课程 slug（localStorage：`hb-qmarks:<course>`）。
+ * mastered 为后加的一本：旧客户端只读写 fav / wrong，多余的键原样保留。
+ */
 export interface CourseQMarks {
   fav: QMarkMeta;
   wrong: QMarkMeta;
+  mastered: QMarkMeta;
 }
 
 /** 最近查看：课程名 → 最近一次查看时间（毫秒） */

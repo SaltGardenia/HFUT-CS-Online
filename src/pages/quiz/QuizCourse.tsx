@@ -10,8 +10,9 @@ import { findQuizCourse } from '../../content/quizbank';
 import { useReportHistoryTitle } from '../../lib/navigationHistory';
 
 const QuizHome = lazy(() => import('./QuizHome'));
-const QuizSession = lazy(() => import('./QuizSession'));
 const QuizBook = lazy(() => import('./QuizBook'));
+const QuizDrill = lazy(() => import('./QuizDrill'));
+const QuizBrowse = lazy(() => import('./QuizBrowse'));
 
 /**
  * 学习通题库课程页（七门课共用）。
@@ -27,8 +28,13 @@ export default function QuizCourse() {
   const contentRef = useRef<HTMLDivElement>(null);
   useReportHistoryTitle(contentRef, course?.name);
 
-  // 后退回到总览 / 错题本时恢复原位，而不是跳回顶部
+  // 后退回到总览 / 错题本时恢复原位，而不是跳回顶部。
+  // 速览页自己管滚动（内层滚动容器 + 按原题号恢复），关掉整页记忆以免互相打架。
+  const browsing = location.pathname.endsWith('/browse');
   useScrollMemory(location, navType);
+  useEffect(() => {
+    if (browsing) window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  }, [browsing]);
 
   useEffect(() => {
     document.documentElement.dataset.deck = 'maogai';
@@ -64,7 +70,10 @@ export default function QuizCourse() {
       <Suspense fallback={null}>
         <Routes>
           <Route index element={<QuizHome course={course} />} />
-          <Route path="quiz/:mode" element={<QuizSession course={course} />} />
+          {/* 旧链接兼容：/quiz/learn|review → 背题排期会话 */}
+          <Route path="quiz/:kind" element={<QuizDrill course={course} />} />
+          <Route path="drill/:kind" element={<QuizDrill course={course} />} />
+          <Route path="browse" element={<QuizBrowse course={course} />} />
           <Route path="book/:kind" element={<QuizBook course={course} />} />
           <Route path="*" element={<Navigate to={`/quiz/${slug}`} replace />} />
         </Routes>

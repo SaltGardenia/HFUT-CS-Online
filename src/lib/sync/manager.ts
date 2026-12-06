@@ -28,6 +28,7 @@ import {
   type ProgressPushDraft,
 } from './merge';
 import type { SecuritySetup } from './account-types';
+import { QMARK_KINDS } from './types';
 import type {
   FavoriteMeta,
   ProgressMeta,
@@ -114,7 +115,7 @@ class SyncManager {
     if (this.recentDirty) n += Object.keys(local.readRecentMeta()).length;
     for (const course of this.dirtyQMarks) {
       const marks = local.readQMarks(course);
-      n += Object.keys(marks.fav).length + Object.keys(marks.wrong).length;
+      for (const kind of QMARK_KINDS) n += Object.keys(marks[kind]).length;
     }
     for (const course of this.dirtyQuiz) n += Object.keys(local.readQuizCards(course)).length;
     return n;
@@ -666,7 +667,7 @@ class SyncManager {
     if (this.dirtyQMarks.size > 0) {
       for (const course of this.dirtyQMarks) {
         const marks = local.readQMarks(course);
-        for (const kind of ['fav', 'wrong'] as const) {
+        for (const kind of QMARK_KINDS) {
           for (const [qid, stamp] of Object.entries(marks[kind])) {
             if (!stamp || !Number.isFinite(stamp.t)) continue;
             payload.qmarks.push({

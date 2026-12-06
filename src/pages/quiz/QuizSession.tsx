@@ -1,179 +1,168 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'motion/react';
 import { loadQuizBank, type QuizCourse } from '../../content/quizbank';
 import type { QuizQuestion } from '../../content/quizbank/types';
-import {
-  LEARN_STREAK,
-  deferOverflow,
-  gradeCard,
-  learnQueue,
-  readGroupSize,
-  readSkipFill,
-  reviewPool,
-  studyBank,
-  takeGroup,
-  takeReviewQueue,
-  useQuizState,
-} from '../../lib/maoquiz';
+import { gradeCard } from '../../lib/maoquiz';
 import { setQMark } from '../../lib/sync/local';
 import { useCourseQMarks } from '../../lib/sync';
+import {
+  MASTERED_KIND,
+  readAttempts,
+  readPracticeConfig,
+  recordAttempt,
+} from '../../lib/quizPractice';
 import { IconArrowLeft, IconArrowRight } from '../../components/icons';
 import QuestionCard from './QuestionCard';
 
-export default function QuizSession({ course }: { course: QuizCourse }) {
-  const { mode } = useParams();
+export interface PracticeStart {
+  mode: PracticeMode;
+  /** 本次要练的题（进会话时固化；「再练一组」重新选） */
+  ids: string[];
+}
+
+import type { PracticeMode } from '../../lib/quizPractice';
+
+export type { PracticeMode };
+
+/** 会话标题里显示的玩法名 */
+const MODE_LABEL: Record<PracticeMode, string> = {
+  quiz: '刷题',
+  memorize: '背题',
+  mistakes: '错题攻坚',
+  favorites: '收藏夹',
+};
+
+/** 每题最终结果（结算页统计） */
+type Result = 'correct' | 'wrong';
+
+interface Props {
+  course: QuizCourse;
+  start: PracticeStart | null;
+  /** 按当前设置重新选一组 */
+  onRestart: () => void;
+  /** 错题攻坚（按错题模式重新选题） */
+  onRetryWrong: () => void;
+  /** 结束本组，回总览 */
+  onExit: () => void;
+}
+
+/**
+ * 刷题会话页（刷题 / 背题 / 错题攻坚 / 收藏夹共用，对齐 Qbank 的答题界面）：
+ *   - 刷题：逐题作答，判分后点「下一题」；
+ *   - 背题：挂载即展示答案，点「记住了，下一题」；
+ *   - 作答都写回：调度账（maoquiz）、三本账（错题自动入/出、收藏、掌握）、作答统计；
+ *   - 键盘：1–8 / A–H 选择、空格或 F 看答案、空格 / Enter 下一题、← / → 翻题。
+ */
+export default function QuizSession({ course, start, onRestart, onRetryWrong, onExit }: Props) {
   const reduced = useReducedMotion();
-  const live = useQuizState(course.slug);
-
-  const kind = mode === 'review' ? 'review' : 'learn';
+  const marks = useCourseQMarks(course.slug);
   const [bank, setBank] = useState<QuizQuestion[] | null>(null);
-  const [group, setGroup] = useState<QuizQuestion[] | null>(null);
-  const [queue, setQueue] = useState<QuizQuestion[] | null>(null);
   const [idx, setIdx] = useState(0);
-  const [tally, setTally] = useState({ good: 0, bad: 0 });
+  const [results, setResults] = useState<Record<string, Result>>({});
 
-  // 题库按需加载；开着「不学填空题」时整门课的填空题都不进本轮学习/复习
   useEffect(() => {
     let alive = true;
-    loadQuizBank(course).then((raw) => {
-      if (!alive) return;
-      const b = studyBank(raw, readSkipFill());
-      setBank(b);
-      const state = live;
-      let full: QuizQuestion[];
-      if (kind === 'review') {
-        const picked = takeReviewQueue(b, state, Date.now());
-        deferOverflow(course.slug, picked.state);
-        full = picked.queue;
-      } else {
-        full = learnQueue(b, state);
-      }
-      const picked = takeGroup(full, readGroupSize(kind));
-      setGroup(picked);
-      setQueue(picked);
+    loadQuizBank(course).then((b) => {
+      if (alive) setBank(b);
     });
     return () => {
       alive = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [course.slug, kind]);
+  }, [course]);
 
-  const q = queue && idx < queue.length ? queue[idx] : null;
-  const finished = queue !== null && idx >= queue.length;
-
-  // 本组进度：学习看「已掌握」，复习看「已作答」
-  const groupTotal = group?.length ?? 0;
-  const doneInGroup = !group
-    ? 0
-    : kind === 'review'
-      ? Math.min(idx, group.length)
-      : group.filter((item) => (live.cards[item.id]?.st ?? 0) >= 1).length;
-
-  // 收藏星标（hb-qmarks:<slug> 的收藏本）
-  const marks = useCourseQMarks(course.slug);
-  const favOn = (id: string) => !!marks.fav[id]?.on;
-  const toggleFav = (id: string) => setQMark(course.slug, 'fav', id, !favOn(id));
-
-  /** 从当前模式的剩余队列取下一组并重置本组进度 */
-  const startGroup = (m: 'learn' | 'review', now = Date.now()) => {
-    if (!bank) return;
-    let full: QuizQuestion[];
-    if (m === 'review') {
-      const picked = takeReviewQueue(bank, live, now);
-      deferOverflow(course.slug, picked.state);
-      full = picked.queue;
-    } else {
-      full = learnQueue(bank, live);
-    }
-    const picked = takeGroup(full, readGroupSize(m));
-    setGroup(picked);
-    setQueue(picked);
+  // 每次进入新会话（或点「再练一组」）都从第一题重新开始
+  useEffect(() => {
     setIdx(0);
-    setTally({ good: 0, bad: 0 });
+    setResults({});
+  }, [start]);
+
+  const byId = useMemo(() => new Map((bank ?? []).map((q) => [q.id, q])), [bank]);
+  const queue = useMemo(
+    () => (start?.ids ?? []).map((id) => byId.get(id)).filter((q): q is QuizQuestion => !!q),
+    [start, byId],
+  );
+  const ids = start?.ids ?? [];
+  const mode = start?.mode ?? 'quiz';
+  const q = queue[idx] ?? null;
+  const finished = ids.length > 0 && bank !== null && idx >= ids.length;
+
+  const onGrade = (item: QuizQuestion, good: boolean, usedHint?: boolean) => {
+    gradeCard(course.slug, item.id, good, 0, item.kind);
+    setResults((prev) => ({ ...prev, [item.id]: good ? 'correct' : 'wrong' }));
+    recordAttempt(course.slug, item.id, good, { countMastery: good && !usedHint });
+    if (!good) setQMark(course.slug, 'wrong', item.id, true);
+    else if (marks.wrong[item.id]?.on) setQMark(course.slug, 'wrong', item.id, false);
   };
 
-  /**
-   * 判分：作答即调度（反应时长/题型修正在内）。
-   * 答错入错题本、答对自动移出（与其他课程两本账同款）；
-   * 学习模式里未连满 LEARN_STREAK 的卡排到本轮队尾（百词斩式重现）。
-   */
-  const onGrade = useCallback(
-    (item: QuizQuestion) => (good: boolean, elapsedMs: number) => {
-      gradeCard(course.slug, item.id, good, elapsedMs, item.kind);
-      setTally((t) => ({ good: t.good + (good ? 1 : 0), bad: t.bad + (good ? 0 : 1) }));
-      if (!good) setQMark(course.slug, 'wrong', item.id, true);
-      else if (marks.wrong[item.id]?.on) setQMark(course.slug, 'wrong', item.id, false);
-      if (kind === 'learn') {
-        const rec = live.cards[item.id];
-        const streakAfter = good ? (rec?.streak ?? 0) + 1 : 0;
-        const stillLearning = !rec || rec.st === 0 ? !good || streakAfter < LEARN_STREAK : false;
-        if (stillLearning) setQueue((qu) => (qu ? [...qu, item] : qu));
-      }
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [course.slug, kind, live, marks],
-  );
-
   const next = () => setIdx((i) => i + 1);
+  const prev = () => setIdx((i) => Math.max(0, i - 1));
 
-  const endActions = useMemo(() => {
-    if (!bank) return { learnLeft: 0, reviewLeft: 0 };
-    const now = Date.now();
-    return {
-      learnLeft: learnQueue(bank, live).length,
-      reviewLeft: reviewPool(bank, live, now).length,
+  // ← / → 翻题（可编辑元素内与组合键不拦截）
+  useEffect(() => {
+    if (!q) return;
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        prev();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        next();
+      }
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bank, finished, live]);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
 
-  // 空队列（直接输入 URL 而没有到期卡/新卡）
-  if (queue !== null && queue.length === 0) {
+  if (!start || ids.length === 0) {
     return (
       <main className="mq-main mq-center">
-        <p className="mq-empty">{kind === 'review' ? '没有到期的复习卡。' : '新题已背完，学习中的卡也掌握了。'}</p>
+        <p className="mq-empty">还没有选好要练的题。</p>
         <Link className="btn" to={`/quiz/${course.slug}`}>返回总览</Link>
       </main>
     );
   }
 
   if (finished) {
+    const values = Object.values(results);
+    const right = values.filter((v) => v === 'correct').length;
+    const wrong = values.filter((v) => v === 'wrong').length;
+    const answered = right + wrong;
     return (
       <main className="mq-main mq-center">
-        <h1 className="mq-done-h">本组完成</h1>
+        <h1 className="mq-done-h">{mode === 'memorize' ? '本组背完' : '本组完成'}</h1>
         <p className="mq-done-s">
-          答对 {tally.good} · 答错 {tally.bad} · 本组 {groupTotal} 题
+          {mode === 'memorize'
+            ? `本组 ${ids.length} 题`
+            : `答对 ${right} · 答错 ${wrong}${answered < ids.length ? ` · 未作答 ${ids.length - answered}` : ''}`}
         </p>
         <div className="mq-modes">
-          <Link className="mq-mode" to={`/quiz/${course.slug}`}>
+          <button type="button" className="mq-mode" onClick={onRestart}>
+            <span className="mq-mode-head">
+              <b>再练一组</b>
+              <IconArrowRight size={16} />
+            </span>
+            <span>按当前设置重新选题</span>
+          </button>
+          {mode !== 'memorize' && (
+          <button type="button" className="mq-mode" onClick={onRetryWrong}>
+            <span className="mq-mode-head">
+              <b>错题攻坚</b>
+              <IconArrowRight size={16} />
+            </span>
+            <span>把本课的错题集中重做</span>
+          </button>
+          )}
+          <button type="button" className="mq-mode" onClick={onExit}>
             <span className="mq-mode-head">
               <IconArrowLeft size={16} />
               <b>返回总览</b>
             </span>
-            <span>已学 {bank ? bank.filter((item) => live.cards[item.id]).length : 0} / {bank?.length ?? course.count} 题</span>
-          </Link>
-          {endActions.learnLeft > 0 && (
-            <button type="button" className="mq-mode" onClick={() => startGroup('learn')}>
-              <span className="mq-mode-head">
-                <b>继续学习</b>
-                <IconArrowRight size={16} />
-              </span>
-              <span>
-                下一组 {Math.min(readGroupSize('learn'), endActions.learnLeft)} 题 · 待学 {endActions.learnLeft}
-              </span>
-            </button>
-          )}
-          {endActions.reviewLeft > 0 && (
-            <button type="button" className="mq-mode" onClick={() => startGroup('review')}>
-              <span className="mq-mode-head">
-                <b>接着复习</b>
-                <IconArrowRight size={16} />
-              </span>
-              <span>
-                下一组 {Math.min(readGroupSize('review'), endActions.reviewLeft)} 题 · 到期 {endActions.reviewLeft}
-              </span>
-            </button>
-          )}
+            <span>调整章节、题型与模式</span>
+          </button>
         </div>
       </main>
     );
@@ -187,16 +176,24 @@ export default function QuizSession({ course }: { course: QuizCourse }) {
     );
   }
 
+  const cfg = readPracticeConfig(course.slug);
+  const attempts = readAttempts(course.slug)[q.id]?.n ?? 0;
+  const masteredOn = !!marks.mastered[q.id]?.on;
+
   return (
-    <main className="mq-main">
+    <main className={`mq-main mq-session${cfg.plainOptions ? ' mq-plain-options' : ''}`}>
       <div className="mq-top">
         <span className="mq-top-n">
-          {kind === 'learn' ? '本组已掌握' : '本组已复习'} {doneInGroup} / {groupTotal} 题
+          {MODE_LABEL[mode]} · 第 {idx + 1} / {ids.length} 题
         </span>
+        <button type="button" className="mq-quit" onClick={onExit}>
+          结束本组
+        </button>
       </div>
       <div className="mq-top-bar">
-        <i style={{ width: `${groupTotal ? (doneInGroup / groupTotal) * 100 : 0}%` }} />
+        <i style={{ width: `${ids.length ? (idx / ids.length) * 100 : 0}%` }} />
       </div>
+
       <motion.div
         key={`${q.id}-${idx}`}
         initial={reduced ? undefined : { opacity: 0, y: 10 }}
@@ -204,14 +201,17 @@ export default function QuizSession({ course }: { course: QuizCourse }) {
         transition={{ duration: 0.22, ease: [0.25, 0.1, 0.25, 1] }}
       >
         <QuestionCard
+          key={q.id}
           q={q}
+          revealAnswer={mode === 'memorize'}
           onNext={next}
-          onGrade={onGrade(q)}
-          fav={{ on: favOn(q.id), onToggle: () => toggleFav(q.id) }}
-          streak={{
-            n: live.cards[q.id]?.streak ?? 0,
-            target: kind === 'learn' ? LEARN_STREAK : undefined,
+          onGrade={(good, _elapsed, meta) => onGrade(q, good, meta?.usedHint)}
+          fav={{
+            on: !!marks.fav[q.id]?.on,
+            onToggle: () => setQMark(course.slug, 'fav', q.id, !marks.fav[q.id]?.on),
           }}
+          mastered={{ on: masteredOn, onToggle: () => setQMark(course.slug, MASTERED_KIND, q.id, !masteredOn) }}
+          attempts={attempts}
         />
       </motion.div>
     </main>

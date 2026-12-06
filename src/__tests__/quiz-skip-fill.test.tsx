@@ -5,7 +5,7 @@
  * 3) 课程总览页的开关：开启后总题量与题型进度立即剔除填空题。
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import QuizHome from '../pages/quiz/QuizHome';
 import type { QuizCourse } from '../content/quizbank';
@@ -111,14 +111,16 @@ describe('课程总览页开关', () => {
     const sw = await screen.findByRole('switch', { name: '不学填空题' });
     expect(sw.getAttribute('aria-checked')).toBe('false');
     expect(screen.getByText('总题量').previousElementSibling?.textContent).toBe('4');
-    expect(screen.getByText('填空')).toBeTruthy();
+    // 题型胶囊（「题目类型」筛选）随开关剔除填空
+    const typeGroup = screen.getByRole('group', { name: '题目类型' });
+    expect(within(typeGroup).getByText('填空')).toBeTruthy();
 
     fireEvent.click(sw);
 
     expect(sw.getAttribute('aria-checked')).toBe('true');
     expect(localStorage.getItem(QUIZ_SKIP_FILL_KEY)).toBe('1');
     expect(screen.getByText('总题量').previousElementSibling?.textContent).toBe('2');
-    expect(screen.queryByText('填空')).toBeNull();
+    expect(within(typeGroup).queryByText('填空')).toBeNull();
   });
 
   it('题库没有填空题时不显示开关', async () => {

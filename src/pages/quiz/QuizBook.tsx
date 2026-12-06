@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { loadQuizBank, type QuizCourse } from '../../content/quizbank';
 import type { QuizQuestion } from '../../content/quizbank/types';
 import { gradeCard } from '../../lib/maoquiz';
+import { MASTERED_KIND, recordAttempt, writeQMark } from '../../lib/quizPractice';
 import { clearQMarks, setQMark } from '../../lib/sync/local';
 import { useCourseQMarks } from '../../lib/sync';
 import QuestionCard from './QuestionCard';
@@ -61,10 +62,15 @@ export default function QuizBook({ course }: { course: QuizCourse }) {
             <QuestionCard
               key={q.id}
               q={q}
-              onGrade={(good, elapsedMs) => {
+              onGrade={(good, elapsedMs, meta) => {
                 gradeCard(course.slug, q.id, good, elapsedMs, q.kind);
+                recordAttempt(course.slug, q.id, good, { countMastery: good && !meta?.usedHint });
                 if (!good) setQMark(course.slug, 'wrong', q.id, true);
                 else if (book === 'wrong') setQMark(course.slug, 'wrong', q.id, false);
+              }}
+              mastered={{
+                on: !!marks.mastered[q.id]?.on,
+                onToggle: () => writeQMark(course.slug, MASTERED_KIND, q.id, !marks.mastered[q.id]?.on),
               }}
               fav={{
                 on: !!marks.fav[q.id]?.on,

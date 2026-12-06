@@ -27,7 +27,7 @@ describe('账户学习统计', () => {
       '/algo/deck/1': { c: 'algo', y: 50, p: 0.8, s: '旧小节', t: 10 },
       '/algo/deck/2': { c: 'algo', y: 40, p: 0.3, s: '新小节', t: 20 },
     });
-    applyQMarks('algo', { fav: { a: { t: 1, on: true }, b: { t: 2, on: false } }, wrong: { c: { t: 3, on: true } } });
+    applyQMarks('algo', { fav: { a: { t: 1, on: true }, b: { t: 2, on: false } }, wrong: { c: { t: 3, on: true } }, mastered: {} });
     const { totals, latestReading } = readAccountStats('user-a');
     expect(totals.reading).toBe(2);
     expect(latestReading?.readingPercent).toBe(30);
@@ -59,8 +59,8 @@ describe('账户统计范围及书本跳转', () => {
     expect(scopedAccountStats(stats, 'os').recorded).toBe(0);
   });
   it('学习通错题与收藏归入对应题库，不分裂成另一个课程', () => {
-    applyQMarks('maogai', { fav: { a: {t: 1, on: true} }, wrong: { b: {t: 1, on: true} } });
-    applyQMarks('net', { fav: {}, wrong: { c: {t: 2, on: true} } });
+    applyQMarks('maogai', { fav: { a: {t: 1, on: true} }, wrong: { b: {t: 1, on: true} }, mastered: {} });
+    applyQMarks('net', { fav: {}, wrong: { c: {t: 2, on: true} }, mastered: {} });
     const stats = readAccountStats('user-a');
     expect(accountCourseSlug('/quiz/maogai/book/wrong')).toBe('quiz/maogai');
     expect(scopedAccountStats(stats, 'quiz/maogai').questionFavorites).toBe(1);

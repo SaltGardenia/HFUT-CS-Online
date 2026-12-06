@@ -55,6 +55,8 @@ export const qmarksKey = (course: string) => `${QMARKS_PREFIX}${course}`;
 /** 学习通题库背题账（每门课一份排期表，键里带课程 slug） */
 export const QUIZ_CARDS_PREFIX = 'hb-maquiz:';
 export const quizCardsKey = (course: string) => `${QUIZ_CARDS_PREFIX}${course}`;
+/** 学习通题库刷题会话的作答统计（本机累计，不进云端；每门课一个键） */
+export const QUIZ_ATTEMPTS_PREFIX = 'hb-maquiz-attempts:';
 /** 背题账的云端 course 字段：`quiz/<slug>`，与收藏/最近查看的题库课程 slug 同一命名 */
 export const quizCloudCourse = (slug: string) => `quiz/${slug}`;
 /** 云端 course → 本地课程 slug（非题库课程返回 undefined） */

@@ -77,7 +77,7 @@ describe('本地账本：一门课一份，键里带课程 slug', () => {
   it('云端合并落盘不产生脏数据（无回声）', () => {
     const events: unknown[] = [];
     local.setDirtyListener((e) => events.push(e));
-    local.applyQMarks('os', { fav: { p1: { t: 9, on: true } }, wrong: {} });
+    local.applyQMarks('os', { fav: { p1: { t: 9, on: true } }, wrong: {}, mastered: {} });
     expect(events).toEqual([]);
     expect(local.readQMarks('os').fav.p1).toEqual({ t: 9, on: true });
     local.setDirtyListener(null);
@@ -96,6 +96,7 @@ describe('mergeQMarks：逐条取新者，墓碑参与比较', () => {
     const localMarks = {
       fav: { a: { t: 1000, on: true } },
       wrong: { b: { t: 2000, on: false } },
+      mastered: {},
     };
     const remote = [
       { course: 'os', question_id: 'a', kind: 'fav', marked: false, updated_at: new Date(3000).toISOString() },
@@ -117,9 +118,9 @@ describe('mergeQMarks：逐条取新者，墓碑参与比较', () => {
   });
 
   it('本机从未记账且云端没有的条目不回传空墓碑', () => {
-    const merged = mergeQMarks('os', { fav: {}, wrong: {} }, []);
+    const merged = mergeQMarks('os', { fav: {}, wrong: {}, mastered: {} }, []);
     expect(merged.push).toEqual([]);
-    expect(merged.marks).toEqual({ fav: {}, wrong: {} });
+    expect(merged.marks).toEqual({ fav: {}, wrong: {}, mastered: {} });
   });
 });
 

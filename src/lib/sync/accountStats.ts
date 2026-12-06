@@ -65,7 +65,8 @@ export function readAccountStats(userId: string) {
       const marks = local.readQMarks(slug);
       const fav = Object.values(marks.fav).filter(x => x.on).length;
       const wrong = Object.values(marks.wrong).filter(x => x.on).length;
-      if (fav || wrong) { const c = get(QUIZ_COURSES.some(q => q.slug === slug) ? quizCloudCourse(slug) : slug); c.questionFavorites += fav; c.wrongMarks += wrong; }
+      const mastered = Object.values(marks.mastered).filter(x => x.on).length;
+      if (fav || wrong || mastered) { const c = get(QUIZ_COURSES.some(q => q.slug === slug) ? quizCloudCourse(slug) : slug); c.questionFavorites += fav; c.wrongMarks += wrong; }
     }
     for (const slug of local.quizCardCourses()) {
       for (const card of Object.values(local.readQuizCards(slug))) {

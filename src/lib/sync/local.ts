@@ -10,6 +10,7 @@ import {
   FAVORITES_KEY,
   PROGRESS_STORES,
   QMARKS_PREFIX,
+  QUIZ_ATTEMPTS_PREFIX,
   QUIZ_CARDS_PREFIX,
   READING_KEY,
   RECENT_KEY,
@@ -18,6 +19,7 @@ import {
   qmarksKey,
   quizCardsKey,
 } from './keys';
+import { QMARK_KINDS } from './types';
 import type {
   CourseQMarks,
   QuizCardMap,
@@ -354,7 +356,11 @@ export function readQMarks(course: string): CourseQMarks {
     value && typeof value === 'object' && !Array.isArray(value)
       ? (value as Record<string, unknown>)
       : {};
-  return { fav: readQMarkMeta(record.fav), wrong: readQMarkMeta(record.wrong) };
+  return {
+    fav: readQMarkMeta(record.fav),
+    wrong: readQMarkMeta(record.wrong),
+    mastered: readQMarkMeta(record.mastered),
+  };
 }
 
 /** 写一道题的标记并上报脏数据；同态重写不落盘、不触发同步 */
@@ -453,7 +459,7 @@ export function emitQuizDirty(course: string) {
 /** 一门课是否记过任何账（含墓碑）；登录时用它决定哪些课要参与上传 */
 export function hasAnyQMark(course: string): boolean {
   const marks = readQMarks(course);
-  return Object.keys(marks.fav).length > 0 || Object.keys(marks.wrong).length > 0;
+  return QMARK_KINDS.some((kind) => Object.keys(marks[kind]).length > 0);
 }
 
 /* ------------------------------------------------------------ 最近查看 */
@@ -591,6 +597,17 @@ export function clearUserData() {
     } catch {
       /* ignore */
     }
+  }
+  // 学习通题库刷题会话的作答统计（练习次数/连对；不进云端，换账号同样清掉）
+  try {
+    const practiceKeys: string[] = [];
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith(QUIZ_ATTEMPTS_PREFIX)) practiceKeys.push(key);
+    }
+    for (const key of practiceKeys) localStorage.removeItem(key);
+  } catch {
+    /* ignore */
   }
   try {
     localStorage.removeItem(FAVORITE_META_KEY);
