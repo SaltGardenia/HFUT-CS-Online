@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { QUIZ_KINDS } from '../../content/quizbank/consts';
 import { loadQuizBank, type QuizCourse } from '../../content/quizbank';
 import type { QuizQuestion } from '../../content/quizbank/types';
@@ -46,9 +46,7 @@ import type { PracticeStart } from './QuizSession';
 import {
   IconArrowRight,
   IconBook,
-  IconCheck,
   IconChevronDown,
-  IconQuiz,
   IconSearch,
   IconStar,
   IconX,
@@ -203,20 +201,6 @@ function StudySettingField({ mode, title }: { mode: QuizGroupMode; title: string
   );
 }
 
-/** 小条形图：逐日趋势 */
-function MiniChart({ days, label }: { days: number[]; label: string }) {
-  const peak = Math.max(1, ...days);
-  return (
-    <div className="qh-chart" role="img" aria-label={label}>
-      {days.map((n, i) => (
-        <div key={i} className="qh-chart-col" title={`${n} 次`}>
-          <i style={{ height: `${(n / peak) * 100}%` }} data-empty={n === 0 ? true : undefined} />
-        </div>
-      ))}
-    </div>
-  );
-}
-
 export default function QuizHome({ course }: { course: QuizCourse }) {
   const navigate = useNavigate();
   const qstate = useQuizState(course.slug);
@@ -306,6 +290,26 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
   const filterLabel = (f: FilterKind) =>
     f === 'all' ? '随机' : FILTER_OPTIONS.find((x) => x.value === f)?.label ?? '全部';
 
+  // 未来 14 天到期曲线
+  const forecastDays = useMemo(() => {
+    const start = new Date(now);
+    start.setHours(0, 0, 0, 0);
+    const out = Array.from({ length: 14 }, (_, i) => ({ t: start.getTime() + i * DAY, n: 0 }));
+    for (const q of data) {
+      const rec = qstate.cards[q.id];
+      if (!rec || rec.st === 0 || rec.st === 3) continue;
+      for (const d of out) {
+        if (rec.due >= d.t && rec.due < d.t + DAY) {
+          d.n += 1;
+          break;
+        }
+      }
+    }
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data, qstate]);
+  const forecastPeak = Math.max(1, ...forecastDays.map((d) => d.n));
+
   /* ---------- 进入会话后整页切到刷题界面（不带总览） ---------- */
   if (start) {
     return (
@@ -321,24 +325,19 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
 
   return (
     <main className="mq-main qh-main">
-      <div className="mq-head">
-        <h1>{course.name}</h1>
-        <p>学习通题库 · {course.count} 题</p>
-      </div>
+      <h1>{course.name}</h1>
+      <p className="qh-lede">
+        学习通题库共 {course.count} 题，按章节、题型与学习状态组一套练习：刷题独立作答、背题逐题对照答案；
+        错题与收藏自动归档，连续答对到阈值自动记为已掌握，也可在题卡上手动标记。
+      </p>
 
-      <div className="qh-layout">
-        {/* 左：开始新的练习 */}
-        <section className="qh-panel material qh-console">
-          <header className="qh-console-head">
-            <span className="qh-console-icon" aria-hidden="true">
-              <IconQuiz size={20} />
-            </span>
-            <div>
-              <h2>开始新的练习</h2>
-              <p>自定义你的刷题计划</p>
-            </div>
-          </header>
-
+      {/* 1. 开始新的练习 */}
+      <section className="qh-sec">
+        <h2>
+          <span className="h2-no" aria-hidden="true">1</span>
+          <span className="h2-title">开始新的练习</span>
+        </h2>
+        <div className="qh-console-card">
           <div className="qh-form">
             <div className="qh-field qh-field-wide" ref={chapterRef}>
               <span className="qh-field-label">题库章节</span>
@@ -350,11 +349,11 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
                   aria-expanded={openChapter}
                   onClick={() => setOpenChapter((v) => !v)}
                 >
-                  <IconBook size={16} />
+                  <IconBook size={15} />
                   <span className="qh-select-text">
                     {cfg.chapter === 'all' ? '综合练习（所有章节）' : cfg.chapter}
                   </span>
-                  <IconChevronDown size={16} className="qh-select-caret" />
+                  <IconChevronDown size={15} className="qh-select-caret" />
                 </button>
                 {openChapter && (
                   <ul className="qh-select-menu" role="listbox" aria-label="选择章节">
@@ -401,8 +400,8 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
 
             <div className="qh-row2">
               <PillGroup
-                label="模式"
-                ariaLabel="模式"
+                label="出题范围"
+                ariaLabel="出题范围"
                 options={FILTER_OPTIONS.map((f) => ({ value: f.value, label: filterLabel(f.value) }))}
                 value={cfg.filter}
                 onChange={(v) => updateCfg({ filter: v })}
@@ -419,132 +418,182 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
               />
             </div>
 
-            <ThresholdField />
-
-            <div className="qh-modes">
-              <button type="button" className="qh-mode qh-mode-quiz" disabled={quizPool === 0} onClick={() => begin('quiz')}>
-                <IconQuiz size={20} />
-                <b>开始刷题</b>
-                <span>{countLabel('quiz')}</span>
-              </button>
-              <button type="button" className="qh-mode qh-mode-memo" onClick={() => begin('memorize')}>
-                <IconBook size={20} />
-                <b>背题模式</b>
-                <span>{countLabel('memorize')}</span>
-              </button>
-            </div>
-
-            <div className="qh-sub">
-              <div className="qh-sub-head">
-                <h3>背题排期</h3>
-                <span>百词斩式 · 学过 → 复习 → 掌握</span>
-              </div>
-              <div className="qh-row2">
-                <StudySettingField mode="learn" title="学习" />
-                <StudySettingField mode="review" title="复习" />
-              </div>
-              <div className="qh-sub-actions">
-                <button
-                  type="button"
-                  className="qh-mini"
-                  disabled={stats.fresh + stats.learning === 0}
-                  onClick={() => navigate(`/quiz/${course.slug}/drill/learn`)}
-                >
-                  学新题 <span>{stats.fresh + stats.learning}</span>
-                </button>
-                <button
-                  type="button"
-                  className="qh-mini"
-                  disabled={stats.due === 0}
-                  onClick={() => navigate(`/quiz/${course.slug}/drill/review`)}
-                >
-                  复习到期 <span>{stats.due}</span>
-                </button>
-              </div>
-            </div>
-
-            <div className="qh-sub">
-              <div className="qh-sub-head">
-                <h3>显示</h3>
-              </div>
-              <div className="qh-row2">
-                <PillGroup
-                  label="选项"
-                  ariaLabel="选项显示方式"
-                  options={[
-                    { value: 'full', label: '完整选项' },
-                    { value: 'plain', label: '精简（仅字母）' },
-                  ]}
-                  value={cfg.plainOptions ? 'plain' : 'full'}
-                  onChange={(v) => updateCfg({ plainOptions: v === 'plain' })}
-                />
-                <div className="qh-field">
-                  <span className="qh-field-label">题库速览</span>
-                  <button type="button" className="qh-mini qh-mini-wide" onClick={() => navigate(`/quiz/${course.slug}/browse`)}>
-                    连续阅读全部题目
-                    <IconArrowRight size={14} />
-                  </button>
-                </div>
-              </div>
+            <div className="qh-row2">
+              <ThresholdField />
+              <PillGroup
+                label="选项显示"
+                ariaLabel="选项显示方式"
+                options={[
+                  { value: 'full', label: '完整选项' },
+                  { value: 'plain', label: '精简（仅字母）' },
+                ]}
+                value={cfg.plainOptions ? 'plain' : 'full'}
+                onChange={(v) => updateCfg({ plainOptions: v === 'plain' })}
+              />
             </div>
           </div>
-        </section>
 
-        {/* 右：错题攻坚 / 收藏 / 数据报表 */}
-        <aside className="qh-side">
-          <div className="qh-cards">
-            <button type="button" className="qh-bigcard qh-bigcard-wrong" onClick={() => begin('mistakes')} disabled={wrongCount === 0}>
-              <span className="qh-bigcard-ic" aria-hidden="true">
-                <IconX size={20} />
+          <div className="qh-launch">
+            <button type="button" className="qh-launch-btn" disabled={quizPool === 0} onClick={() => begin('quiz')}>
+              <span className="qh-launch-main">
+                开始刷题
+                <IconArrowRight size={16} />
               </span>
-              <b>{wrongCount}</b>
-              <strong>错题攻坚</strong>
-              <span>点击开始专项复习</span>
+              <span className="qh-launch-sub">{countLabel('quiz')}</span>
             </button>
-            <button type="button" className="qh-bigcard qh-bigcard-fav" onClick={() => begin('favorites')} disabled={favCount === 0}>
-              <span className="qh-bigcard-ic" aria-hidden="true">
-                <IconStar size={20} />
+            <button type="button" className="qh-launch-btn" onClick={() => begin('memorize')}>
+              <span className="qh-launch-main">
+                背题模式
+                <IconArrowRight size={16} />
               </span>
-              <b>{favCount}</b>
-              <strong>我的收藏</strong>
-              <span>重点题目专项练习</span>
+              <span className="qh-launch-sub">{countLabel('memorize')}</span>
+            </button>
+            <button type="button" className="qh-launch-btn" onClick={() => navigate(`/quiz/${course.slug}/browse`)}>
+              <span className="qh-launch-main">
+                题库速览
+                <IconArrowRight size={16} />
+              </span>
+              <span className="qh-launch-sub">连续阅读全部题目，不计作答</span>
             </button>
           </div>
+        </div>
+      </section>
 
-          <section className="qh-panel material qh-report">
-            <header className="qh-report-head">
-              <span className="qh-console-icon" aria-hidden="true">
-                <IconCheck size={18} />
-              </span>
-              <div>
-                <h2>数据报表</h2>
-                <p>近 7 天学习趋势</p>
-              </div>
-            </header>
-            <div className="qh-tiles">
-              <div className="qh-tile">
-                <span>累计已刷</span>
-                <b>{report.attempted}</b>
-              </div>
-              <div className="qh-tile qh-tile-ok">
-                <span>已掌握</span>
-                <b>{masteredCount}</b>
-              </div>
+      {/* 2. 专项复习 */}
+      <section className="qh-sec">
+        <h2>
+          <span className="h2-no" aria-hidden="true">2</span>
+          <span className="h2-title">专项复习</span>
+        </h2>
+        <div className="qh-special">
+          <button type="button" className="card qh-special-card" onClick={() => begin('mistakes')} disabled={wrongCount === 0}>
+            <h3>
+              <IconX size={14} />
+              错题攻坚
+            </h3>
+            <p>{wrongCount > 0 ? `${wrongCount} 道错题待重做 · 答对的题会自动移出` : '还没有错题——答错的题会自动进来'}</p>
+          </button>
+          <button type="button" className="card qh-special-card" onClick={() => begin('favorites')} disabled={favCount === 0}>
+            <h3>
+              <IconStar size={14} />
+              我的收藏
+            </h3>
+            <p>{favCount > 0 ? `${favCount} 道收藏 · 重点题目单独练一遍` : '答题时点题卡右上角星标即可收藏'}</p>
+          </button>
+          <Link className="card qh-special-card" to={`/quiz/${course.slug}/browse?filter=wrong`}>
+            <h3>
+              <IconSearch size={14} />
+              错题清单
+            </h3>
+            <p>按顺序阅读错题与答案，不重新作答</p>
+          </Link>
+        </div>
+      </section>
+
+      {/* 3. 背题排期 */}
+      <section className="qh-sec">
+        <h2>
+          <span className="h2-no" aria-hidden="true">3</span>
+          <span className="h2-title">背题排期</span>
+        </h2>
+        <p className="qh-sec-sub">按「学习中 → 复习中 → 薄弱 → 毕业」推进，学习与复习的每组题数分开设置。</p>
+        <div className="card-grid qh-plan">
+          <div className="card">
+            <h3>学新题</h3>
+            <p>
+              待学 {stats.fresh + stats.learning} 题，学过 {stats.learned} / {stats.total} 题。
+            </p>
+            <div className="qh-plan-foot">
+              <button
+                type="button"
+                className="btn primary"
+                disabled={stats.fresh + stats.learning === 0}
+                onClick={() => navigate(`/quiz/${course.slug}/drill/learn`)}
+              >
+                开始学习
+              </button>
+              <StudySettingField mode="learn" title="学习" />
             </div>
+          </div>
+          <div className="card">
+            <h3>复习到期</h3>
+            <p>
+              今天到期 {stats.due} 题，已毕业 {stats.graduated} 题。
+            </p>
+            <div className="qh-plan-foot">
+              <button
+                type="button"
+                className="btn primary"
+                disabled={stats.due === 0}
+                onClick={() => navigate(`/quiz/${course.slug}/drill/review`)}
+              >
+                开始复习
+              </button>
+              <StudySettingField mode="review" title="复习" />
+            </div>
+          </div>
+        </div>
+        <div className="mq-chart qh-forecast" role="img" aria-label="未来十四天每天到期题数">
+          {forecastDays.map((d, i) => (
+            <div key={d.t} className="mq-col">
+              <span className="mq-col-n">{d.n > 0 ? d.n : ''}</span>
+              <div className="mq-bar-track">
+                <div className="mq-bar" style={{ height: `${(d.n / forecastPeak) * 100}%` }} data-now={i === 0 || undefined} />
+              </div>
+              <span className="mq-col-x">
+                {i === 0 ? '今天' : i === 1 ? '明天' : `${new Date(d.t).getMonth() + 1}/${new Date(d.t).getDate()}`}
+              </span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* 4. 学习数据 */}
+      <section className="qh-sec">
+        <h2>
+          <span className="h2-no" aria-hidden="true">4</span>
+          <span className="h2-title">学习数据</span>
+        </h2>
+        <div className="qh-stats">
+          <div className="mq-stat">
+            <b>{stats.total}</b>
+            <span>总题量</span>
+          </div>
+          <div className="mq-stat">
+            <b>{report.attempted}</b>
+            <span>累计作答</span>
+          </div>
+          <div className="mq-stat">
+            <b>{masteredCount}</b>
+            <span>已掌握</span>
+          </div>
+          <div className="mq-stat">
+            <b>{wrongCount}</b>
+            <span>错题本</span>
+          </div>
+        </div>
+        <div className="card-grid qh-data-cards">
+          <div className="card">
+            <h3>近 7 天作答</h3>
+            <p>
+              已刷 {attemptsMarks} 题 · 答对率 {report.attempted ? Math.round((report.correct / report.attempted) * 100) : 0}%
+            </p>
             <div className="qh-trend">
-              <MiniChart days={trend} label="近 7 天每天作答的题数" />
+              <div className="qh-chart" role="img" aria-label="近 7 天每天作答的题数">
+                {trend.map((n, i) => (
+                  <div key={i} className="qh-chart-col" title={`${n} 题`}>
+                    <i style={{ height: `${(n / Math.max(1, ...trend)) * 100}%` }} data-empty={n === 0 ? true : undefined} />
+                  </div>
+                ))}
+              </div>
               <div className="qh-trend-x">
                 {['六', '五', '四', '三', '二', '一', '今'].map((d, i) => (
                   <span key={i}>{d}</span>
                 ))}
               </div>
-              <p className="qh-trend-note">
-                已刷 {attemptsMarks} 题 · 答对率 {report.attempted ? Math.round((report.correct / report.attempted) * 100) : 0}%
-              </p>
             </div>
-          </section>
-
-          <section className="qh-panel material qh-book">
+          </div>
+          <div className="card qh-book">
             <div className="qh-book-tabs" role="tablist" aria-label="题目账本">
               <button type="button" role="tab" aria-selected={book === 'wrong'} onClick={() => setBook('wrong')}>
                 错题 {wrongCount}
@@ -557,75 +606,36 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
                 role="tab"
                 aria-selected={false}
                 className="qh-book-more"
-                onClick={() => navigate(`/quiz/${course.slug}/book/${book === 'wrong' ? 'wrong' : 'fav'}`)}
+                onClick={() => navigate(`/quiz/${course.slug}/book/${book}`)}
               >
                 整本查看
                 <IconArrowRight size={13} />
               </button>
             </div>
             <BookList course={course} bank={bank} book={book} />
-          </section>
-
-          <section className="qh-panel material qh-data">
-            <h3>学习数据</h3>
-            <div className="qh-data-rows">
-              <div className="qh-data-row">
-                <span>背题进度</span>
-                <span className="qh-data-value">
-                  {stats.learned} / {stats.total || course.count}
-                </span>
-              </div>
-              <div className="pq-progress-bar" role="progressbar" aria-valuenow={stats.learned} aria-valuemax={stats.total || course.count}>
-                <span style={{ width: `${(stats.learned / (stats.total || course.count)) * 100}%` }} />
-              </div>
-              <div className="qh-data-row">
-                <span>已掌握（自动 / 手动）</span>
-                <span className="qh-data-value">{masteredCount}</span>
-              </div>
-              <div className="qh-data-actions">
-                <ClearProgress
-                  done={stats.learned + Object.keys(attempts).length + masteredCount}
-                  onClear={() => {
-                    resetQuizState(course.slug);
-                    clearAttempts(course.slug);
-                    clearBook(course.slug, MASTERED_KIND);
-                  }}
-                  tip={`清空「${course.name}」的全部背题进度、作答统计与已掌握标记？`}
-                />
-                <button
-                  type="button"
-                  className="qh-mini"
-                  onClick={() => navigate(`/quiz/${course.slug}/browse`)}
-                >
-                  <IconSearch size={14} />
-                  题库速览
-                </button>
-              </div>
+          </div>
+          <div className="card">
+            <h3>背题进度</h3>
+            <p>
+              已学 {stats.learned} / {stats.total || course.count} 题 · 待复习 {stats.due} · 已毕业 {stats.graduated}
+            </p>
+            <div className="pq-progress-bar" role="progressbar" aria-valuenow={stats.learned} aria-valuemax={stats.total || course.count}>
+              <span style={{ width: `${(stats.learned / (stats.total || course.count)) * 100}%` }} />
             </div>
-          </section>
-        </aside>
-      </div>
-
-      <div className="qh-stats">
-        <div className="mq-stat">
-          <b>{stats.total}</b>
-          <span>总题量</span>
+            <div className="qh-plan-foot">
+              <ClearProgress
+                done={stats.learned + Object.keys(attempts).length + masteredCount}
+                onClear={() => {
+                  resetQuizState(course.slug);
+                  clearAttempts(course.slug);
+                  clearBook(course.slug, MASTERED_KIND);
+                }}
+                tip={`清空「${course.name}」的全部背题进度、作答统计与已掌握标记？`}
+              />
+            </div>
+          </div>
         </div>
-        <div className="mq-stat">
-          <b>{stats.learned}</b>
-          <span>已学</span>
-        </div>
-        <div className="mq-stat">
-          <b>{stats.due}</b>
-          <span>待复习</span>
-        </div>
-        <div className="mq-stat">
-          <b>{stats.graduated}</b>
-          <span>已毕业</span>
-        </div>
-      </div>
-      {/* 未来 14 天到期曲线保留在总览底部 */}
-      <Forecast bank={data} state={qstate} now={now} />
+      </section>
     </main>
   );
 }
@@ -655,46 +665,6 @@ function BookList({ course, bank, book }: { course: QuizCourse; bank: QuizQuesti
         </li>
       ))}
     </ul>
-  );
-}
-
-/** 未来 14 天到期曲线（沿用旧版总览） */
-function Forecast({ bank, state, now }: { bank: QuizQuestion[]; state: ReturnType<typeof useQuizState>; now: number }) {
-  const days = useMemo(() => {
-    const start = new Date(now);
-    start.setHours(0, 0, 0, 0);
-    const out = Array.from({ length: 14 }, (_, i) => ({ t: start.getTime() + i * DAY, n: 0 }));
-    for (const q of bank) {
-      const rec = state.cards[q.id];
-      if (!rec || rec.st === 0 || rec.st === 3) continue;
-      for (const d of out) {
-        if (rec.due >= d.t && rec.due < d.t + DAY) {
-          d.n += 1;
-          break;
-        }
-      }
-    }
-    return out;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bank, state]);
-  const peak = Math.max(1, ...days.map((d) => d.n));
-  return (
-    <section className="mq-card">
-      <h2>背题排期 · 未来 14 天到期</h2>
-      <div className="mq-chart" role="img" aria-label="未来十四天每天到期题数">
-        {days.map((d, i) => (
-          <div key={d.t} className="mq-col">
-            <span className="mq-col-n">{d.n > 0 ? d.n : ''}</span>
-            <div className="mq-bar-track">
-              <div className="mq-bar" style={{ height: `${(d.n / peak) * 100}%` }} data-now={i === 0 || undefined} />
-            </div>
-            <span className="mq-col-x">
-              {i === 0 ? '今天' : i === 1 ? '明天' : `${new Date(d.t).getMonth() + 1}/${new Date(d.t).getDate()}`}
-            </span>
-          </div>
-        ))}
-      </div>
-    </section>
   );
 }
 
