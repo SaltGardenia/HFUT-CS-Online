@@ -52,10 +52,12 @@ interface Props {
 
 /** 顶栏中部的课程导航：一项对应一页，线性排列无回环 */
 function SiteTabs({ tabs }: { tabs: CourseTab[] }) {
-  // 指示器只有一个：默认停在当前页签，鼠标悬浮时跟到悬停的页签，移出导航后滑回当前页签
-  const [hoverTo, setHoverTo] = useState<string | null>(null);
-  const hovered = hoverTo && tabs.some((t) => t.to === hoverTo) ? hoverTo : null;
-  const pillTo = hovered ?? tabs.find((t) => t.active)?.to ?? null;
+  // 指示器只有一枚，且只由「当前页」决定。
+  // 早先的实现让 hover 也参与切换指示器：鼠标每滑过一个 tab 都要卸载一枚药丸、挂载另一枚，
+  // 透镜于是反复「离开一个元素、进入另一个元素」，而文字颜色走的是独立的 CSS 过渡——
+  // 两者速度对不上，滑过时就表现为底色与文字色互换抽搐。
+  // 现在按库的 segmented control 模型：选中项唯一且稳定，悬停只加深文字，不移动透镜。
+  const selected = tabs.find((t) => t.active)?.to ?? null;
   // 单元菜单也只有一个：打开一个分组会立即收起其它分组，避免两套菜单同时挂在屏幕上
   const [openTo, setOpenTo] = useState<string | null>(null);
   const setGroupOpen = useCallback((to: string, next: boolean) => {
@@ -63,18 +65,11 @@ function SiteTabs({ tabs }: { tabs: CourseTab[] }) {
   }, []);
 
   return (
-    <nav
-      className="deck-tabs nav-pill"
-      role="tablist"
-      aria-label="课程导航"
-      onMouseLeave={() => setHoverTo(null)}
-    >
-      {/* 滑动透镜：液态玻璃的 GlassLens，跟随当前页签/悬停页签滑动。
-          选项仍是 <Link>（带 role="tab"），页面间导航语义不变 */}
-      <GlassLens value={pillTo ?? ''} />
+    <nav className="deck-tabs nav-pill" role="tablist" aria-label="课程导航">
+      {/* 滑动透镜：唯一指示器，只在页面切换时滑动一次 */}
+      <GlassLens value={selected ?? ''} />
       {tabs.map((t) => {
-        // 承载指示器的页签同时用主色高亮文字，保证「一个指示器」而不是「一枚药丸 + 一处高亮」
-        const hasPill = pillTo === t.to;
+        const hasPill = selected === t.to;
         return t.menu ? (
           <TabGroup
             key={t.to}
@@ -82,7 +77,6 @@ function SiteTabs({ tabs }: { tabs: CourseTab[] }) {
             hasPill={hasPill}
             open={openTo === t.to}
             onOpenChange={(next) => setGroupOpen(t.to, next)}
-            onHover={() => setHoverTo(t.to)}
           />
         ) : (
           <Link
@@ -94,7 +88,6 @@ function SiteTabs({ tabs }: { tabs: CourseTab[] }) {
             data-deck={t.key ?? undefined}
             data-title={t.tip}
             aria-current={t.active ? 'page' : undefined}
-            onMouseEnter={() => setHoverTo(t.to)}
           >
             {hasPill && <span aria-hidden className="deck-tab-pill" data-glass-highlight />}
             <span className="deck-tab-no">
@@ -114,13 +107,11 @@ function TabGroup({
   hasPill,
   open,
   onOpenChange,
-  onHover,
 }: {
   tab: CourseTab;
   hasPill: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onHover: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   // 菜单的展开由 SiteTabs 统一持有（同一时刻只允许一个），这里只保留收起宽限期
@@ -138,7 +129,6 @@ function TabGroup({
   };
   const openNow = () => {
     cancelClose();
-    onHover();
     onOpenChange(true);
   };
   const closeSoon = () => {

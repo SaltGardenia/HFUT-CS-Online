@@ -44,7 +44,7 @@ const show = () =>
   );
 
 describe('顶栏导航指示器', () => {
-  it('全场只有一枚指示器：悬停时跟到鼠标所在页签，移出后滑回当前页签', () => {
+  it('全场只有一枚指示器，且只由当前页决定', () => {
     const view = show();
     const nav = view.container.querySelector<HTMLElement>('.deck-tabs')!;
     const pills = () => [...nav.querySelectorAll('.deck-tab-pill')];
@@ -56,21 +56,24 @@ describe('顶栏导航指示器', () => {
     expect(pills()).toHaveLength(1);
     expect(pillTab()).toBe(active);
     expect(active!.classList.contains('has-pill')).toBe(true);
+    expect(active!.getAttribute('aria-selected')).toBe('true');
 
-    // 悬停另一个页签：指示器整体移过去（而不是多出一枚），当前页签同时失去高亮
+    // 悬停另一个页签：指示器不动。
+    // 早先的实现让悬停也抢指示器，每滑过一个页签就要换一枚药丸，
+    // 与文字色的过渡对不上，表现为底色/文字色互换抽搐。
     const other = [...nav.querySelectorAll<HTMLElement>('.deck-tab')].find((t) => t !== active)!;
     fireEvent.mouseEnter(other);
     expect(pills()).toHaveLength(1);
-    expect(pillTab()).toBe(other);
-    expect(other.classList.contains('has-pill')).toBe(true);
-    expect(active!.classList.contains('has-pill')).toBe(false);
-    // 悬停不再铺色底，避免「药丸 + 色块」两处指示
+    expect(pillTab()).toBe(active);
+    expect(active!.classList.contains('has-pill')).toBe(true);
+    expect(other.classList.contains('has-pill')).toBe(false);
+    expect(other.getAttribute('aria-selected')).toBe('false');
+    // 悬停也不铺色底，避免「药丸 + 色块」两处指示
     expect(other.style.background).toBe('');
 
-    // 移出导航：指示器回到当前页签
+    // 移出导航：指示器仍在当前页签
     fireEvent.mouseLeave(nav);
     expect(pills()).toHaveLength(1);
     expect(pillTab()).toBe(active);
-    expect(active!.classList.contains('has-pill')).toBe(true);
   });
 });
