@@ -28,15 +28,6 @@ export type AskAiHandle = {
   subscribe: (apply: (patch: Partial<AskAiView>) => void) => void;
 };
 
-function SparkGlyph() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M12 3 13.9 8.1 19 10 13.9 11.9 12 17 10.1 11.9 5 10 10.1 8.1 12 3" />
-      <path d="M19 13v6M16 16h6M5 3v4M3 5h4" />
-    </svg>
-  );
-}
-
 function ChevronGlyph() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -78,7 +69,6 @@ export default function AskAiButton({
           aria-label={view.primaryLabel}
           onClick={onPrimaryClick}
         >
-          <SparkGlyph />
           {/* 文案会随平台切换刷新，交给 GlassSwap 做模糊换字 */}
           <GlassSwap>
             <span className="ask-ai-label">问问 AI</span>

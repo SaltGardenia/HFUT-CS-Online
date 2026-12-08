@@ -156,7 +156,9 @@ export default function AccountButton() {
       <div className="account-wrap" ref={wrapRef}>
         <GlassButton
           size="sm"
-          className="account-btn account-glass"
+          // 蓝色实心玻璃（与置顶按钮同一套 tinted 做法）：库里 tinted 取按钮自己的背景色当玻璃本体
+          material="tinted"
+          className="account-btn account-glass bg-blue-600 text-white"
           aria-haspopup="dialog"
           aria-expanded={user ? menuOpen : undefined}
           aria-label={user ? `${accountName}，${syncStatusText || '已登录'}` : '登录账号'}

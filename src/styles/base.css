@@ -1258,10 +1258,6 @@ svg {
   font-weight: 400;
   opacity: 0.62;
 }
-/* 星形标记取当前课程的主题色（80% 压暗，白底与玻璃上都能看清） */
-.page a.ask-ai-primary-glass svg {
-  color: color-mix(in srgb, var(--deck-accent) 80%, black);
-}
 .page .ask-ai-toggle-glass > span > svg {
   transition: transform 0.2s ease;
 }
@@ -4850,8 +4846,14 @@ pre.code .cl-code:empty + .cl-com {
   font-size: 13px;
   font-weight: 600;
 }
-.account-btn:hover {
-  color: var(--ink);
+/* 蓝底上的文字与状态点保持白色：不要让它回落到站点的 --ink */
+.account-btn.account-glass[data-glass-host],
+.account-btn.account-glass[data-glass-host]:hover {
+  color: #fff;
+}
+/* 登录中 / 同步中的状态点需要压在蓝底上看得见 */
+.account-btn.account-glass .account-dot {
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 0.35);
 }
 /* 登录弹窗底部的主按钮：改用 tinted 玻璃，取这里的站点主题色作实底。
    clear 玻璃会折射弹窗自身底色，在弹窗里画出与背景不一致的灰块 */
