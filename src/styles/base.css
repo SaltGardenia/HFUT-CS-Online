@@ -278,14 +278,14 @@ svg {
 
 /* 顶栏玻璃按钮（GlassButton asChild）：组件负责尺寸与材质，这里只补站点的图标间距 */
 .topbar-glass [data-glass-host] { gap: 0; }
-/* 纯图标按钮保持圆形：GlassButton 的 size="sm" 是 h-8 px-4 的横向胶囊，
-   图标按钮要等宽等高（32×32），内距归零 */
-/* 纯图标玻璃按钮（GlassButton + icon）：34×34 正圆，内距归零 */
+/* 纯图标玻璃按钮 = 库文档的圆形写法：size 只定高度（sm = 32px），
+   正方形宽度 + !px-0 把横向胶囊收成正圆，圆角仍由 GlassButton 自带的 rounded-full 负责。
+   不要再写 height / border-radius：高度与 size 打架会让玻璃画布与宿主错开，
+   圆角重复声明也会盖掉库根据宿主实际圆角计算的形状。 */
 .topbar-icon-btn[data-glass-host] {
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border-radius: 999px;
+  width: 32px;
+  min-width: 32px;
+  padding-inline: 0 !important;
   flex: none;
 }
 .topbar-icon-btn[data-glass-host] svg {
@@ -624,12 +624,13 @@ svg {
   align-items: center;
   flex: none;
 }
+/* 收起态同库的圆形写法：宽度定成与 size="sm" 的高度相等，内距归零，
+   圆角交给 GlassInput 自带的 rounded-full。不写 height —— 它会和 size 打架 */
 .search-glass.search-glass {
-  width: 34px;
-  height: 34px !important; /* 压过 GlassInput 内联的 size 高度（sm=32），与同排 34px 图标钮对齐 */
+  width: 32px;
+  min-width: 32px;
   padding-inline: 0 !important;
   gap: 0;
-  border-radius: 999px;
   cursor: pointer;
   transition: width 180ms var(--press-ease), padding 180ms var(--press-ease);
 }

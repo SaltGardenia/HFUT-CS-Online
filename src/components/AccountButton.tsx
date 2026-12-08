@@ -151,7 +151,9 @@ export default function AccountButton() {
 
   return (
     <>
-      <div className="topbar-ctl nav-pill account-wrap" ref={wrapRef}>
+      {/* 外壳只负责定位（下拉菜单相对它展开）。不要再带 nav-pill/topbar-ctl：
+          那层胶囊自带 32px 高、12px 内距和圆角，会在玻璃按钮下面露出第二重轮廓 */}
+      <div className="account-wrap" ref={wrapRef}>
         <GlassButton
           size="sm"
           className="account-btn account-glass"
