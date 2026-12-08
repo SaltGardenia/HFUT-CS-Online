@@ -14,6 +14,7 @@ import SectionCapsule from '../components/SectionCapsule';
 import { scrollToId } from '../lib/scroll';
 import { useScrollSpy } from '../lib/scrollspy';
 import { GlassButton, GlassTabs } from '../components/liquid-glass';
+import { describeHistoryPath } from '../lib/navigationHistory';
 
 
 /** 「计算机网络」章节页：/net/deck/chN */
@@ -26,7 +27,10 @@ export default function NetUnitPage() {
 
 function NetUnitInner({ chapter: original }: { chapter: (typeof netChapters)[number] }) {
   const navigate = useNavigate();
-  const { state } = useLocation();
+  const location = useLocation();
+  const locationRef = useRef(location);
+  locationRef.current = location;
+  const { state } = location;
   const toc = useToc();
   const [params] = useSearchParams();
   const requested = params.get('s');
@@ -53,7 +57,10 @@ function NetUnitInner({ chapter: original }: { chapter: (typeof netChapters)[num
   const jump = (id: string) => {
     scrollToId(id);
     toc.setActive(id);
-    navigate(`${NET_BASE}/deck/${chapter.id}?${mode === 'main' ? '' : 'view='+mode+'&'}s=${encodeURIComponent(id)}`, { replace: true, state });
+    const target = `${NET_BASE}/deck/${chapter.id}?${mode === 'main' ? '' : 'view='+mode+'&'}s=${encodeURIComponent(id)}`;
+    // 用户主动在本页切换知识点时保留独立历史条目；重复点击当前锚点不制造空记录。
+    const current = locationRef.current;
+    if (`${current.pathname}${current.search}` !== target) navigate(target, { state: describeHistoryPath(target, pageRef.current, '计算机网络') });
   };
 
   useEffect(() => {
@@ -89,7 +96,7 @@ function NetUnitInner({ chapter: original }: { chapter: (typeof netChapters)[num
   }
 
   return (
-    <div className="page" ref={pageRef} data-deck={chapter.id}>
+    <div className="page" ref={pageRef} data-deck={chapter.id} data-history-title={decodeEntities(chapter.title)}>
       <h1>{decodeEntities(chapter.title)}</h1>
       <div className="lede">
         <HtmlContent html={chapter.lede} />
@@ -102,7 +109,8 @@ function NetUnitInner({ chapter: original }: { chapter: (typeof netChapters)[num
           value={mode}
           onValueChange={(value) => {
             if (mode === value) return;
-            navigate(`${NET_BASE}/deck/${chapter.id}${value === 'main' ? '' : '?view=' + value}`, { replace: true, state });
+            // 用 PUSH（不带 replace）：浏览器后退与顶栏后退都能回到切换前的讲义模式
+            navigate(`${NET_BASE}/deck/${chapter.id}${value === 'main' ? '' : '?view=' + value}`, { state });
             window.scrollTo({ top: 0, behavior: 'auto' });
           }}
           options={[
@@ -149,7 +157,7 @@ function NetUnitInner({ chapter: original }: { chapter: (typeof netChapters)[num
           )}
         </Fragment>
       ))}
-      {!isSupplement && <NetHomework chapterNo={chapterNo} questions={questions} />}
+      {!isSupplement && <NetHomework chapterNo={chapterNo} questions={questions} onJumpToQuestion={jump} />}
       <SectionCapsule />
     </div>
   );

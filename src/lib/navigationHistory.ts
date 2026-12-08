@@ -131,6 +131,25 @@ export function recordHistoryEntry(location: PathLocation) {
 }
 
 /**
+ * 按当前课程可用的权威内容索引，修复 sessionStorage 中旧版本遗留的历史标题。
+ * resolver 返回 null 表示该路径不属于当前课程或暂时无法准确识别。
+ */
+export function refreshHistoryTitles(resolver: (path: string, previousTitle: string) => string | null) {
+  const idx = currentIndex();
+  if (idx === null) return;
+  for (let i = 0; i <= idx; i += 1) {
+    const path = paths.get(i) ?? readStored(i);
+    if (!path) continue;
+    const previousTitle = titles.get(i) ?? readTitle(i) ?? '';
+    const nextTitle = resolver(path, previousTitle);
+    if (nextTitle && nextTitle !== previousTitle) {
+      titles.set(i, nextTitle);
+      writeTitle(i, nextTitle);
+    }
+  }
+}
+
+/**
  * 后退键长按弹出的最近记录：从「上一步」往前的若干条，由近及远，
  * 标题未知的条目（例如站外链接进来的那一条）不给标题，由界面按路径显示。
  */
@@ -223,33 +242,159 @@ function segmentLabel(segments: string[], path: string): string {
  * 保证每条记录都有标题（站外链接进来的旧条目也能认出来）。
  * courseName 是调用方已知的课程名：按路径查不到课程（如课程只挂在别的前缀下）时用它拼标题。
  */
+function explicitHistoryTitle(root?: Element | null): string | null {
+  if (!root) return null;
+  const own = root.getAttribute('data-history-title');
+  const nested = root.querySelector<HTMLElement>('[data-history-title]')?.dataset.historyTitle;
+  const value = own || nested;
+  return value?.replace(/\s+/g, ' ').trim() || null;
+}
+
+function anchorHistoryLabel(root: Element | null | undefined, anchorId: string): string | null {
+  if (!root) return null;
+  const target = Array.from(root.querySelectorAll<HTMLElement>('[id]')).find((element) => element.id === anchorId);
+  if (!target) return null;
+
+  const questionKind = target.querySelector<HTMLElement>('.pq-kind')?.textContent
+    ?.replace(/\s+/g, ' ').trim();
+  if (questionKind) {
+    const match = questionKind.match(/^(.+?)\s+(.+)$/);
+    const label = match ? `${match[1]}第 ${match[2]} 题` : questionKind;
+    const questionText = (target.textContent ?? '')
+      .replace(questionKind, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    const card = target.closest<HTMLElement>('.practice-q') ?? target;
+    const relatedId = card.querySelector<HTMLElement>('.ptag[data-section-id]')?.dataset.sectionId;
+    const relatedTitle = relatedId && relatedId !== anchorId
+      ? anchorHistoryLabel(root, relatedId)
+      : null;
+    const questionLabel = questionText ? `${label} · ${questionText.slice(0, 52)}` : label;
+    return relatedTitle ? `${relatedTitle} · ${questionLabel}` : questionLabel;
+  }
+
+  const heading = target.matches('h1, h2, h3')
+    ? target
+    : target.querySelector<HTMLElement>('h1, h2, h3');
+  if (!heading) return null;
+  const number = heading.querySelector<HTMLElement>('.h2-no')?.textContent?.trim();
+  const title = (heading.querySelector<HTMLElement>('.h2-title')?.textContent
+    ?? heading.textContent ?? '').replace(/\s+/g, ' ').trim();
+  if (!title) return null;
+  const headingLabel = number ? `${number} ${title}` : title;
+
+  // H3 是 H2 大标题下的小标题；历史记录保留完整的「大标题 - 小标题」层级。
+  if (heading.tagName === 'H3') {
+    const section = heading.closest('section');
+    const parentHeading = section
+      ? Array.from(section.children).find((element) => element.tagName === 'H2')
+      : null;
+    if (parentHeading) {
+      const parentNumber = parentHeading.querySelector<HTMLElement>('.h2-no')?.textContent?.trim();
+      const parentTitle = (parentHeading.querySelector<HTMLElement>('.h2-title')?.textContent
+        ?? parentHeading.textContent ?? '').replace(/\s+/g, ' ').trim();
+      if (parentTitle) {
+        const parentLabel = parentNumber ? `${parentNumber} ${parentTitle}` : parentTitle;
+        return `${parentLabel} - ${headingLabel}`;
+      }
+    }
+  }
+  return headingLabel;
+}
+
+function questionHistoryLabel(root: Element | null | undefined, questionId: string): string {
+  const card = root
+    ? Array.from(root.querySelectorAll<HTMLElement>('.practice-q[data-qid]'))
+        .find((item) => item.dataset.qid === questionId)
+    : undefined;
+  const visibleLabel = card?.querySelector('.pq-kind')?.textContent?.replace(/\s+/g, ' ').trim();
+  if (visibleLabel) {
+    const match = visibleLabel.match(/^(.+?)\s+(.+)$/);
+    return match ? `${match[1]}第 ${match[2]} 题` : visibleLabel;
+  }
+
+  // 题卡尚未渲染时，按各课程共用的原卷题号格式直接解出题型与序号。
+  const idMatch = questionId.match(/^[a-z]\d+-([a-z])(\d+)(?:-(\d+))?$/);
+  const simpleMatch = questionId.match(/^([smjfe])(\d+)$/);
+  const kindCode = idMatch?.[1] ?? simpleMatch?.[1];
+  const number = idMatch ? `${idMatch[2]}${idMatch[3] ? `-${idMatch[3]}` : ''}` : simpleMatch?.[2];
+  const kindNames: Record<string, string> = { s: '单选', m: '多选', j: '判断', f: '填空', e: '解答' };
+  return kindCode && number && kindNames[kindCode]
+    ? `${kindNames[kindCode]}第 ${number} 题`
+    : `题目 ${questionId}`;
+}
+
+/**
+ * 按路径推出一个能看懂的页面标题，供后退键长按菜单使用。
+ * contentRoot 是当前路由对应的内容区；有明确标题时优先使用，否则读取主标题或按路径推断。
+ * courseName 是调用方已知的课程名：按路径查不到课程时用它拼标题。
+ */
 export function describeHistoryPath(path: string, contentRoot?: Element | null, courseName?: string): string {
-  const segments = path.split(/[?#]/, 1)[0].split('/').filter(Boolean);
+  const pathOnly = path.split(/[?#]/, 1)[0];
+  const segments = pathOnly.split('/').filter(Boolean);
+  const queryIndex = path.indexOf('?');
+  const query = queryIndex >= 0 ? path.slice(queryIndex + 1).split('#', 1)[0] : '';
+  const targetQuestionId = new URLSearchParams(query).get('s');
+  const targetAnchorId = targetQuestionId;
   const name = findCourseByBase('/' + segments[0])?.name ?? courseName ?? null;
-  // 内容区的主标题：章节页是本章标题，课程首页是课程名，其它页可能是「第 3 讲 · 死锁」这类带讲次的标题
   const fromContent = contentRoot ? headingTitle(contentRoot) : null;
   if (segments.length === 0) return fromContent ?? '首页';
   if (segments[0] === 'account') return segments.length === 1 ? '账号设置' : '找回密码';
   if (!name) return segmentLabel(segments, path);
 
-  // 内容首标题已经以课程名开头时直接用它，避免拼成「计算机网络 · 计算机网络 · …」
-  const titled = fromContent ? (fromContent.startsWith(name) ? fromContent : `${name} · ${fromContent}`) : null;
-  if (segments.length === 1) return titled && fromContent !== name ? titled : `${name} · 总目录`;
-
-  if (titled) return titled;
   const section = segments[1];
   if (section === 'practice') {
-    return segments.length === 2 ? `${name} · 在线练习` : `${name} · 在线练习 · 试卷`;
+    if (segments.length === 2) return `${name} · 在线练习首页`;
+    if (segments[2] === 'wrongbook') return `${name} · 错题本`;
+    if (segments[2] === 'favorites') return `${name} · 收藏本`;
+
+    // 试卷页由页面本身提供准确标题，避免把旧页面残留的「在线练习」误认成试卷名。
+    const explicitTitle = explicitHistoryTitle(contentRoot);
+    if (explicitTitle) return `${name} · ${explicitTitle}`;
+
+    const paperTitle = fromContent && fromContent !== '在线练习' && !fromContent.startsWith(name)
+      ? fromContent
+      : '';
+    if (targetQuestionId) {
+      const questionLabel = questionHistoryLabel(contentRoot, targetQuestionId);
+      return paperTitle
+        ? `${name} · ${paperTitle} · ${questionLabel}`
+        : `${name} · 在线练习 · ${questionLabel}`;
+    }
+    return paperTitle
+      ? `${name} · ${paperTitle}`
+      : `${name} · 在线练习 · 试卷`;
   }
+
+  if (section === 'deck' || section === 'unit' || section === 'chapter') {
+    // 优先读取章节自身明确提供的 H1，避免页面刚切换时把内部路由 ID（如 ch2）当标题。
+    const pageTitle = explicitHistoryTitle(contentRoot)
+      ?? (fromContent && !fromContent.startsWith(name) ? fromContent : segmentLabel(segments.slice(1), path));
+    const anchorLabel = targetAnchorId ? anchorHistoryLabel(contentRoot, targetAnchorId) : null;
+    return anchorLabel ? `${name} · ${pageTitle} · ${anchorLabel}` : `${name} · ${pageTitle}`;
+  }
+  if (fromContent && !fromContent.startsWith(name)) return `${name} · ${fromContent}`;
+  if (segments.length === 1) return fromContent && fromContent !== name ? `${name} · ${fromContent}` : `${name} · 总目录`;
   if (section === 'attachments') return `${name} · 附件`;
+  // 内容首标题已经以课程名开头时直接用它，避免拼成「计算机网络 · 计算机网络 · …」
+  if (fromContent) return fromContent.startsWith(name) ? fromContent : `${name} · ${fromContent}`;
   return `${name} · ${segmentLabel(segments.slice(1), path)}`;
 }
 
 /** 路由 state 里记下当前条目的页面标题（history.replaceState 写进当前条目） */
 export function setHistoryEntryTitle(title: string) {
+  const normalized = title.trim();
+  if (!normalized) return;
   const state = window.history.state;
-  if (!state || typeof state !== 'object') return;
-  window.history.replaceState({ ...state, histTitle: title }, '');
+  if (state && typeof state === 'object') {
+    window.history.replaceState({ ...state, histTitle: normalized }, '');
+  }
+  // 进入知识点页后，最近记录列表展示的是刚离开的试卷条目；必须同步更新持久化标题。
+  const idx = currentIndex();
+  if (idx !== null) {
+    titles.set(idx, normalized);
+    writeTitle(idx, normalized);
+  }
 }
 
 /**
@@ -258,7 +403,7 @@ export function setHistoryEntryTitle(title: string) {
  * 根节点里还没有任何标题的是数据未加载或占满版心的页面（练习 / 附件），标题直接按路径推出。
  */
 export function useReportHistoryTitle(ref: React.RefObject<HTMLElement | null>, courseName?: string) {
-  const { pathname } = useLocation();
+  const { pathname, search, hash } = useLocation();
   const nameRef = useRef(courseName);
   nameRef.current = courseName;
   useLayoutEffect(() => {
@@ -266,20 +411,29 @@ export function useReportHistoryTitle(ref: React.RefObject<HTMLElement | null>, 
     if (!root) return;
     let current = '';
     const report = () => {
-      // 页面没标题元素时（数据未加载 / 占满版心）按路径推出
-      const content = root.querySelector('h1, h2, h3') ? root : null;
-      const title = describeHistoryPath(pathname, content, nameRef.current);
+      // 只读取与当前 pathname 对应的路由节点。AnimatePresence mode="wait" 切页时，
+      // 旧页面可能还在退出动画中，不能把它的标题写进新页面的历史记录。
+      const pageRoot = Array.from(root.querySelectorAll<HTMLElement>('[data-history-path]'))
+        .find((page) => page.dataset.historyPath === pathname);
+      if (!pageRoot) return;
+      const title = describeHistoryPath(pathname + search + hash, pageRoot, nameRef.current);
       if (!title || title === current) return;
       current = title;
       setHistoryEntryTitle(title);
-      recordHistoryEntry({ pathname, state: title });
+      recordHistoryEntry({ pathname, search, hash, state: title });
     };
     report();
-    // 挂在根节点上而不是标题上：数据到了标题才出现、转场时新旧两页短暂并存，都要能收到
+    // 稳定容器跨路由保留；等待新路由节点挂载，并监听题目深链标题的变化。
     const observer = new MutationObserver(report);
-    observer.observe(root, { childList: true, characterData: true, subtree: true });
+    observer.observe(root, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['data-history-title'],
+    });
     return () => observer.disconnect();
-  }, [ref, pathname]);
+  }, [ref, pathname, search, hash]);
 }
 
 /** 仅供测试：清空历史路径记录。 */

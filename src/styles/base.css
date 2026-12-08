@@ -415,8 +415,11 @@ svg {
   top: calc(100% + 10px);
   left: 0;
   z-index: 95;
-  width: 288px;
+  width: 320px;
   max-width: calc(100vw - 24px);
+  max-height: min(36vh, 320px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 6px;
   display: flex;
   flex-direction: column;
@@ -453,11 +456,13 @@ svg {
 }
 .history-item-title {
   display: block;
+  /* 历史条目要显示「章节 · 小节」这类层级标题，允许折行；
+     仍保留 flex:1 + min-width:0，长标题不会把右侧的标签挤出容器。 */
   min-width: 0;
   flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.45;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 /* 最近一条右侧的「上一步」小标签 */
 .history-item-tag {

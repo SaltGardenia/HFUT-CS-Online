@@ -21,7 +21,8 @@ import QuestionBookPage, { type BookEntry } from '../components/practice/books';
 import { NET_BASE, findCourseByBase } from './registry';
 import { recordCourseView } from '../lib/recentCourses';
 import { decodeEntities } from '../lib/text';
-import { useReportHistoryTitle } from '../lib/navigationHistory';
+import { refreshHistoryTitles, useReportHistoryTitle } from '../lib/navigationHistory';
+import { resolveNetworkHistoryTitle } from '../content/net/history';
 
 /** 计网课搜索索引：各章目录 + 试卷 + 全部试题 + 总目录 */
 function buildNetIndex(): SearchIndexItem[] {
@@ -73,6 +74,11 @@ export default function NetworkCourse() {
   const contentRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
   useReportHistoryTitle(contentRef, '计算机网络');
+
+  // 将旧版本只记录为 ch2 / 作业题号的历史条目，按当前课件目录补齐为真实章节与小节标题。
+  useEffect(() => {
+    refreshHistoryTitles(resolveNetworkHistoryTitle);
+  }, []);
 
   // 记录「最近查看」（本地 localStorage），供首页最近查看板块使用
   const course = findCourseByBase(NET_BASE);
@@ -210,11 +216,11 @@ export default function NetworkCourse() {
       />
 
       {/* 练习页不上报目录（无侧栏），让正文占满整个版心 */}
-      <div className={`shell-body${practiceActive || onAtt ? ' no-sidebar' : ''}`}>
+      <div ref={contentRef} className={`shell-body${practiceActive || onAtt ? ' no-sidebar' : ''}`}>
         <Sidebar />
         <AnimatePresence mode="wait" initial={false} custom={dir}>
           <motion.div
-            ref={contentRef}
+            data-history-path={location.pathname}
             key={location.pathname}
             custom={dir}
             variants={{
