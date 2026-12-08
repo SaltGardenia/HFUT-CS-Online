@@ -1,19 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AnimatePresence, animate, motion, useReducedMotion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import { catalog } from '../content/catalog';
 import { courses, findCourseByName, STUB_BASE } from '../courses/registry';
 import SiteHeader from '../components/SiteHeader';
 import { useFavoriteCourses, useRecentCourses } from '../lib/sync';
-import { useSiteVisits } from '../lib/visits';
 import { useReportHistoryTitle } from '../lib/navigationHistory';
 import { contributors } from '../content/contributors';
 import ContactCard from '../components/ContactCard';
-import { IconArrowUpRight, IconChevronDown, IconChevronUp, IconGitHub, IconStar } from '../components/icons';
+import { IconArrowUpRight, IconGitHub, IconStar } from '../components/icons';
 import { toggleFavorite } from '../lib/favoriteCourses';
 import { GlassButton, GlassCard } from '../components/liquid-glass';
 import { useToc } from '../lib/toc';
 import { QUIZ_COURSES, QUIZ_ROUTE_BY_ANY_NAME } from '../content/quizbank';
+import { MotionTopButton } from '../components/TopButton';
 
 /** 学期分组顺序：8 个学期 */
 const SEMESTERS = ['大一上', '大一下', '大二上', '大二下', '大三上', '大三下', '大四上', '大四下'];
@@ -56,31 +56,28 @@ function CourseTile({
       animate={reduced ? undefined : { opacity: 1, y: 0 }}
       transition={reduced ? { duration: 0 } : { duration: 0.24, delay, ease: [0.25, 0.1, 0.25, 1] }}
     >
-      <GlassButton
-        size="sm"
-        type="button"
-        className={`course-fav${favorite ? ' on' : ''}`}
-        aria-pressed={favorite}
-        aria-label={favorite ? `取消收藏 ${name}` : `收藏 ${name}`}
-        title={favorite ? '取消收藏' : '收藏'}
-        onClick={() => {
-          toggleFavorite(name);
-        }}
-      >
-        <IconStar size={16} />
-      </GlassButton>
-      <Link
-        to={href}
-        className={`course-card${ready ? ' ready' : ''}`}
-        aria-label={ready ? `${name}，进入课程` : `${name}，查看资料统计`}
-      >
-        <span className="course-title">{name}</span>
-        {ready && (
-          <span className="course-go" aria-hidden="true">
-            →
-          </span>
-        )}
-      </Link>
+      {/* 课程卡：库的 GlassCard（clear 透明玻璃，背后是首页的彩色色带，卡的边缘折出颜色）。
+          整张卡是一个链接，星标按钮单独浮在右上角，两者互不嵌套（按钮不能放进链接里）。 */}
+      {/* tint 是玻璃盖住背景的程度（0 全透，1 全实），blur 是磨砂半径。
+          默认 0.85 / 3px 在浅灰网格上近乎实白；调到 0.25 / 0.5px，卡后的
+          网格与页面底色能透上来且几乎不糊，卡边仍留着折出来的轮廓。 */}
+      <GlassCard tint={0.25} blur={0.5} className={`course-card${ready ? ' ready' : ''}`}>
+        <Link to={href} className="course-card-link" aria-label={ready ? `${name}，进入课程` : `${name}，查看资料统计`}>
+          <span className="course-title">{name}</span>
+        </Link>
+        <button
+          type="button"
+          className={`course-fav${favorite ? ' on' : ''}`}
+          aria-pressed={favorite}
+          aria-label={favorite ? `取消收藏 ${name}` : `收藏 ${name}`}
+          title={favorite ? '取消收藏' : '收藏'}
+          onClick={() => {
+            toggleFavorite(name);
+          }}
+        >
+          <IconStar size={16} />
+        </button>
+      </GlassCard>
     </motion.div>
   );
 }
@@ -92,75 +89,6 @@ const HOME_SCROLL_KEY = 'home-scroll-y';
 const CONTRIB_LINKS: Record<string, string> = {
   SaltGardenia: 'https://saltgardenia.github.io/',
 };
-
-/**
- * 账目里的数字：整栏同时开数，一起从 0 数到终值，不做淡入/上移那套入场。
- * 已经有当天缓存时不等待，直接开数；稍后请求回来若数值变了，再从当前值补数上去。
- */
-function CountUp({ value, started }: { value: number; started: boolean }) {
-  const reduced = useReducedMotion();
-  const [shown, setShown] = useState(() => (reduced ? value : 0));
-  // 补数时要从「当前显示的值」接着数，不能回到 0
-  const shownRef = useRef(shown);
-
-  useEffect(() => {
-    const set = (v: number) => {
-      shownRef.current = v;
-      setShown(v);
-    };
-    if (reduced) {
-      set(value);
-      return;
-    }
-    if (!started) {
-      set(0);
-      return;
-    }
-    const controls = animate(shownRef.current, value, {
-      // 首次开数走完整节奏；后来刷新到新值只补一小段
-      duration: shownRef.current === 0 ? 0.9 : 0.35,
-      ease: [0.25, 0.1, 0.25, 1],
-      onUpdate: (v) => set(Math.round(v)),
-    });
-    return () => controls.stop();
-  }, [value, started, reduced]);
-
-  return <>{shown}</>;
-}
-
-/**
- * 访问量一行：数据在路上时只占住数字槽（不画任何色块），
- * 数据到达和其余数字一起开数。行盒始终由 <b> 决定，账目栏不会上下跳。
- */
-function VisitStat({
-  label,
-  value,
-  started,
-  group,
-}: {
-  label: string;
-  /** null：请求还没回来（空出数字槽）；数字：从 0 数到位 */
-  value: number | null | undefined;
-  started: boolean;
-  group?: boolean;
-}) {
-  return (
-    <div className={group ? 'hub-stat hub-stat-group' : 'hub-stat'}>
-      <span className="hub-stat-k">{label}</span>
-      <span className="hub-stat-leader" aria-hidden="true" />
-      <span className="hub-stat-v">
-        {/* 占位也用 <b>：字体行盒与数字完全一致，占位期和到位后行高、行位都不变 */}
-        {value == null ? (
-          <b aria-hidden="true">&#8203;</b>
-        ) : (
-          <b>
-            <CountUp value={value} started={started} />
-          </b>
-        )}
-      </span>
-    </div>
-  );
-}
 
 export default function CourseHubPage() {
   const toc = useToc();
@@ -175,31 +103,13 @@ export default function CourseHubPage() {
   const recentNames = useRecentCourses();
   // 收藏的课程（收藏先后序）；卡片星标与合并展示区共用
   const favs = useFavoriteCourses();
-  // 站点访问量（Supabase 计数；请求未到时先空出槽位，失败则不渲染）
-  const visits = useSiteVisits();
-  // 账目统一开数：有当天缓存就立即开数；没有就等访问量回来（或确认拿不到）再一起数。
-  // 请求特别慢、又没缓存时最多等 3s，宁可让这两项晚到，也不让整栏一直空着。
-  const [ledgerStarted, setLedgerStarted] = useState(!visits.pending || visits.visits != null);
-  useEffect(() => {
-    if (ledgerStarted) return;
-    if (!visits.pending || visits.visits) {
-      setLedgerStarted(true);
-      return;
-    }
-    const timer = window.setTimeout(() => setLedgerStarted(true), 3000);
-    return () => window.clearTimeout(timer);
-  }, [ledgerStarted, visits.pending, visits.visits]);
-
   // 置顶按钮：滚过约一屏内容后出现（rAF 节流，与在线练习页同款）
   const [showTop, setShowTop] = useState(false);
-  // 首屏向下提示：滚离顶部即退场（衔接 hero 与下方学期目录）
-  const [showHint, setShowHint] = useState(true);
   useEffect(() => {
     let raf = 0;
     const measure = () => {
       raf = 0;
-      setShowTop(window.scrollY > 800);
-      setShowHint(window.scrollY < 120);
+      setShowTop(window.scrollY > 120);
     };
     const onScroll = () => {
       // 首页滚动位置就地记录：只在用户真的滚首页时写，不依赖卸载时机
@@ -257,7 +167,7 @@ export default function CourseHubPage() {
     };
   }, []);
 
-  const { groups, stats } = useMemo(() => {
+  const groups = useMemo(() => {
     // catalog：学期 → 课程；已上线课程（registry）若不在 catalog 里则注入虚拟卡片
     const bySem = new Map<string, Card[]>();
     const push = (semester: string, c: Omit<Card, 'semester'>) => {
@@ -285,16 +195,7 @@ export default function CourseHubPage() {
       .filter((s) => bySem.has(s))
       .map((semester) => ({ semester, cards: bySem.get(semester)! }));
 
-    const sum = (k: 'total' | 'exams' | 'courseware') =>
-      catalog.reduce((acc, c) => acc + c[k], 0);
-    const stats = {
-      semesters: SEMESTERS.length,
-      courses: catalog.length,
-      files: sum('total'),
-      exams: sum('exams'),
-      courseware: sum('courseware'),
-    };
-    return { groups, stats };
+    return groups;
   }, []);
 
   const card = (c: Card, i: number) => (
@@ -382,62 +283,9 @@ export default function CourseHubPage() {
               </GlassButton>
             </motion.div>
           </div>
-          {/* 馆藏账目：标签在左、数目右对齐，虚点引导——目录卡的记数方式。
-              开数前只露标签与虚点（数字隐身），等访问量回来（或确认拿不到）后
-              整栏数字一起出现、一起数。 */}
-          <GlassCard className={`hub-hero-stats${ledgerStarted || reduced ? '' : ' is-waiting'}`}>
-            <div className="hub-stat">
-              <span className="hub-stat-k">学期</span>
-              <span className="hub-stat-leader" aria-hidden="true" />
-              <b>
-                <CountUp value={stats.semesters} started={ledgerStarted} />
-              </b>
-            </div>
-            <div className="hub-stat">
-              <span className="hub-stat-k">门课程</span>
-              <span className="hub-stat-leader" aria-hidden="true" />
-              <b>
-                <CountUp value={stats.courses} started={ledgerStarted} />
-              </b>
-            </div>
-            <div className="hub-stat hub-stat-group">
-              <span className="hub-stat-k">份文件</span>
-              <span className="hub-stat-leader" aria-hidden="true" />
-              <b>
-                <CountUp value={stats.files} started={ledgerStarted} />
-              </b>
-            </div>
-            <div className="hub-stat">
-              <span className="hub-stat-k">份课件</span>
-              <span className="hub-stat-leader" aria-hidden="true" />
-              <b>
-                <CountUp value={stats.courseware} started={ledgerStarted} />
-              </b>
-            </div>
-            <div className="hub-stat">
-              <span className="hub-stat-k">份试题</span>
-              <span className="hub-stat-leader" aria-hidden="true" />
-              <b>
-                <CountUp value={stats.exams} started={ledgerStarted} />
-              </b>
-            </div>
-            {visits.enabled && (visits.pending || visits.visits) && (
-              <>
-                <VisitStat label="累计访问量" value={visits.visits?.total} started={ledgerStarted} group />
-                <VisitStat label="今日访问量" value={visits.visits?.today} started={ledgerStarted} />
-              </>
-            )}
-          </GlassCard>
         </div>
-        {/* 名册：一条细线收住整页，贡献者在左，招呼在右 */}
+        {/* 名册：贡献者在左，招呼在右 */}
         <motion.div className="hub-hero-foot" {...rise(0.24)}>
-          <motion.span
-            className="hub-hero-rule"
-            aria-hidden="true"
-            initial={reduced ? undefined : { scaleX: 0 }}
-            animate={reduced ? undefined : { scaleX: 1 }}
-            transition={reduced ? undefined : { duration: 0.7, delay: 0.32, ease: [0.22, 1, 0.36, 1] }}
-          />
           <div className="hub-hero-credits">
             {contributors.length > 0 && (
               <div className="contrib-avatars">
@@ -451,28 +299,8 @@ export default function CourseHubPage() {
                 ))}
               </div>
             )}
-            <p className="hub-hero-welcome">欢迎 Issue &amp; PR</p>
           </div>
         </motion.div>
-        {/* 向下滚动提示：滚离首屏即退场 */}
-        <AnimatePresence>
-          {showHint && (
-            <motion.button
-              type="button"
-              className="hub-hero-scroll"
-              aria-label="查看下方课程目录"
-              initial={reduced ? { opacity: 0 } : { opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={reduced ? { opacity: 0 } : { opacity: 0, y: 6 }}
-              transition={{ duration: 0.25, ease: [0.25, 0.1, 0.25, 1], delay: 0.5 }}
-              onClick={() =>
-                document.getElementById('catalog')?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' })
-              }
-            >
-              <IconChevronDown size={18} />
-            </motion.button>
-          )}
-        </AnimatePresence>
       </section>
 
       <main className="hub-main" id="catalog">
@@ -488,16 +316,18 @@ export default function CourseHubPage() {
         <section className="hub-sem" aria-label="学习通题库">
           <div className="hub-sem-h">
             <h2>学习通题库</h2>
-            {/* 题库共站入口：紧跟标题的「更多」，新标签页打开，不离开首页 */}
-            <a
+            {/* 题库共站入口：紧跟标题的「更多」，新标签页打开，不离开首页。
+                外观交给库的 GlassButton（asChild 落在 <a> 上，仍是真外链）。 */}
+            <GlassButton
+              asChild
+              size="sm"
               className="hub-sem-more"
-              href="https://qbank.junpgle.me/"
-              target="_blank"
-              rel="noreferrer"
+              icon={<IconArrowUpRight />}
             >
-              更多
-              <IconArrowUpRight size={14} />
-            </a>
+              <a href="https://qbank.junpgle.me/" target="_blank" rel="noreferrer" draggable={false}>
+                更多
+              </a>
+            </GlassButton>
           </div>
           <div className="hub-grid">
             {QUIZ_COURSES.map((qc, i) => (
@@ -524,22 +354,12 @@ export default function CourseHubPage() {
         ))}
       </main>
       {/* 置顶按钮 */}
-      <AnimatePresence>
-        {showTop && (
-          <motion.button
-            type="button"
-            className="pq-top"
-            aria-label="回到顶部"
-            initial={reduced ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.9 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={reduced ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.9 }}
-            transition={{ type: 'spring', stiffness: 480, damping: 30 }}
-            onClick={() => window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })}
-          >
-            <IconChevronUp size={16} />
-          </motion.button>
-        )}
-      </AnimatePresence>
+      <MotionTopButton
+        show={showTop}
+        reduced={reduced}
+        onClick={() => window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })}
+        className="pq-top"
+      />
       <ContactCard open={contactOpen} onClose={() => setContactOpen(false)} />
     </div>
   );

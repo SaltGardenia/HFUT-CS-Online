@@ -103,9 +103,9 @@
 }
 
 /* ---------------------------------------------------------- 首屏 Hero
-   构图取「档案馆扉页」：左边刊头（站名 / 简介 / 入口），右边馆藏账目
-   （标签在左、数目右对齐，中间虚点引导），底边一条细线把贡献者名册收进来。
-   展示内容与旧的居中堆叠完全一致，只把数字从「一排大字」改回目录卡的记数方式。 */
+   构图取「档案馆扉页」：左边刊头（站名 / 简介 / 入口）。
+   右侧原有一张馆藏账目卡，已移除；两栏结构保留，用空列占位，
+   保证刊头宽度与标题字号不随这次删除而变。 */
 .hub-hero {
   position: relative;
   min-height: calc(100vh - var(--topbar-h));
@@ -144,7 +144,7 @@
     font-size: clamp(56px, 7.4vw, 72px);
   }
 }
-/* 桌面：右栏固定 336px，站名随视口放大，仍短于左栏宽度 */
+/* 桌面：右栏固定 336px（现为占位空列），站名随视口放大，仍短于左栏宽度 */
 @media (min-width: 1001px) {
   .hub-hero-name {
     font-size: clamp(56px, 7vw, 88px);
@@ -192,93 +192,16 @@
   color: var(--ink);
 }
 
-/* 馆藏账目：一行一项，标签—虚点—数目。玻璃、圆角由 GlassCard 提供，
-   这里只负责列排布与内距。 */
-.hub-hero-stats {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  box-sizing: border-box;
-  padding: 18px 22px;
-}
-
-.hub-hero-stats .hub-stat {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  /* 进了卡片之后整体更紧凑：行距收到 3px，靠分组留白拉出节奏 */
-  padding: 3px 0;
-  text-align: left;
-}
-/* 分三组（规模 / 资料量 / 访问量），靠留白分组，不再加线 */
-.hub-hero-stats .hub-stat-group {
-  margin-top: 14px;
-}
-
-.hub-hero-stats .hub-stat-k {
-  flex: none;
-  font-size: 13.5px;
-  color: var(--ink-2);
-}
-
-.hub-hero-stats .hub-stat-leader {
-  flex: 1;
-  min-width: 16px;
-  height: 2px;
-  /* 虚点引导：1px 圆点、5px 间距，落在文字基线上 */
-  background-image: radial-gradient(circle, color-mix(in srgb, var(--ink) 24%, transparent) 0.9px, transparent 1.1px);
-  background-size: 5px 2px;
-  background-repeat: repeat-x;
-  background-position: 0 0;
-}
-
-.hub-hero-stats .hub-stat b {
-  flex: none;
-  font-size: 28px;
-  font-weight: 600;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-  color: var(--ink);
-}
-
-/* 访问量的数字槽：占位与数字都落在同一格里。
-   两者都是 <b>，行盒同高，所以数字晚到也不会挤动账目栏。 */
-.hub-hero-stats .hub-stat-v {
-  flex: none;
-  display: inline-grid;
-  justify-items: end;
-}
-.hub-hero-stats .hub-stat-v > * {
-  grid-area: 1 / 1;
-}
-/* 等访问量回来时数字先隐身（行盒还在，布局不动），到齐后整栏一起露面、一起数 */
-.hub-hero-stats.is-waiting b {
-  visibility: hidden;
-}
-
-/* 名册：细线 + 头像 + 招呼，收住整页 */
+/* 名册：头像 + 招呼，收住整页 */
 .hub-hero-foot {
   position: relative;
   width: min(var(--measure-wide), 100%);
   margin: 64px auto 0;
-  padding-top: 20px;
 }
-.hub-hero-rule {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: var(--hairline);
-  transform-origin: left center;
-}
+/* 名册只剩贡献者头像一组 */
 .hub-hero-credits {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px 16px;
 }
 
 .contrib-avatars {
@@ -318,34 +241,6 @@
   object-fit: cover;
   border-radius: 50%;
 }
-.hub-hero-welcome {
-  margin: 0;
-  font-size: 12.5px;
-  color: var(--ink-3);
-}
-
-/* 向下滚动提示：纯图标，滚离首屏即退场 */
-.hub-hero-scroll {
-  position: absolute;
-  bottom: 22px;
-  left: calc(50% - 18px);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 999px;
-  color: var(--ink-3);
-  background: var(--panel);
-  border: 1px solid var(--hairline-soft);
-  box-shadow: var(--shadow-soft);
-  transition: color 140ms, border-color 140ms;
-}
-.hub-hero-scroll:hover {
-  color: var(--ink);
-  border-color: var(--hairline);
-}
-
 /* 窄屏：单栏，刊头在上、账目在下，账目拉满版心宽度 */
 @media (max-width: 1000px) {
   .hub-hero {
@@ -356,9 +251,6 @@
     gap: 36px;
     align-items: start;
   }
-  .hub-hero-stats .hub-stat b {
-    font-size: 24px;
-  }
   .hub-hero-foot {
     margin-top: 40px;
   }
@@ -368,11 +260,6 @@
   /* 手机：简介降到 14px，常见宽度（375 及以上）能排成一行；更窄时均分两行 */
   .hub-hero-sub {
     font-size: 14px;
-  }
-  .hub-hero-credits {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
   }
 }
 
@@ -386,8 +273,6 @@
   display: flex;
   align-items: baseline;
   gap: 12px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--hairline-soft);
 }
 .hub-sem-h h2 {
   margin: 0;
@@ -402,124 +287,98 @@
 }
 
 /* 分组标题旁的「更多」外链：胶囊钮紧跟在标题后；悬浮放大 + 外阴影，不铺色底 */
-.hub-sem-more {
-  display: inline-flex;
-  align-items: center;
+/* 分组标题旁的「更多」外链：外观是库的 GlassButton（sm），这里只负责
+   与标题基线对齐、退成次级文字色（不与标题抢视线） */
+.hub-sem-more[data-glass-host] {
   align-self: center;
-  gap: 4px;
-  height: 28px;
-  padding: 0 12px;
-  border-radius: 999px;
-  border: 1px solid var(--hairline);
-  background: var(--panel);
   color: var(--ink-2);
-  font-size: 13px;
   font-weight: 500;
   text-decoration: none;
-  white-space: nowrap;
-  transition:
-    transform 0.18s var(--press-ease),
-    box-shadow 0.18s var(--press-ease),
-    color 0.18s var(--press-ease);
-}
-.hub-sem-more svg {
-  color: var(--ink-3);
-  transition: color 0.18s var(--press-ease);
-}
-.hub-sem-more:hover {
-  transform: scale(1.04);
-  box-shadow: var(--shadow-1);
-  color: var(--ink);
-}
-.hub-sem-more:hover svg {
-  color: var(--ink);
-}
-.hub-sem-more:active {
-  transform: scale(0.97);
-  transition-duration: 0.06s;
 }
 
 .hub-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(232px, 1fr));
-  gap: 14px;
+  /* 竖卡：版心 1120 下排 4 张（每张约 256）；更窄时自动降到 3 / 2 张。
+     下限按 240 取：4 列需要 4×240 + 3×32 = 1056 ≤ 1120。 */
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  /* 卡片之间留出等距：竖卡上下也有厚度，行距与列距取同一个量级 */
+  gap: 16px 20px;
   margin-top: 18px;
 }
 
 /* ---------------------------------------------------------- 课程卡片 */
-/* 两张并排的独立按钮：左圆收藏、右课程名。网格按等高排布，两栏都是整卡高度。 */
+/* 一张竖排卡片：库的 GlassCard（clear 透明玻璃），课程名是铺满卡面的链接，
+   星标浮在右上角。卡的透明度、折边、投影全部由库给，这里只管面积与排版。 */
 .course-cell {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 8px;
   min-width: 0;
+  display: flex;
 }
-/* 课程名按钮：单行，课程名 + 进入箭头，纵向空间尽量压缩 */
 .course-card {
   position: relative;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 10px;
-  height: 100%;
-  padding: 10px 16px;
-  background: var(--panel);
-  border: 1px solid var(--hairline-soft);
-  border-radius: var(--r-l);
-  text-decoration: none;
-  color: var(--ink);
-  transition:
-    transform 0.18s var(--press-ease),
-    box-shadow 0.18s var(--press-ease),
-    border-color 0.18s var(--press-ease),
-    background-color 0.18s var(--press-ease);
-}
-.course-card:hover {
-  transform: translateY(-2px) scale(1.01);
-  box-shadow: var(--shadow-2);
-  border-color: var(--hairline);
-  background: var(--panel-strong);
-}
-.course-card:active {
-  transform: scale(0.98);
-  transition-duration: 0.06s;
-}
-
-.course-title {
-  min-width: 0; /* 超长课程名换行而不是顶开箭头 */
-  font-size: 15px;
-  font-weight: 600;
-}
-.course-go {
-  flex: none;
-  margin-left: auto;
-  color: var(--accent);
+  width: 100%;
+  min-width: 0;
+  border-radius: 22px;
   transition: transform 0.18s var(--press-ease);
 }
-.course-card.ready:hover .course-go {
-  transform: translateX(3px);
+.course-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-2);
 }
-/* 收藏：库的圆形按钮（宽度 = size 高度，内边距归零；圆角由组件自带），
-   只负责把星标居中并给出 1:1 的点击区。 */
-.course-fav[data-glass-host] {
-  width: 40px;
-  min-width: 40px;
-  height: 100%;
-  padding-inline: 0 !important;
-  flex: none;
+/* 课程名：单行，垂直居中；左侧留出星标的位置 */
+.course-card-link {
+  display: flex;
+  align-items: center;
+  min-height: 56px;
+  padding: 0 16px 0 44px;
+  border-radius: inherit;
+  text-decoration: none;
+  color: var(--ink);
 }
-.course-fav[data-glass-host] svg {
+.course-title {
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+}
+/* 收藏星标：卡面左侧的小圆钮，垂直居中（不是玻璃，玻璃在它下面会造成第二重轮廓） */
+.course-fav {
+  position: absolute;
+  top: 50%;
+  left: 8px;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink-3);
+  cursor: pointer;
+  transition: background-color 0.16s var(--press-ease), color 0.16s var(--press-ease);
+}
+.course-fav:hover {
+  background: var(--panel-2);
+  color: var(--ink);
+}
+.course-fav:focus-visible {
+  outline: 2px solid var(--deck-accent, var(--accent));
+  outline-offset: 1px;
+}
+.course-fav svg {
   width: 16px;
   height: 16px;
 }
 /* 收藏态：星标变实心 + 主题红。
-   color 要写到按钮上（玻璃会自带 text-neutral-*，这里取站点色覆盖）；
    fill 要显式写出来——图标自身带 fill="none"，继承不给它。 */
-.course-fav.on[data-glass-host],
-.course-fav.on[data-glass-host]:hover {
+.course-fav.on,
+.course-fav.on:hover {
   color: var(--accent);
 }
-.course-fav.on[data-glass-host] svg {
+.course-fav.on svg {
   fill: var(--accent);
 }
 /* 未上线卡片弱化：鼠标悬停仍是链接反馈，但视觉重量低于已上线课程 */
@@ -682,8 +541,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .course-card,
-  .course-go {
+  .course-card {
     transition-duration: 0s;
   }
 }

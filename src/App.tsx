@@ -2,7 +2,6 @@ import { lazy, Suspense, useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import CourseHubPage from './pages/CourseHubPage';
 import CourseStubPage from './pages/CourseStubPage';
-import { recordSiteVisit } from './lib/visits';
 import { renameUserCourseNames } from './lib/sync/local';
 import { useHistoryRecorder } from './lib/navigationHistory';
 import { useGlassThemeRefresh } from './lib/useGlassThemeRefresh';
@@ -76,25 +75,24 @@ function LegacyDeckRedirect() {
  */
 export default function App() {
   const { pathname } = useLocation();
-  // 双色光晕只属于首页；课程页用纯色空白底，不沿用首页的装饰背景
+  // 网格背景只属于首页；课程页保持纯色空白底
   const isHub = pathname === '/';
 
   // 历史栈：每次路由变化记录当前页，供顶栏「返回上一级」判断上一步是否就是父页面
   useHistoryRecorder();
 
-  // 主题 / 课程色切换后让玻璃控件重新取样，否则它们的 canvas 要等悬浮才跟上新主题
+  // 切主题 / 课程色后让玻璃控件重新取样，否则它们的 tone 与取样色停在旧主题上
   useGlassThemeRefresh();
 
-  // 每次打开站点上报一次访问（首页数字行展示累计/今日访问量；未配置数据库时静默跳过）
+  // 启动时做一次本地数据归一（不涉及网络请求）
   useEffect(() => {
-    void recordSiteVisit();
     // 学习通题库课程改名：把历史收藏/最近查看里的旧名称归一到现名（幂等）
     renameUserCourseNames((name) => QUIZ_LEGACY_NAMES[name] ?? name);
   }, []);
 
   return (
     <>
-      {/* 双色光晕背景：仅首页最底层（CSS 在 base.css） */}
+      {/* 网格背景：仅首页最底层（CSS 在 base.css） */}
       {isHub && <div className="bg-grid" aria-hidden="true" />}
       <Suspense fallback={null}>
       <Routes>
