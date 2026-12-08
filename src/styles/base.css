@@ -340,6 +340,7 @@ svg {
 }
 /* 左上角两枚返回胶囊的容器：两枚胶囊并排，悬停提示（title 浮层）以各自胶囊定位 */
 .back-nav {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -393,11 +394,12 @@ svg {
   opacity: 0;
   transition: none;
 }
-/* 后退键长按（或右键 / 方向键）弹出的最近记录：实底小卡，条目由近及远。
-   left 由 BackNav 换算到后退键容器坐标并按视口夹住，不按胶囊宽度写死 */
+/* 历史键点开的面板：实底小卡，条目由近及远。
+   定位挂在 .back-nav（两枚按钮的共同祖先），左缘与返回键对齐。 */
 .history-menu {
   position: absolute;
   top: calc(100% + 10px);
+  left: 0;
   z-index: 95;
   width: 288px;
   max-width: calc(100vw - 24px);
@@ -411,7 +413,9 @@ svg {
   box-shadow: var(--shadow-2);
 }
 .history-item {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   width: 100%;
   padding: 8px 10px;
   border: 0;
@@ -435,9 +439,31 @@ svg {
 }
 .history-item-title {
   display: block;
+  min-width: 0;
+  flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* 最近一条右侧的「上一步」小标签 */
+.history-item-tag {
+  margin-left: auto;
+  padding-left: 8px;
+  font-size: 0.6875rem;
+  font-weight: 400;
+  opacity: 0.6;
+}
+/* 最后一条「回到站点首页」与上面隔开 */
+.history-sep {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--hairline-soft);
+}
+.history-empty {
+  margin: 0;
+  padding: 8px 10px;
+  font-size: 0.8125rem;
+  color: var(--ink-3);
 }
 @media (prefers-reduced-motion: reduce) {
   .back-nav > .topbar-up::after,
@@ -601,10 +627,10 @@ svg {
 .deck-tab-group > .deck-tab::after {
   display: none;
 }
+/* 菜单挂在 body 上（portal）：导航条为容纳过多 tab 开了 overflow-x:auto，
+   子元素会被裁掉。位置由 TopBar 按按钮算好写进 style。 */
 .deck-menu {
-  position: absolute;
-  top: calc(100% + 8px);
-  left: 50%;
+  position: fixed;
   transform: translateX(-50%);
   min-width: 180px;
   padding: 6px;
@@ -623,21 +649,19 @@ svg {
 }
 /* 覆盖按钮与菜单之间的 8px 空隙：指针从按钮滑到菜单时不会落到分组之外，
    配合 JS 的收起宽限期，菜单不会「还没点到就收回」 */
-.deck-menu::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: -8px;
-  height: 8px;
-}
 .deck-menu-item {
   display: flex;
   align-items: center;
   padding: 7px 10px;
   border-radius: 8px;
+  /* 条目是 <button>：清掉浏览器默认外观，与相邻 tab 同一套排版 */
+  width: 100%;
   border: 1px solid transparent;
+  background: transparent;
+  font: inherit;
   font-size: 0.8438rem;
+  text-align: start;
+  cursor: pointer;
   color: var(--ink-2);
   text-decoration: none;
   white-space: nowrap;
@@ -1239,19 +1263,38 @@ svg {
 @media (max-width: 480px) {
   .page .pq-ask-ai .ask-ai-current { display: none; }
 }
-/* 按钮组是库的原生外观：这里只调文字与主按钮的强调色，不再画边框和底色，
-   否则会和玻璃自己的轮廓叠成第二道白光。 */
-.page .ask-ai-group { font-family: inherit; }
+/* 两个并列的玻璃按钮：主入口在左、平台菜单在右。
+   间距 6px —— 再近两块玻璃会开始粘连（COHESION），再远又不像一对。 */
+.page .ask-ai-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: inherit;
+}
 /* 正文里的链接规则（下方 .page a:not(...)）会把文字染成课程主题色、并补上 padding，
    但玻璃本体是白底，两者撞在一起看不清，内边距还会挤歪按钮：按钮上的链接走玻璃自己的样式。
-   主链接已列进那条规则的排除名单；这里再兜一层，覆盖:visited 与悬停。 */
-.page .ask-ai-group a,
-.page .ask-ai-group a:visited,
-.page .ask-ai-group a:hover {
+   主链接已列进那条规则的排除名单；这里再兜一层，覆盖:visited 与悬停。
+   （不写 padding: 0——那会把玻璃按钮自己的内距一起清掉，文字顶到边缘甚至溢出。） */
+.page .ask-ai-bar a,
+.page .ask-ai-bar a:visited,
+.page .ask-ai-bar a:hover {
   color: inherit;
   text-decoration: none;
-  padding: 0;
   margin: 0;
+}
+/* 主按钮：宽度按内容来，内距按 sm 规格 */
+.page .ask-ai-bar .ask-ai-primary-glass[data-glass-host] {
+  padding-inline: 14px;
+  flex: none;
+  width: auto;
+  min-width: max-content;
+  white-space: nowrap;
+}
+/* 菜单钮：方形小钮，只放一个箭头 */
+.page .ask-ai-toggle-glass[data-glass-host] {
+  width: 28px;
+  min-width: 28px;
+  padding-inline: 0 !important;
 }
 .page .ask-ai-label { font-weight: 500; }
 .page .ask-ai-current {

@@ -25,8 +25,8 @@ type PathLocation = {
   state?: unknown;
 };
 
-/** 后退键长按菜单最多列几条 */
-export const RECENT_LIMIT = 8;
+/** 顶栏「最近查看」面板最多列几条 */
+export const RECENT_LIMIT = 3;
 
 export interface HistoryEntry {
   /** 历史条目序号 */

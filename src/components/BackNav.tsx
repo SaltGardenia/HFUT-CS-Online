@@ -1,26 +1,30 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { IconArrowCornerUpLeft, IconHistory } from './icons';
 import { backTargetFor } from '../lib/routeHierarchy';
 import { recentHistoryEntries, type HistoryEntry } from '../lib/navigationHistory';
 import { GlassButton } from './liquid-glass';
-import { GlassMenu, GlassMenuContent, GlassMenuItem, GlassMenuSeparator, GlassMenuTrigger } from './liquid-glass/glass-menu';
 
 /**
  * 顶栏左侧并列的两枚按钮（同款胶囊，图标区分）：
  *
  * - 返回（折回箭头）：按层级退回，不是浏览器后退。课程内任何页面（章节 / 练习 / 附件 /
  *   可视化…）一律回到站点首页，与进来时的顺序无关；站点首页没有可退之处，按钮置灰。
- * - 历史（时钟 + 列表）：点开库的 GlassMenu，列出最近停留过的页面，选一条即回去。
+ * - 历史（时钟 + 列表）：点一下展开最近停留过的页面，选一条即回去。
  *
- * 路由一变就收起菜单：列表里的条目已经不一样了。
+ * 两枚都是普通 GlassButton，历史的下拉是自绘面板：库的 GlassMenu 打开时会把触发按钮
+ * 「变成」菜单（按钮本身隐藏），而这里要按钮常驻、面板在下方展开，两者共存。
+ * 点按钮开合，点外面 / Esc / 选中条目都收起。
+ *
+ * 路由一变就收起：列表里的条目已经不一样了。
  */
 export default function BackNav() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  /** 展开时抓一次快照：菜单开着的时候历史不会再变 */
+  /** 展开时抓一次快照：面板开着的时候历史不会再变 */
   const [entries, setEntries] = useState<HistoryEntry[]>([]);
+  const wrapRef = useRef<HTMLDivElement>(null);
 
   const target = backTargetFor(pathname);
 
@@ -28,9 +32,28 @@ export default function BackNav() {
     setOpen(false);
   }, [pathname]);
 
-  const openHistory = (next: boolean) => {
-    if (next) setEntries(recentHistoryEntries());
-    setOpen(next);
+  // 点外面 / Esc 收起
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: globalThis.MouseEvent) => {
+      if (!wrapRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  const toggleHistory = () => {
+    setOpen((was) => {
+      if (!was) setEntries(recentHistoryEntries());
+      return !was;
+    });
   };
 
   /** 跳回某条历史：按条目序号算步数，一次退到位 */
@@ -41,7 +64,7 @@ export default function BackNav() {
   };
 
   return (
-    <div className="back-nav">
+    <div className="back-nav" ref={wrapRef}>
       <GlassButton
         size="sm"
         className="topbar-icon-btn topbar-up"
@@ -52,29 +75,48 @@ export default function BackNav() {
         icon={<IconArrowCornerUpLeft size={18} />}
       />
 
-      <GlassMenu open={open} onOpenChange={openHistory}>
-        <GlassMenuTrigger aria-label="最近查看" title="最近查看" className="topbar-icon-btn topbar-history">
-          <IconHistory size={18} />
-        </GlassMenuTrigger>
-        <GlassMenuContent align="start" className="history-menu-glass">
+      <GlassButton
+        type="button"
+        size="sm"
+        className="topbar-icon-btn topbar-history"
+        aria-label="最近查看"
+        title="最近查看"
+        aria-haspopup="true"
+        aria-expanded={open}
+        onClick={toggleHistory}
+        icon={<IconHistory size={18} />}
+      />
+
+      {open && (
+        <div className="history-menu" role="menu" aria-label="最近查看">
           {entries.length === 0 && <p className="history-empty">还没有浏览记录</p>}
           {entries.map((entry, i) => (
-            <GlassMenuItem
+            <button
               key={`${entry.idx}-${entry.path}`}
-              onSelect={() => jumpBack(entry)}
+              type="button"
+              role="menuitem"
               title={entry.title || entry.path}
               className={`history-item${i === 0 ? ' nearest' : ''}`}
+              onClick={() => jumpBack(entry)}
             >
               <span className="history-item-title">{entry.title || entry.path}</span>
               {i === 0 && <span className="history-item-tag">上一步</span>}
-            </GlassMenuItem>
+            </button>
           ))}
-          <GlassMenuSeparator />
-          <GlassMenuItem onSelect={() => navigate('/')} className="history-item">
+          <div className="history-sep" role="separator" />
+          <button
+            type="button"
+            role="menuitem"
+            className="history-item"
+            onClick={() => {
+              setOpen(false);
+              navigate('/');
+            }}
+          >
             <span className="history-item-title">回到站点首页</span>
-          </GlassMenuItem>
-        </GlassMenuContent>
-      </GlassMenu>
+          </button>
+        </div>
+      )}
     </div>
   );
 }

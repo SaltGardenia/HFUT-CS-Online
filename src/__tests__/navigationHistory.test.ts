@@ -85,16 +85,16 @@ describe('历史路径记忆', () => {
 });
 
 describe('后退键长按的最近记录', () => {
-  it('由近及远列出已访问的页面，带标题；最多 8 条', () => {
+  it('由近及远列出已访问的页面，带标题；最多 3 条', () => {
     for (let i = 0; i <= 10; i += 1) {
       setHistoryIndex(i);
       recordHistoryEntry({ ...at(i === 0 ? '/' : `/os/chapter/ch${i}`), state: `标题 ${i}` });
     }
     setHistoryIndex(10);
     const entries = recentHistoryEntries();
-    expect(entries).toHaveLength(8);
+    expect(entries).toHaveLength(3);
     expect(entries[0]).toMatchObject({ idx: 9, path: '/os/chapter/ch9', title: '标题 9' });
-    expect(entries[7].idx).toBe(2);
+    expect(entries[2].idx).toBe(7);
   });
 
   it('退回历史后前进分支作废，最近记录只留当前条目之前的页', () => {

@@ -92,11 +92,12 @@ describe('顶栏：返回 + 历史', () => {
     expect(where()).toBe('/account|PUSH');
   });
 
-  it('两枚按钮各自的提示与图标；历史键带菜单语义', () => {
+  it('两枚按钮各自的提示与图标；历史键是展开面板的开关', () => {
     const { up, history } = show(['/net/deck/ch1']);
     expect(up().getAttribute('title')).toBe('返回：首页');
     expect(history().getAttribute('title')).toBe('最近查看');
-    expect(history().getAttribute('aria-haspopup')).toBe('menu');
+    // 自绘面板而非库菜单：按钮常驻，用 aria-expanded 表示开合
+    expect(history().getAttribute('aria-expanded')).toBe('false');
   });
 
   it('历史菜单列出最近停留的页面，选一条退到那一步', () => {

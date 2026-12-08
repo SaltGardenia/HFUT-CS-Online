@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { GlassButtonGroup, GlassButtonGroupItem, GlassButtonGroupSeparator, GlassSwap } from './liquid-glass';
+import { GlassButton, GlassSwap } from './liquid-glass';
 
 /**
  * 章节标题右侧的「问问 AI」按钮。
@@ -57,11 +57,17 @@ export default function AskAiButton({
 
   // 主按钮：渲染成真链接。库的 render 合并顺序是「工具栏 props 在前、你的元素 props 在后」，
   // 所以 className / title / aria-label / onClick 要写在 <a> 上，写在 Item 上会被元素覆盖掉。
+  // 两个独立按钮并列：左边是「问问 AI <平台>」主入口，右边是一枚单独的菜单按钮。
+  // 之前用一个 Button Group 把两者裹在同一块玻璃里（中间加分隔线），现在拆开，
+  // 各自是一块玻璃，中间留 6px —— 低于 6px 两块玻璃会开始粘连。
   return (
-    <GlassButtonGroup aria-label="问问 AI" size="sm" className="ask-ai-group">
-      <GlassButtonGroupItem linkAs>
+    <div className="ask-ai-bar" role="group" aria-label="问问 AI">
+      <GlassButton
+        asChild
+        size="sm"
+        className="ask-ai-primary-glass"
+      >
         <a
-          className="ask-ai-primary-glass"
           href={view.href}
           target="_blank"
           rel="noopener noreferrer"
@@ -77,18 +83,20 @@ export default function AskAiButton({
             <span className="ask-ai-current">{view.providerName}</span>
           </GlassSwap>
         </a>
-      </GlassButtonGroupItem>
-      <GlassButtonGroupSeparator />
-      <GlassButtonGroupItem
+      </GlassButton>
+      <GlassButton
+        type="button"
+        size="sm"
         className="ask-ai-toggle-glass"
         aria-label="选择 AI 平台"
+        aria-haspopup="menu"
         aria-expanded={view.open}
         onClick={onToggle}
       >
         <GlassSwap>
           <ChevronGlyph />
         </GlassSwap>
-      </GlassButtonGroupItem>
-    </GlassButtonGroup>
+      </GlassButton>
+    </div>
   );
 }
