@@ -461,7 +461,14 @@
 }
 
 /* ---------------------------------------------------------- 课程卡片 */
-/* 单行卡片：星标 + 课程名 + 进入箭头（左侧固定留出星标位），纵向空间尽量压缩 */
+/* 两张并排的独立按钮：左圆收藏、右课程名。网格按等高排布，两栏都是整卡高度。 */
+.course-cell {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+}
+/* 课程名按钮：单行，课程名 + 进入箭头，纵向空间尽量压缩 */
 .course-card {
   position: relative;
   display: flex;
@@ -469,7 +476,7 @@
   align-items: center;
   gap: 10px;
   height: 100%;
-  padding: 14px 16px 14px 44px;
+  padding: 10px 16px;
   background: var(--panel);
   border: 1px solid var(--hairline-soft);
   border-radius: var(--r-l);
@@ -506,41 +513,28 @@
 .course-card.ready:hover .course-go {
   transform: translateX(3px);
 }
-/* 卡片容器：给收藏星标提供定位锚点 */
-.course-cell {
-  position: relative;
+/* 收藏：库的圆形按钮（宽度 = size 高度，内边距归零；圆角由组件自带），
+   只负责把星标居中并给出 1:1 的点击区。 */
+.course-fav[data-glass-host] {
+  width: 40px;
+  min-width: 40px;
+  height: 100%;
+  padding-inline: 0 !important;
+  flex: none;
 }
-/* 收藏星标：课程名左侧竖直居中，Link 的兄弟节点（不嵌套可点击元素）；悬浮只放大变色不铺底 */
-.course-fav {
-  position: absolute;
-  top: calc(50% - 14px);
-  left: 9px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: none;
-  color: var(--ink-3);
-  cursor: pointer;
-  transition: color 140ms var(--press-ease), transform 140ms var(--press-ease);
+.course-fav[data-glass-host] svg {
+  width: 16px;
+  height: 16px;
 }
-.course-fav:hover {
-  color: var(--accent);
-  transform: scale(1.15);
-}
-.course-fav:active {
-  transform: scale(0.88);
-}
-/* 收藏态：填充 + 主题红 */
-.course-fav.on {
+/* 收藏态：星标变实心 + 主题红。
+   color 要写到按钮上（玻璃会自带 text-neutral-*，这里取站点色覆盖）；
+   fill 要显式写出来——图标自身带 fill="none"，继承不给它。 */
+.course-fav.on[data-glass-host],
+.course-fav.on[data-glass-host]:hover {
   color: var(--accent);
 }
-.course-fav.on svg {
-  fill: currentColor;
+.course-fav.on[data-glass-host] svg {
+  fill: var(--accent);
 }
 /* 未上线卡片弱化：鼠标悬停仍是链接反馈，但视觉重量低于已上线课程 */
 .course-card:not(.ready) .course-title {

@@ -11,6 +11,7 @@ import { contributors } from '../content/contributors';
 import ContactCard from '../components/ContactCard';
 import { IconArrowUpRight, IconChevronDown, IconChevronUp, IconGitHub, IconStar } from '../components/icons';
 import { toggleFavorite } from '../lib/favoriteCourses';
+import { GlassButton } from '../components/liquid-glass';
 import { useToc } from '../lib/toc';
 import { QUIZ_COURSES, QUIZ_ROUTE_BY_ANY_NAME } from '../content/quizbank';
 
@@ -25,6 +26,63 @@ interface Card {
   name: string;
   href: string;
   ready: boolean;
+}
+
+/**
+ * 首页课程卡：两个并排的独立按钮——
+ * 左边圆形星标只管收藏，右边课程名按钮负责进入课程。
+ * 拆成两个按钮（而不是一个大按钮里带星标）是为了让收藏与进入各自有独立的点击区、
+ * 独立的可访问名与焦点位；外层只是布局容器。
+ */
+function CourseTile({
+  name,
+  href,
+  ready,
+  favorite,
+  reduced,
+  delay,
+}: {
+  name: string;
+  href: string;
+  ready: boolean;
+  favorite: boolean;
+  reduced: boolean;
+  delay: number;
+}) {
+  return (
+    <motion.div
+      className="course-cell"
+      initial={reduced ? undefined : { opacity: 0, y: 10 }}
+      animate={reduced ? undefined : { opacity: 1, y: 0 }}
+      transition={reduced ? { duration: 0 } : { duration: 0.24, delay, ease: [0.25, 0.1, 0.25, 1] }}
+    >
+      <GlassButton
+        size="sm"
+        type="button"
+        className={`course-fav${favorite ? ' on' : ''}`}
+        aria-pressed={favorite}
+        aria-label={favorite ? `取消收藏 ${name}` : `收藏 ${name}`}
+        title={favorite ? '取消收藏' : '收藏'}
+        onClick={() => {
+          toggleFavorite(name);
+        }}
+      >
+        <IconStar size={16} />
+      </GlassButton>
+      <Link
+        to={href}
+        className={`course-card${ready ? ' ready' : ''}`}
+        aria-label={ready ? `${name}，进入课程` : `${name}，查看资料统计`}
+      >
+        <span className="course-title">{name}</span>
+        {ready && (
+          <span className="course-go" aria-hidden="true">
+            →
+          </span>
+        )}
+      </Link>
+    </motion.div>
+  );
 }
 
 const REPO_URL = 'https://github.com/SaltGardenia/HFUT-CS-Online';
@@ -239,40 +297,17 @@ export default function CourseHubPage() {
     return { groups, stats };
   }, []);
 
-  const card = (c: Card, i: number) => {
-    const fav = favs.includes(c.name);
-    return (
-      <motion.div
-        key={c.name}
-        className="course-cell"
-        initial={reduced ? undefined : { opacity: 0, y: 10 }}
-        animate={reduced ? undefined : { opacity: 1, y: 0 }}
-        transition={reduced ? { duration: 0 } : { duration: 0.24, delay: Math.min(i * 0.03, 0.24), ease: [0.25, 0.1, 0.25, 1] }}
-      >
-        <Link
-          to={c.href}
-          className={`course-card${c.ready ? ' ready' : ''}`}
-          aria-label={c.ready ? `${c.name}，进入课程` : `${c.name}，查看资料统计`}
-        >
-          <span className="course-title">{c.name}</span>
-          {c.ready && <span className="course-go" aria-hidden="true">→</span>}
-        </Link>
-        {/* 收藏按钮：卡片 Link 的兄弟节点，避免嵌套可点击元素 */}
-        <button
-          type="button"
-          className={`course-fav${fav ? ' on' : ''}`}
-          aria-pressed={fav}
-          aria-label={fav ? `取消收藏 ${c.name}` : `收藏 ${c.name}`}
-          title={fav ? '取消收藏' : '收藏'}
-          onClick={() => {
-            toggleFavorite(c.name);
-          }}
-        >
-          <IconStar size={16} />
-        </button>
-      </motion.div>
-    );
-  };
+  const card = (c: Card, i: number) => (
+    <CourseTile
+      key={c.name}
+      name={c.name}
+      href={c.href}
+      ready={c.ready}
+      favorite={favs.includes(c.name)}
+      reduced={!!reduced}
+      delay={Math.min(i * 0.03, 0.24)}
+    />
+  );
 
   // 首屏 hero 的分节淡入（reduced-motion 下直接呈现）
   const rise = (delay: number) =>
@@ -457,35 +492,15 @@ export default function CourseHubPage() {
           </div>
           <div className="hub-grid">
             {QUIZ_COURSES.map((qc, i) => (
-              <motion.div
+              <CourseTile
                 key={qc.slug}
-                className="course-cell"
-                initial={reduced ? undefined : { opacity: 0, y: 10 }}
-                animate={reduced ? undefined : { opacity: 1, y: 0 }}
-                transition={reduced ? { duration: 0 } : { duration: 0.24, delay: Math.min(0.06 + i * 0.03, 0.24), ease: [0.25, 0.1, 0.25, 1] }}
-              >
-                <Link
-                  to={`/quiz/${qc.slug}`}
-                  className="course-card ready"
-                  aria-label={`${qc.name}，进入课程`}
-                >
-                  <span className="course-title">{qc.name}</span>
-                  <span className="course-go" aria-hidden="true">→</span>
-                </Link>
-                {/* 收藏按钮：卡片 Link 的兄弟节点，与学期课程卡同款 */}
-                <button
-                  type="button"
-                  className={`course-fav${favs.includes(qc.name) ? ' on' : ''}`}
-                  aria-pressed={favs.includes(qc.name)}
-                  aria-label={favs.includes(qc.name) ? `取消收藏 ${qc.name}` : `收藏 ${qc.name}`}
-                  title={favs.includes(qc.name) ? '取消收藏' : '收藏'}
-                  onClick={() => {
-                    toggleFavorite(qc.name);
-                  }}
-                >
-                  <IconStar size={16} />
-                </button>
-              </motion.div>
+                name={qc.name}
+                href={`/quiz/${qc.slug}`}
+                ready
+                favorite={favs.includes(qc.name)}
+                reduced={!!reduced}
+                delay={Math.min(0.06 + i * 0.03, 0.24)}
+              />
             ))}
           </div>
         </section>
