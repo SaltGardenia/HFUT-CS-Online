@@ -167,66 +167,52 @@
   margin-top: 28px;
 }
 
-/* Hero 按钮（GitHub 仓库 / 联系作者）。GitHub 是主入口，实底反白 */
-.hub-cta {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+/* Hero 两个入口按钮：尺寸与材质由 GlassButton 提供，这里只调字号与图标间距；
+   GitHub 是主入口，tinted 取下面这层实底反白。 */
+.hub-cta-glass[data-glass-host] {
   height: 38px;
-  padding: 0 18px;
-  border-radius: 999px;
-  border: 1px solid var(--hairline);
-  background: var(--panel);
-  color: var(--ink);
-  font-family: inherit;
+  padding-inline: 18px;
+  gap: 7px;
   font-size: 14px;
   font-weight: 500;
-  text-decoration: none;
-  cursor: pointer;
-  gap: 7px;
-  transition:
-    transform 0.18s var(--press-ease),
-    box-shadow 0.18s var(--press-ease),
-    background-color 0.18s var(--press-ease);
 }
-.hub-cta:hover {
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-1);
-  background: var(--panel-strong);
-}
-.hub-cta:active {
-  transform: scale(0.97);
-  transition-duration: 0.06s;
-}
-/* 主按钮排在基础按钮之后：同特异性下用顺序覆盖悬浮底色 */
-.hub-cta-main,
-.hub-cta-main:hover {
+.hub-cta-main[data-glass-host] {
   background: var(--ink);
-  border-color: var(--ink);
   color: var(--bg);
   font-weight: 600;
 }
-.hub-cta-main:hover {
-  box-shadow: var(--shadow-2);
+/* 暗色下 --ink 变成近白：主入口改为白底深字，对比度与亮色下一致 */
+[data-theme='dark'] .hub-cta-main[data-glass-host] {
+  background: #f5f5f7;
+  color: #1d1d1f;
+}
+/* 次入口：clear 玻璃在亮色下几乎透明，补一层站点面板底色，与顶栏胶囊一致 */
+.hub-cta-glass:not(.hub-cta-main)[data-glass-host] {
+  background: var(--panel-solid);
+  color: var(--ink);
 }
 
-/* 馆藏账目：一行一项，标签—虚点—数目 */
+/* 馆藏账目：一行一项，标签—虚点—数目。玻璃、圆角由 GlassCard 提供，
+   这里只负责列排布与内距。 */
 .hub-hero-stats {
   display: flex;
   flex-direction: column;
   width: 100%;
+  box-sizing: border-box;
+  padding: 18px 22px;
 }
 
 .hub-hero-stats .hub-stat {
   display: flex;
   align-items: baseline;
   gap: 10px;
-  padding: 5px 0;
+  /* 进了卡片之后整体更紧凑：行距收到 3px，靠分组留白拉出节奏 */
+  padding: 3px 0;
   text-align: left;
 }
 /* 分三组（规模 / 资料量 / 访问量），靠留白分组，不再加线 */
 .hub-hero-stats .hub-stat-group {
-  margin-top: 18px;
+  margin-top: 14px;
 }
 
 .hub-hero-stats .hub-stat-k {

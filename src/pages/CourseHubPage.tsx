@@ -11,7 +11,7 @@ import { contributors } from '../content/contributors';
 import ContactCard from '../components/ContactCard';
 import { IconArrowUpRight, IconChevronDown, IconChevronUp, IconGitHub, IconStar } from '../components/icons';
 import { toggleFavorite } from '../lib/favoriteCourses';
-import { GlassButton } from '../components/liquid-glass';
+import { GlassButton, GlassCard } from '../components/liquid-glass';
 import { useToc } from '../lib/toc';
 import { QUIZ_COURSES, QUIZ_ROUTE_BY_ANY_NAME } from '../content/quizbank';
 
@@ -363,20 +363,29 @@ export default function CourseHubPage() {
             <motion.p className="hub-hero-sub" {...rise(0.06)}>
               汇总合肥工业大学计算机与信息学院的在线课程资料
             </motion.p>
+            {/* 入口按钮：库的 GlassButton。GitHub 是主入口，给实底反白；
+                联系作者是次入口，用默认的 clear 玻璃。 */}
             <motion.div className="hub-hero-links" {...rise(0.12)}>
-              <a className="hub-cta hub-cta-main" href={REPO_URL} target="_blank" rel="noreferrer">
-                <IconGitHub size={16} />
-                Github
-              </a>
-              <button type="button" className="hub-cta" onClick={() => setContactOpen(true)}>
+              <GlassButton
+                asChild
+                material="tinted"
+                className="hub-cta-glass hub-cta-main"
+                icon={<IconGitHub size={16} />}
+                iconPosition="start"
+              >
+                <a href={REPO_URL} target="_blank" rel="noreferrer">
+                  Github
+                </a>
+              </GlassButton>
+              <GlassButton type="button" className="hub-cta-glass" onClick={() => setContactOpen(true)}>
                 联系作者
-              </button>
+              </GlassButton>
             </motion.div>
           </div>
           {/* 馆藏账目：标签在左、数目右对齐，虚点引导——目录卡的记数方式。
               开数前只露标签与虚点（数字隐身），等访问量回来（或确认拿不到）后
               整栏数字一起出现、一起数。 */}
-          <div className={`hub-hero-stats${ledgerStarted || reduced ? '' : ' is-waiting'}`}>
+          <GlassCard className={`hub-hero-stats${ledgerStarted || reduced ? '' : ' is-waiting'}`}>
             <div className="hub-stat">
               <span className="hub-stat-k">学期</span>
               <span className="hub-stat-leader" aria-hidden="true" />
@@ -418,7 +427,7 @@ export default function CourseHubPage() {
                 <VisitStat label="今日访问量" value={visits.visits?.today} started={ledgerStarted} />
               </>
             )}
-          </div>
+          </GlassCard>
         </div>
         {/* 名册：一条细线收住整页，贡献者在左，招呼在右 */}
         <motion.div className="hub-hero-foot" {...rise(0.24)}>
