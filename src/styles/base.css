@@ -134,29 +134,43 @@ svg {
   }
 }
 
-/* 网格背景：仅首页挂载，课程页保持纯色空白底。
-   取液态玻璃文档预览区的那套网格——40px 方格、1px 细线，亮色 black/10、暗色 white/10，
-   底下一层比页面略深的舞台色，玻璃的折射才看得出来。
-   用两组合成的 linear-gradient 画线，比铺几千个 DOM 格子便宜得多。 */
-.bg-grid {
+/* ───────────────────────────────────────────── 站点背景：柔和网格渐变
+   暖白纸面 + 三团低透明度径向光晕（左上淡蓝、右上淡紫、底部冷灰蓝），
+   上面再压一层极细噪点，避免大色块出现数字化的「塑料感」。
+
+   做法要点：
+   - 固定铺满视口（position: fixed），滚动时背景是连续的，不随内容移动；
+   - 纯 CSS 渐变 + 内联 SVG 噪点，不加载任何图片；
+   - 光晕用 fixed 定位的百分比圆心，任何视口宽度下都是同一套构图，
+     移动端不会因背景尺寸变化而产生色块断层；
+   - z-index 为负，永远在内容之下；光晕透明度克制，不影响文字与卡片对比度。 */
+.site-bg {
   position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
+  inset: 0;
   z-index: -2;
   pointer-events: none;
-  --grid-cell: 40px;
-  --grid-line: rgb(0 0 0 / 0.1);
-  background-color: var(--bg-grid-stage);
+  background-color: var(--bg);
+  /* 三团光晕：位置写死百分比，圆心落在视口四角附近 */
   background-image:
-    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
-  background-size: var(--grid-cell) var(--grid-cell);
-  background-position: -1px -1px;
+    radial-gradient(60% 55% at 12% 4%, var(--mesh-1), transparent 70%),
+    radial-gradient(58% 52% at 88% 0%, var(--mesh-2), transparent 70%),
+    radial-gradient(80% 50% at 50% 108%, var(--mesh-3), transparent 72%);
+  background-repeat: no-repeat;
 }
-[data-theme='dark'] .bg-grid {
-  --grid-line: rgb(255 255 255 / 0.1);
+/* 噪点：一段内联 SVG 的 feTurbulence，铺满整层。
+   频率与强度都很低，只在近看时让纯色面有一点点颗粒，不形成可见纹理。 */
+.site-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.22;
+  mix-blend-mode: soft-light;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
+}
+/* 暗色：光晕换成低明度冷色，噪点再压一档——深底上颗粒会更显眼 */
+[data-theme='dark'] .site-bg::after {
+  opacity: 0.16;
 }
 
 /* 玻璃胶囊基类（Liquid Glass）：导航栏容器的唯一取用处——课程页等只挂 .nav-pill 类调用，
