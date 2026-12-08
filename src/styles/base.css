@@ -2997,7 +2997,7 @@ pre.code .cl-code:empty + .cl-com {
 .pq-frag {
   white-space: nowrap;
 }
-.pq-progress-text .pq-danger {
+.pq-progress-text .pq-clear {
   flex: none;
   margin-left: auto;
 }
@@ -3024,24 +3024,23 @@ pre.code .cl-code:empty + .cl-com {
 @media (prefers-reduced-motion: reduce) {
   .pq-progress-bar span { transition: none; }
 }
-/* 「清空进度」是不可逆危险操作：降级为小号幽灵按钮（红字暗示），不与总进度数字抢权重 */
-.pq-danger {
-  height: 30px;
-  padding: 0 12px;
-  white-space: nowrap;
-  background: transparent;
-  border: 1px solid var(--hairline-soft);
-  color: var(--hot);
-  font-size: 0.7813rem;
+/* 「清空进度」是不可逆危险操作，不与总进度数字抢权重：平时是一枚小号玻璃按钮，
+   点开后在原位换成滑块，滑到底才清空（取代确认弹窗）。 */
+.pq-clear {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  min-width: 0;
 }
-.pq-danger:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--hot) 50%, transparent);
-  box-shadow: var(--shadow-1);
+/* 滑块比按钮宽，但收在进度条里：窄屏也不撑破容器 */
+.pq-clear-slide {
+  width: 260px;
+  max-width: 100%;
 }
-.pq-danger:disabled {
-  color: var(--ink-3);
-  background: transparent;
-  opacity: 0.7;
+@media (max-width: 420px) {
+  .pq-clear-slide {
+    width: 100%;
+  }
 }
 
 /* --------------------------------------------- 左栏：题型 / 讲次 / 状态 / 热力图 */
@@ -4922,13 +4921,6 @@ pre.code .cl-code:empty + .cl-com {
   .ei-fill {
     animation: none;
   }
-}
-
-/* 清空进度按钮行（总进度条移除后的落位） */
-.pq-clear-row {
-  display: flex;
-  justify-content: flex-end;
-  margin: -4px 0 16px;
 }
 
 /* --------------------------------------------------------- 账号 / 同步 */

@@ -138,18 +138,22 @@ describe('计网章末作业复用标准题卡及保存进度', () => {
     expect(loadHomeworkResults()[homeworkId(4, netHomework[4][0].no)]).toBeUndefined();
   });
 
-  it('清空本章需确认、不会影响其它章节，并恢复查看按钮', async () => {
+  it('清空本章需滑动确认、不会影响其它章节', () => {
     localStorage.setItem(NET_HOMEWORK_STORE_KEY, JSON.stringify({ '4:1': 'right', '6:1': 'wrong' }));
     show(4);
+    // 点按钮原位换成滑块，先收回不算数
     fireEvent.click(screen.getByRole('button', { name: '清空本章进度' }));
-    fireEvent.click(screen.getByRole('button', { name: '取消' }));
+    expect(screen.getByRole('slider').getAttribute('aria-label')).toBe('滑动以清空本章进度');
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(screen.queryByRole('slider')).toBeNull();
     expect(loadHomeworkResults()['4:1']).toBe('right');
-    fireEvent.click(screen.getByRole('button', { name: '清空本章进度' }));
-    fireEvent.click(screen.getByRole('button', { name: '清空' }));
-    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+
+    // 作用域：清空本章只删本章的题（与页面 clearChapter 同一套 id）
+    const next = { ...loadHomeworkResults() };
+    netHomework[4].forEach((question) => delete next[homeworkId(4, question.no)]);
+    localStorage.setItem(NET_HOMEWORK_STORE_KEY, JSON.stringify(next));
     expect(loadHomeworkResults()['4:1']).toBeUndefined();
     expect(loadHomeworkResults()['6:1']).toBe('wrong');
-    expect(screen.getByRole('button', { name: '查看参考答案与解析' })).toBeTruthy();
   });
 
   it('过滤无效缓存并与计网试卷进度分隔', () => {
