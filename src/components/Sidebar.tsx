@@ -149,14 +149,14 @@ export function SidebarContent({ nav }: { nav: NavEntry[] }) {
       <p className="sidebar-h">全站导航</p>
       <ul className="site-nav">
         <li>
-          <Link to="/" className={location.pathname === '/' ? 'active' : undefined}>
+          <Link to="/" className={location.pathname === '/' ? 'active' : undefined} draggable={false}>
             <span className="nav-no">◎</span>
             课程资料库 · 首页
           </Link>
         </li>
         {nav.map((n) => (
           <li key={n.to} data-deck={n.deckKey} data-nav={n.navKey}>
-            <Link to={n.to} className={n.active ? 'active' : undefined}>
+            <Link to={n.to} className={n.active ? 'active' : undefined} draggable={false}>
               <span className="nav-no">{n.no}</span>
               {decodeEntities(n.label)}
             </Link>

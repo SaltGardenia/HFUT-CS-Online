@@ -25,7 +25,7 @@ export default function SiteHeader() {
       {/* 品牌胶囊用库的 GlassButton（玻璃落在 Link 上，导航语义不变）。
           不要再套 .nav-pill：那层手写胶囊会在玻璃下面露出自己的底色与棱线 */}
       <GlassButton asChild size="sm" material="tinted" className="hub-brand-glass">
-        <Link to="/" className="hub-brand" onClick={onBrandClick}>
+        <Link to="/" className="hub-brand" draggable={false} onClick={onBrandClick}>
           HFUT-CS-Online
         </Link>
       </GlassButton>

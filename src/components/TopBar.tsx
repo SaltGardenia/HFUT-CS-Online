@@ -80,6 +80,8 @@ function SiteTabs({ tabs }: { tabs: CourseTab[] }) {
             to={t.to}
             role="tab"
             aria-selected={hasPill}
+            // 导航项不是拖拽素材：按下即响应，不进入浏览器原生的「拖出链接」
+            draggable={false}
             className={`deck-tab${t.active ? ' active' : ''}${hasPill ? ' has-pill' : ''}${t.extra ? ' ' + t.extra : ''}`}
             data-deck={t.key ?? undefined}
             data-title={t.tip}
@@ -191,6 +193,7 @@ function TabGroup({
               key={m.to}
               to={m.to}
               role="menuitem"
+              draggable={false}
               className={`deck-menu-item${m.active ? ' active' : ''}`}
               title={m.tip}
               onClick={() => onOpenChange(false)}
@@ -233,7 +236,7 @@ export default function TopBar({
         {/* 课程名胶囊：玻璃按钮落在 Link 上，导航语义不变 */}
         <div className="topbar-glass topbar-title">
           <GlassButton asChild size="sm" material="tinted" title={courseTip}>
-            <Link to={courseBase} className="topbar-ctl">
+            <Link to={courseBase} className="topbar-ctl" draggable={false}>
               {courseName}
             </Link>
           </GlassButton>
