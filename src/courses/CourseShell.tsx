@@ -203,7 +203,6 @@ export default function CourseShell({ spec }: { spec: CourseSpec }) {
         courseBase={base}
         courseTip={spec.tip}
         tabs={tabs}
-        deckKey={key}
         onOpenSidebar={() => setDrawerOpen(true)}
       />
 

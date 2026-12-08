@@ -42,14 +42,12 @@ interface Props {
   courseTip: string;
   /** 当前页副标（讲次/章节标题） */
   tabs: CourseTab[];
-  /** 课程主题色键：tab 的选中药丸用它上色，避免依赖 html[data-deck]（它在 effect 里异步设置） */
-  deckKey?: string;
   onOpenSidebar: () => void;
 }
 
 
 /** 顶栏中部的课程导航：一项对应一页，线性排列无回环 */
-function SiteTabs({ tabs, deckKey }: { tabs: CourseTab[]; deckKey?: string }) {
+function SiteTabs({ tabs }: { tabs: CourseTab[] }) {
   // 指示器只有一枚，且只由「当前页」决定。
   // 早先的实现让 hover 也参与切换指示器：鼠标每滑过一个 tab 都要卸载一枚药丸、挂载另一枚，
   // 透镜于是反复「离开一个元素、进入另一个元素」，而文字颜色走的是独立的 CSS 过渡——
@@ -63,7 +61,7 @@ function SiteTabs({ tabs, deckKey }: { tabs: CourseTab[]; deckKey?: string }) {
   }, []);
 
   return (
-    <nav className="deck-tabs nav-pill" role="tablist" aria-label="课程导航" data-course-deck={deckKey}>
+    <nav className="deck-tabs nav-pill" role="tablist" aria-label="课程导航">
       {/* 滑动透镜：唯一指示器，只在页面切换时滑动一次 */}
       <GlassLens value={selected ?? ''} />
       {tabs.map((t) => {
@@ -215,7 +213,6 @@ export default function TopBar({
   courseBase,
   courseTip,
   tabs,
-  deckKey,
   onOpenSidebar,
 }: Props) {
   return (
@@ -242,7 +239,7 @@ export default function TopBar({
           </GlassButton>
         </div>
       </div>
-      <SiteTabs tabs={tabs} deckKey={deckKey} />
+      <SiteTabs tabs={tabs} />
       <div className="topbar-right">
         <GlobalFullscreenToggle />
         <ThemeToggle />

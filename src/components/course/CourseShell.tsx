@@ -273,7 +273,6 @@ export default function CourseShell({ config, extras = [] }: { config: CourseCon
         courseBase={config.base}
         courseTip={config.tip}
         tabs={tabs}
-        deckKey={config.deckKey}
         onOpenSidebar={() => setDrawerOpen(true)}
       />
 
