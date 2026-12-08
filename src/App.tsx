@@ -5,6 +5,7 @@ import CourseStubPage from './pages/CourseStubPage';
 import { recordSiteVisit } from './lib/visits';
 import { renameUserCourseNames } from './lib/sync/local';
 import { useHistoryRecorder } from './lib/navigationHistory';
+import { useGlassThemeRefresh } from './lib/useGlassThemeRefresh';
 import { QUIZ_LEGACY_NAMES } from './content/quizbank';
 import { ALGO_BASE, OS_BASE, NET_BASE, PAT_BASE, AI_BASE, SA_BASE, PHYS_BASE, CA_BASE, MATH_BASE, PD_BASE, NCD_BASE, NAP_BASE, HD_BASE, MC_BASE, NLU_BASE, OSCD_BASE, CPD_BASE, NTR_BASE, CV_BASE, SPM_BASE, BD_BASE, CAP_BASE, AIE_BASE, SEC_BASE, DB_BASE, SE_BASE, ST_BASE, DP_BASE, SWT_BASE, DSD_BASE, IP_BASE, PY_BASE, DM_BASE, CM_BASE, PROB_BASE, ASM_BASE, EDA_BASE, RES_BASE, PHYS_LAB_BASE, JAVA_BASE, DL_BASE, ROBOT_BASE, DS_BASE, DSCD_BASE, LA_BASE, EE_BASE } from './courses/registry';
 
@@ -80,6 +81,9 @@ export default function App() {
 
   // 历史栈：每次路由变化记录当前页，供顶栏「返回上一级」判断上一步是否就是父页面
   useHistoryRecorder();
+
+  // 主题 / 课程色切换后让玻璃控件重新取样，否则它们的 canvas 要等悬浮才跟上新主题
+  useGlassThemeRefresh();
 
   // 每次打开站点上报一次访问（首页数字行展示累计/今日访问量；未配置数据库时静默跳过）
   useEffect(() => {
