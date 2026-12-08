@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { QUIZ_KINDS } from '../../content/quizbank/consts';
 import { loadQuizBank, type QuizCourse } from '../../content/quizbank';
@@ -32,12 +32,10 @@ import {
   type PracticeMode,
 } from '../../lib/quizPractice';
 import { useCourseQMarks } from '../../lib/sync';
-import { GlassTabs } from '../../components/liquid-glass';
+import { GlassSelect, GlassTabs } from '../../components/liquid-glass';
 import ClearProgress from '../../components/practice/ClearProgress';
 import {
   IconArrowRight,
-  IconBook,
-  IconChevronDown,
   IconSearch,
   IconStar,
   IconX,
@@ -158,9 +156,7 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
   const attempts = useAttempts(course.slug);
   const [bank, setBank] = useState<QuizQuestion[] | null>(null);
   const [book, setBook] = useState<'wrong' | 'fav'>('wrong');
-  const [openChapter, setOpenChapter] = useState(false);
   const [cfg, updateCfg] = usePracticeConfig(course);
-  const chapterRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let alive = true;
@@ -171,23 +167,6 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
       alive = false;
     };
   }, [course]);
-
-  // 章节下拉：点外面 / Esc 收起
-  useEffect(() => {
-    if (!openChapter) return;
-    const onDown = (e: MouseEvent) => {
-      if (!chapterRef.current?.contains(e.target as Node)) setOpenChapter(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpenChapter(false);
-    };
-    document.addEventListener('mousedown', onDown);
-    window.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDown);
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [openChapter]);
 
   const now = Date.now();
   // 题型只在「题目类型」里选一次：题库始终是整本，不再按旧「跳过填空」偏好收窄
@@ -255,46 +234,20 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
         </h2>
         <div className="qh-console-card">
           <div className="qh-form">
-            <div className="qh-field qh-field-wide" ref={chapterRef}>
-              <span className="qh-field-label">题库章节</span>
-              <div className="qh-select">
-                <button
-                  type="button"
-                  className="qh-select-btn"
-                  aria-haspopup="listbox"
-                  aria-expanded={openChapter}
-                  onClick={() => setOpenChapter((v) => !v)}
-                >
-                  <IconBook size={15} />
-                  <span className="qh-select-text">
-                    {cfg.chapter === 'all' ? '综合练习（所有章节）' : cfg.chapter}
-                  </span>
-                  <IconChevronDown size={15} className="qh-select-caret" />
-                </button>
-                {openChapter && (
-                  <ul className="qh-select-menu" role="listbox" aria-label="选择章节">
-                    {[{ name: 'all', total: data.length }, ...chapters.map((name) => ({ name, total: data.filter((q) => q.chapter === name).length }))].map(
-                      (row) => (
-                        <li key={row.name}>
-                          <button
-                            type="button"
-                            role="option"
-                            aria-selected={cfg.chapter === row.name}
-                            className="qh-select-opt"
-                            onClick={() => {
-                              updateCfg({ chapter: row.name });
-                              setOpenChapter(false);
-                            }}
-                          >
-                            <span>{row.name === 'all' ? '综合练习（所有章节）' : row.name}</span>
-                            <small>{row.total} 题</small>
-                          </button>
-                        </li>
-                      ),
-                    )}
-                  </ul>
-                )}
-              </div>
+            <div className="qh-field qh-field-wide">
+              <GlassSelect
+                label="题库章节"
+                className="qh-glass-select"
+                value={cfg.chapter}
+                onValueChange={(v) => updateCfg({ chapter: v ?? 'all' })}
+                options={[
+                  { value: 'all', label: `综合练习（所有章节）· ${data.length} 题` },
+                  ...chapters.map((name) => ({
+                    value: name,
+                    label: `${name} · ${data.filter((q) => q.chapter === name).length} 题`,
+                  })),
+                ]}
+              />
             </div>
 
             <div className="qh-row2">

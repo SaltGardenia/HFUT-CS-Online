@@ -146,7 +146,7 @@ describe('计网章末作业复用标准题卡及保存进度', () => {
     expect(loadHomeworkResults()['4:1']).toBe('right');
     fireEvent.click(screen.getByRole('button', { name: '清空本章进度' }));
     fireEvent.click(screen.getByRole('button', { name: '清空' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     expect(loadHomeworkResults()['4:1']).toBeUndefined();
     expect(loadHomeworkResults()['6:1']).toBe('wrong');
     expect(screen.getByRole('button', { name: '查看参考答案与解析' })).toBeTruthy();

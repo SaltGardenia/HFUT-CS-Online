@@ -69,15 +69,15 @@ describe('ClearProgress：统一按钮与确认层', () => {
     render(<ClearProgress done={3} onClear={onClear} tip="清空测试进度？" />);
 
     fireEvent.click(screen.getByRole('button', { name: '清空进度' }));
-    expect(screen.getByRole('dialog').textContent).toContain('清空测试进度？');
+    expect(screen.getByRole('alertdialog').textContent).toContain('清空测试进度？');
 
     fireEvent.click(screen.getByRole('button', { name: '取消' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     expect(onClear).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole('button', { name: '清空进度' }));
     fireEvent.click(screen.getByRole('button', { name: '清空' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     expect(onClear).toHaveBeenCalledTimes(1);
   });
 });

@@ -20,5 +20,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     include: ['src/**/*.test.{ts,tsx}'],
+    // jsdom 没有 Popover API，GlassDialog 的弹层因此在测试里不可见（见 setup.ts）
+    setupFiles: ['./src/__tests__/setup.ts'],
   },
 });

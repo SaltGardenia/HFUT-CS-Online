@@ -1,7 +1,13 @@
-import { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { IconX } from '../icons';
+import { useState } from 'react';
+import {
+  GlassDialog,
+  GlassDialogClose,
+  GlassDialogContent,
+  GlassDialogDescription,
+  GlassDialogFooter,
+  GlassDialogTitle,
+  GlassDialogTrigger,
+} from '../liquid-glass';
 
 interface ClearProgressProps {
   /** 当前作用域内已作答的题数：0 时按钮禁用（没有可清的东西） */
@@ -17,78 +23,37 @@ interface ClearProgressProps {
 /**
  * 「清空进度」按钮 + 全站玻璃确认层。
  * 各课程练习页统一用它：作用域由调用方决定（本卷 / 本章 / 本课全部），
- * 样式与交互（Esc / 遮罩 / 关闭钮）只在这里维护一份。
+ * 样式与交互（Esc / 遮罩 / 焦点陷阱 / 关闭钮）只在这里维护一份。
+ *
+ * 改用液态玻璃的 GlassDialog（alert 形态）：Esc、点击层外、焦点陷阱、
+ * top-layer 与 ARIA 全部交给 UI SDK，不必再手写 keydown 监听或 portal。
  */
 export default function ClearProgress({ done, onClear, tip, label = '清空进度' }: ClearProgressProps) {
-  const reduced = useReducedMotion();
   const [open, setOpen] = useState(false);
 
-  // 确认层打开时支持 Esc 退出
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open]);
-
   return (
-    <>
-      <button type="button" className="btn pq-danger" onClick={() => setOpen(true)} disabled={done === 0}>
-        {label}
-      </button>
-      {/* 弹层挂到 body：进度卡带 backdrop-filter，留在原地会被它变成固定包含块 */}
-      {createPortal(
-        <AnimatePresence>
-          {open && (
-            <motion.div
-              className="hub-modal-scrim"
-              initial={reduced ? undefined : { opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={reduced ? undefined : { opacity: 0 }}
-              transition={{ duration: 0.16 }}
-              onClick={() => setOpen(false)}
-            >
-              <motion.div
-                className="hub-modal material"
-                role="dialog"
-                aria-modal="true"
-                aria-label={label}
-                initial={reduced ? undefined : { opacity: 0, scale: 0.96, y: 10 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={reduced ? undefined : { opacity: 0, scale: 0.97, y: 6 }}
-                transition={{ duration: 0.2, ease: [0.25, 0.1, 0.25, 1] }}
-                onClick={(e) => e.stopPropagation()}
-              >
-                <div className="hub-modal-head">
-                  <h2>{label}</h2>
-                  <button type="button" className="icon-btn" onClick={() => setOpen(false)} aria-label="关闭">
-                    <IconX size={16} />
-                  </button>
-                </div>
-                <p className="hub-modal-tip">{tip}</p>
-                <div className="hub-modal-actions">
-                  <button type="button" className="btn" onClick={() => setOpen(false)}>
-                    取消
-                  </button>
-                  <button
-                    type="button"
-                    className="btn pq-danger"
-                    onClick={() => {
-                      setOpen(false);
-                      onClear();
-                    }}
-                  >
-                    清空
-                  </button>
-                </div>
-              </motion.div>
-            </motion.div>
-          )}
-        </AnimatePresence>,
-        document.body,
-      )}
-    </>
+    <GlassDialog alert open={open} onOpenChange={setOpen}>
+      <GlassDialogTrigger asChild>
+        <button type="button" className="btn pq-danger" disabled={done === 0}>
+          {label}
+        </button>
+      </GlassDialogTrigger>
+      <GlassDialogContent>
+        <GlassDialogTitle>{label}</GlassDialogTitle>
+        <GlassDialogDescription>{tip}</GlassDialogDescription>
+        <GlassDialogFooter>
+          <GlassDialogClose>取消</GlassDialogClose>
+          <GlassDialogClose
+            variant="destructive"
+            onClick={() => {
+              setOpen(false);
+              onClear();
+            }}
+          >
+            清空
+          </GlassDialogClose>
+        </GlassDialogFooter>
+      </GlassDialogContent>
+    </GlassDialog>
   );
 }

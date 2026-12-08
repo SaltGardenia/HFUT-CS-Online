@@ -32,3 +32,27 @@ export { GlassPopupAnchor, GlassPopupSurface, GlassPopupText, useGlassPopup, typ
 // The page's tempo: `default` (each motion at the time it was made with) or `quick` (Emil Kowalski's timings); a component's `tempo` prop overrides it.
 export { setGlassTempo, glassTempo, QUICK, type GlassTempo } from './engine'
 export { GlassLayer, GlassStyles, GlassSwap, GlassReveal, GLASS_REVEAL, followGlass, GLASS_CSS, useGlassTempo, type GlassLayerProps, type GlassMaterial, type GlassDroplet, type GlassOptics } from './glass-layer'
+// Newer surfaces, same engine: a select whose list swells out of its trigger, a field whose clear
+// button buds off as a droplet, and a pane that rises over the dimmed page.
+export { GlassSelect, type GlassSelectOption, type GlassSelectProps } from './glass-select'
+export { GlassInput, GlassInputError, INPUT_ERROR, INPUT_SHAKE, type GlassInputProps, type GlassInputSize, type GlassInputErrorProps } from './glass-input'
+export {
+  GlassDialog,
+  GlassDialogTrigger,
+  GlassDialogContent,
+  GlassDialogTitle,
+  GlassDialogDescription,
+  GlassDialogFooter,
+  GlassDialogClose,
+  createConfirm,
+  createDialogController,
+  createAlertDialogController,
+  type GlassDialogProps,
+  type GlassDialogContentProps,
+  type GlassDialogTriggerProps,
+} from './glass-dialog'
+export { GlassSearch, SEARCH, SEARCH_QUICK, type GlassSearchProps, type GlassSearchItem, type GlassSearchLayer } from './glass-search'
+// Controls with a lens of their own: each runs its own small canvas inside its track.
+export { Switch, type SwitchProps } from './controls/Switch'
+export { RangeSlider, type RangeSliderProps } from './controls/RangeSlider'
+export { Checkbox, type CheckboxProps } from './controls/Checkbox'

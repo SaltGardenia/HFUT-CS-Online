@@ -6,6 +6,7 @@ import { syncManager, useSync } from '../lib/sync';
 import type { SyncStatus } from '../lib/sync';
 import { buildSecuritySetup, SECURITY_QUESTIONS, validateSecurityInput } from '../lib/account/security';
 import { IconChevronDown, IconUser, IconX } from './icons';
+import { GlassInput } from './liquid-glass';
 import AccountSyncPanel from './AccountSyncPanel';
 
 type AuthMode = 'signin' | 'signup';
@@ -228,7 +229,7 @@ export default function AccountButton() {
                 <form className="auth-form" onSubmit={submit}>
                   <label className="auth-field">
                     <span>邮箱</span>
-                    <input
+                    <GlassInput
                       type="email"
                       name="email"
                       autoComplete="email"
@@ -237,11 +238,14 @@ export default function AccountButton() {
                       onChange={(e) => setEmail(e.target.value)}
                       required
                       autoFocus
+                      size="md"
+                      className="auth-glass-input"
+                      clearLabel="清空邮箱"
                     />
                   </label>
                   <label className="auth-field">
                     <span>密码</span>
-                    <input
+                    <GlassInput
                       type="password"
                       name="password"
                       autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
@@ -249,6 +253,9 @@ export default function AccountButton() {
                       onChange={(e) => setPassword(e.target.value)}
                       minLength={6}
                       required
+                      size="md"
+                      className="auth-glass-input"
+                      clearable={false}
                     />
                   </label>
 

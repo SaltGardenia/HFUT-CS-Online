@@ -24,6 +24,9 @@ import {
   type BrowseSetting,
 } from '../../lib/quizPractice';
 import { IconCheck, IconChevronDown, IconSearch, IconStar, IconX } from '../../components/icons';
+import { GlassSelect, Switch } from '../../components/liquid-glass';
+import { useAccentHex } from '../../lib/useAccentHex';
+
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 
@@ -89,6 +92,7 @@ export default function QuizBrowse({ course }: Props) {
     return (bank ?? []).map((q) => ({ q, number: num.get(q.id) ?? 0 }));
   }, [bank]);
   const chapters = useMemo(() => chapterListOf(bank ?? []), [bank]);
+  const deckAccentHex = useAccentHex();
 
   const unbrowsed = setting.order === 'original' && !setting.keyword.trim() && setting.type === 'all' && setting.chapter === 'all' && setting.status === 'all';
   const filtered = useMemo(
@@ -457,38 +461,36 @@ export default function QuizBrowse({ course }: Props) {
                 </button>
               )}
             </label>
-            <label className="mb-field">
-              题型
-              <select value={setting.type} aria-label="筛选题型" onChange={(e) => update({ type: e.target.value as BrowseSetting['type'] })}>
-                <option value="all">全部题型</option>
-                {QUIZ_KINDS.map((k) => (
-                  <option key={k.kind} value={k.kind}>
-                    {k.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="mb-field">
-              章节
-              <select value={setting.chapter} aria-label="筛选章节" onChange={(e) => update({ chapter: e.target.value })}>
-                <option value="all">全部章节</option>
-                {chapters.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="mb-field">
-              学习状态
-              <select value={setting.status} aria-label="筛选学习状态" onChange={(e) => update({ status: e.target.value as BrowseSetting['status'] })}>
-                <option value="all">全部状态</option>
-                <option value="favorite">收藏</option>
-                <option value="wrong">错题</option>
-                <option value="unmastered">未掌握</option>
-                <option value="mastered">已掌握</option>
-              </select>
-            </label>
+            <GlassSelect
+              label="题型"
+              className="mb-glass-field"
+              value={setting.type}
+              onValueChange={(v) => update({ type: (v ?? 'all') as BrowseSetting['type'] })}
+              options={[
+                { value: 'all', label: '全部题型' },
+                ...QUIZ_KINDS.map((k) => ({ value: k.kind, label: k.label })),
+              ]}
+            />
+            <GlassSelect
+              label="章节"
+              className="mb-glass-field"
+              value={setting.chapter}
+              onValueChange={(v) => update({ chapter: v ?? 'all' })}
+              options={[{ value: 'all', label: '全部章节' }, ...chapters.map((c) => ({ value: c, label: c }))]}
+            />
+            <GlassSelect
+              label="学习状态"
+              className="mb-glass-field"
+              value={setting.status}
+              onValueChange={(v) => update({ status: (v ?? 'all') as BrowseSetting['status'] })}
+              options={[
+                { value: 'all', label: '全部状态' },
+                { value: 'favorite', label: '收藏' },
+                { value: 'wrong', label: '错题' },
+                { value: 'unmastered', label: '未掌握' },
+                { value: 'mastered', label: '已掌握' },
+              ]}
+            />
           </div>
           <div className="mb-side-sec">
             <h2>显示内容</h2>
@@ -499,19 +501,15 @@ export default function QuizBrowse({ course }: Props) {
                 ['showAnalysis', '显示解析'],
               ] as const
             ).map(([key, label]) => (
-              <button
+              <Switch
                 key={key}
-                type="button"
-                role="switch"
-                aria-checked={setting[key]}
-                className="mq-setting-row mb-switch"
-                onClick={() => update({ [key]: !setting[key] })}
-              >
-                {label}
-                <span className="mq-switch" aria-hidden="true">
-                  <i />
-                </span>
-              </button>
+                label={label}
+                labelSide="left"
+                size="sm"
+                checked={setting[key]}
+                onChange={(next) => update({ [key]: next })}
+                color={deckAccentHex}
+              />
             ))}
           </div>
           <div className="mb-side-sec mb-legend">
