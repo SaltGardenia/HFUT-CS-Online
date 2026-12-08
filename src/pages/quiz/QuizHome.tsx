@@ -32,6 +32,7 @@ import {
   type PracticeMode,
 } from '../../lib/quizPractice';
 import { useCourseQMarks } from '../../lib/sync';
+import { GlassTabs } from '../../components/liquid-glass';
 import ClearProgress from '../../components/practice/ClearProgress';
 import {
   IconArrowRight,
@@ -56,7 +57,9 @@ function usePracticeConfig(course: QuizCourse) {
   return [cfg, update] as const;
 }
 
-/** 胶囊选项组（数量 / 题型 / 范围 / 顺序 / 选项 / 阈值共用） */
+/** 胶囊选项组（数量 / 题型 / 范围 / 顺序 / 选项 / 阈值共用）
+ *  改用液态玻璃的 GlassTabs：选中态是一枚随选择滑动、带折射的透镜，
+ *  并自带 radiogroup 的键盘语义（单一 tab 停靠点 + 方向键切换）。 */
 function PillGroup<T extends string | number>({
   label,
   options,
@@ -73,19 +76,18 @@ function PillGroup<T extends string | number>({
   return (
     <div className="qh-field">
       {label && <span className="qh-field-label">{label}</span>}
-      <div className="qh-pills" role="group" aria-label={ariaLabel}>
-        {options.map((o) => (
-          <button
-            key={String(o.value)}
-            type="button"
-            className="qh-pill"
-            aria-pressed={o.value === value}
-            onClick={() => onChange(o.value)}
-          >
-            {o.label}
-          </button>
-        ))}
-      </div>
+      <GlassTabs
+        aria-label={ariaLabel}
+        size="sm"
+        options={options.map((o) => ({ value: String(o.value), label: o.label }))}
+        value={String(value)}
+        onValueChange={(v) => {
+          const hit = options.find((o) => String(o.value) === v);
+          if (hit) onChange(hit.value);
+        }}
+        highlightClassName="bg-[var(--glass-strong)] dark:bg-[var(--glass-strong)]"
+        className="qh-glass-tabs"
+      />
     </div>
   );
 }

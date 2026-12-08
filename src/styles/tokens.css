@@ -137,6 +137,17 @@
   /* 复刻目标站：玻璃胶囊导航 + 双色光晕（沿用原站配色：玫红 #D94060 / 蓝 #0A84FF） */
   --glass: rgba(255, 255, 255, 0.72);
   --glass-strong: rgba(255, 255, 255, 0.9);
+  /* 液态玻璃棱线：顶部高光 / 底部暗棱，营造凸透镜的厚度 */
+  --lg-rim: rgba(255, 255, 255, 0.62);
+  --lg-rim-strong: rgba(255, 255, 255, 0.95);
+  --lg-rim-dark: rgba(0, 0, 0, 0.05);
+  /* 镜面高光：左上斜向柔光（lg-sheen / 卡片 / 按钮共用） */
+  --lg-sheen: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.5) 0%,
+    rgba(255, 255, 255, 0.12) 28%,
+    transparent 52%
+  );
   --pressed: rgba(0, 0, 0, 0.05);
   --selected: rgba(120, 120, 128, 0.12);
   --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.03), 0 8px 28px rgba(0, 0, 0, 0.05);
@@ -152,7 +163,8 @@
   --press-ease: cubic-bezier(0.25, 0.1, 0.25, 1);
 }
 
-/* ------------------------------------------------------------- 暗色主题 */[data-theme='dark'][data-theme='dark'][data-theme='dark'][data-theme='dark'][data-theme='dark'] {
+/* ------------------------------------------------------------- 暗色主题 */
+[data-theme='dark'] {
   color-scheme: dark;
 
   --bg: #161617;
@@ -257,6 +269,16 @@
   /* 复刻目标站（暗色）：玻璃胶囊 + 光晕（原站配色） */
   --glass: rgba(28, 28, 30, 0.66);
   --glass-strong: rgba(28, 28, 30, 0.92);
+  /* 暗色下棱线减弱：整体亮度低，过强的高光会显出"描边"感 */
+  --lg-rim: rgba(255, 255, 255, 0.13);
+  --lg-rim-strong: rgba(255, 255, 255, 0.22);
+  --lg-rim-dark: rgba(0, 0, 0, 0.4);
+  --lg-sheen: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.16) 0%,
+    rgba(255, 255, 255, 0.05) 30%,
+    transparent 55%
+  );
   --pressed: rgba(255, 255, 255, 0.08);
   --selected: rgba(120, 120, 128, 0.24);
   --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 30px rgba(0, 0, 0, 0.45);

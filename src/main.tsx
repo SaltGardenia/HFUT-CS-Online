@@ -8,6 +8,7 @@ import App from './App';
 import ReadingMark from './components/ReadingMark';
 import AskAiLayer from './components/AskAiLayer';
 import './styles/tokens.css';
+import './styles/tailwind.css';
 import './styles/base.css';
 import './styles/hub.css';
 
