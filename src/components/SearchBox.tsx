@@ -9,6 +9,7 @@ import { IconSearch, IconX } from './icons';
 import { makeSearchOrigin, rememberSearchOrigin } from '../lib/searchNavigation';
 import { READING_KEY } from '../lib/sync/keys';
 import { readReading, subscribeStore } from '../lib/sync/local';
+import { GlassInput } from './liquid-glass';
 
 export interface SearchIndexItem {
   kind: '章节' | '动画' | '题目' | '试卷' | '方向' | '正文' | '附件';
@@ -166,9 +167,10 @@ export default function SearchBox({ index, linkTo }: Props) {
 
   return (
     <div className={`search-box${expanded ? ' expanded' : ''}`} ref={boxRef}>
-      <input
+      <GlassInput
         ref={inputRef}
-        className="search-input"
+        size="sm"
+        className="search-glass"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         onKeyDown={onKeyDown}
@@ -184,10 +186,9 @@ export default function SearchBox({ index, linkTo }: Props) {
         aria-label="搜索关键词"
         aria-haspopup="listbox"
         aria-expanded={open}
+        start={<IconSearch size={15} />}
+        clearable={false}
       />
-      <span className="search-icon" aria-hidden="true">
-        <IconSearch size={15} />
-      </span>
       {query && (
         <button
           type="button"

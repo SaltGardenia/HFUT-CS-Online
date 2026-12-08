@@ -311,7 +311,7 @@ export default function AccountButton() {
                         忘记密码？
                       </button>
                     )}
-                    <GlassButton size="sm" type="submit" disabled={busy}>
+                    <GlassButton size="sm" type="submit" disabled={busy} material="tinted" className="auth-submit">
                       {busy ? '请稍候…' : mode === 'signin' ? '登录' : '创建账号'}
                     </GlassButton>
                   </div>

@@ -259,9 +259,7 @@ export default function TopBar({
       <div className="topbar-right">
         {/* 纯附件/无内容课程（如课程设计）没有可检索的索引，不渲染搜索胶囊 */}
         {searchIndex.length > 0 && (
-          <div className="topbar-ctl topbar-glass-plain">
-            <SearchBox index={searchIndex} linkTo={searchLinkTo} />
-          </div>
+          <SearchBox index={searchIndex} linkTo={searchLinkTo} />
         )}
         <GlobalFullscreenToggle />
         <ThemeToggle />
