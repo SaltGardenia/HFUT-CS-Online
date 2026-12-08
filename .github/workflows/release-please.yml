@@ -130,16 +130,21 @@ jobs:
           commits="$(printf '%s\n' "$commits" \
             | grep -vE '^chore(\([^)]*\))?: release [0-9]' || true)"
 
-          # feat/fix/perf 记 ${type}/${type}(scope)/${type}!/${type}(scope)!。
-          # perf 单独发版是约定俗成的做法（release-please 默认也算 patch）。
+          # 值得发版的类型：feat / fix / perf / style。
+          #   * perf 单独发版是约定俗成的做法（release-please 默认也算 patch）；
+          #   * style 在本仓库用来记「用户可见的视觉调整」（顶栏配色、背景、卡片形态），
+          #     不是 release-please 默认意义上的代码格式整理——不放行的话，这类
+          #     改动会一直堆着，等下一次 feat/fix 才跟进版本号。
+          # 记 ${type}/${type}(scope)/${type}!/${type}(scope)!。
+          RELEASE_TYPES='feat|fix|perf|style'
           if printf '%s\n' "$commits" \
-             | grep -qE '^(feat|fix|perf)(\([^)]*\))?!:'; then
+             | grep -qE "^($RELEASE_TYPES)(\([^)]*\))?!:"; then
             echo "should_release=true" >> "$GITHUB_OUTPUT"
             echo "发现 breaking change（类型后带 !），需要发版。"
           elif printf '%s\n' "$commits" \
-             | grep -qE '^(feat|fix|perf)(\([^)]*\))?:'; then
+             | grep -qE "^($RELEASE_TYPES)(\([^)]*\))?:"; then
             echo "should_release=true" >> "$GITHUB_OUTPUT"
-            echo "发现 feat/fix/perf 提交，需要发版。"
+            echo "发现 feat/fix/perf/style 提交，需要发版。"
           elif printf '%s\n' "$commits" | grep -qE 'BREAKING[ -]CHANGE:'; then
             echo "should_release=true" >> "$GITHUB_OUTPUT"
             echo "发现 BREAKING CHANGE footer，需要发版。"
