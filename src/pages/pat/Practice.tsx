@@ -11,6 +11,7 @@ import { BookCards } from '../../components/practice/books';
 import { useQuestionBooks } from '../../lib/questionBooks';
 import { IconChevronUp } from '../../components/icons';
 import { clearProgress, useProgressStore } from '../../lib/sync';
+import { GlassCard } from '../../components/liquid-glass';
 
 /** 作答结果的持久化 key（与算法课的 practice-progress-v1 分开） */
 /** 书页路由复用同一进度键（导出给课程根） */
@@ -79,12 +80,12 @@ export default function PatPractice() {
           {papers.map((p) => {
             const done = p.questions.filter((q) => results[`${p.id}:${q.id}`]).length;
             return (
-              <button key={p.id} type="button" className="card" onClick={() => setPaperId(p.id)}>
+              <GlassCard material="tinted" className="card"><button key={p.id} type="button" onClick={() => setPaperId(p.id)} className="card-link">
                 <h3>{p.title}</h3>
                 <p>
                   {p.source} · {p.questions.length} 题 · 已作答 {done}
                 </p>
-              </button>
+              </button></GlassCard>
             );
           })}
         </div>

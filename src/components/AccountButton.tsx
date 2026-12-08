@@ -6,7 +6,7 @@ import { syncManager, useSync } from '../lib/sync';
 import type { SyncStatus } from '../lib/sync';
 import { buildSecuritySetup, SECURITY_QUESTIONS, validateSecurityInput } from '../lib/account/security';
 import { IconChevronDown, IconUser, IconX } from './icons';
-import { GlassInput } from './liquid-glass';
+import { GlassInput, GlassButton } from './liquid-glass';
 import AccountSyncPanel from './AccountSyncPanel';
 
 type AuthMode = 'signin' | 'signup';
@@ -311,9 +311,9 @@ export default function AccountButton() {
                         忘记密码？
                       </button>
                     )}
-                    <button type="submit" className="btn" disabled={busy}>
+                    <GlassButton size="sm" type="submit" disabled={busy}>
                       {busy ? '请稍候…' : mode === 'signin' ? '登录' : '创建账号'}
-                    </button>
+                    </GlassButton>
                   </div>
                 </form>
               </motion.div>

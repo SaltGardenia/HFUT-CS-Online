@@ -9,6 +9,7 @@ import Sections from '../components/Sections';
 import SectionCapsule from '../components/SectionCapsule';
 import { scrollToId } from '../lib/scroll';
 import { useScrollSpy } from '../lib/scrollspy';
+import { GlassButton } from '../components/liquid-glass';
 
 /** 讲次页：/bd/deck/bdN（单讲课程，index 兜底到此） */
 export default function BdDeckPage() {
@@ -59,9 +60,9 @@ function NluDeckInner({ deck }: { deck: (typeof bdDecks)[number] }) {
         <nav className="topic-map" aria-label="本讲知识点导航">
           <span className="topic-map-label">本讲脉络</span>
           {level2.map((e) => (
-            <button key={e.id} type="button" className="topic-chip" onClick={() => jump(e.id)}>
+            <GlassButton key={e.id} size="sm" className="topic-chip" onClick={() => jump(e.id)} pull={false}>
               {decodeEntities(e.text)}
-            </button>
+            </GlassButton>
           ))}
         </nav>
       )}

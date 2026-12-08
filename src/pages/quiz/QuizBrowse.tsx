@@ -24,7 +24,7 @@ import {
   type BrowseSetting,
 } from '../../lib/quizPractice';
 import { IconCheck, IconChevronDown, IconSearch, IconStar, IconX } from '../../components/icons';
-import { GlassSelect, Switch } from '../../components/liquid-glass';
+import { GlassSelect, Switch, GlassButton } from '../../components/liquid-glass';
 import { useAccentHex } from '../../lib/useAccentHex';
 
 
@@ -626,9 +626,9 @@ function BrowseCard({
           )}
         </div>
       ) : (
-        <button type="button" className="btn mb-reveal" onClick={() => setRevealed(true)}>
+        <GlassButton size="sm" className="mb-reveal" type="button" onClick={() => setRevealed(true)}>
           揭晓答案
-        </button>
+        </GlassButton>
       )}
       {visible && showAnalysis && (
         <div className="mb-analysis">

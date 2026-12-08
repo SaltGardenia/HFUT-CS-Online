@@ -10,6 +10,7 @@ import Sections from '../../components/Sections';
 import SectionCapsule from '../../components/SectionCapsule';
 import { scrollToId } from '../../lib/scroll';
 import { useScrollSpy } from '../../lib/scrollspy';
+import { GlassCard } from '../../components/liquid-glass';
 
 /** 各讲卡片的一句话导读（取自各讲实际章节主题） */
 const DECK_BLURB: Record<string, string> = {
@@ -73,10 +74,10 @@ export default function PatHome() {
         <h2 id="sec-map">内容地图</h2>
         <div className="card-grid">
           {patDecks.map((d) => (
-            <Link key={d.id} className="card" to={`${PAT_BASE}/deck/${d.id}`}>
+            <GlassCard material="tinted" className="card"><Link key={d.id} to={`${PAT_BASE}/deck/${d.id}`} className="card-link">
               <h3>{decodeEntities(d.title)}</h3>
               <p>{DECK_BLURB[d.id]}</p>
-            </Link>
+            </Link></GlassCard>
           ))}
         </div>
         {mapSec && <HtmlContent html={mapSec.blocks.map((b) => (b.type === 'html' ? b.html : '')).join('')} />}

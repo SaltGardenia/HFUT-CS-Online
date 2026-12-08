@@ -4,6 +4,7 @@ import type { QuizQuestion } from '../../content/quizbank/types';
 import { decodeEntities } from '../../lib/text';
 import { fillHintOf, gradeFill, isBlankCorrect, parseFillAnswer } from '../../lib/quizFill';
 import { IconCheck, IconReset, IconStar, IconX } from '../../components/icons';
+import { GlassButton } from '../../components/liquid-glass';
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 
@@ -310,10 +311,10 @@ export default function QuestionCard({
 
       {q.kind === 'multiple' && !locked && !revealAnswer && (
         <div className="quiz-actions">
-          <button className="btn primary" disabled={picked.length === 0} onClick={submitMulti}>
+          <GlassButton material="tinted" size="sm" type="button" disabled={picked.length === 0} onClick={submitMulti}>
             提交答案（{picked.length} 项）
-          </button>
-          <button className="btn" onClick={reveal}>直接看答案</button>
+          </GlassButton>
+          <GlassButton size="sm" type="button" onClick={reveal}>直接看答案</GlassButton>
         </div>
       )}
 
@@ -347,13 +348,13 @@ export default function QuestionCard({
             ))}
           </div>
           <div className="quiz-actions">
-            <button className="btn primary" onClick={checkFill}>检查</button>
+            <GlassButton material="tinted" size="sm" type="button" onClick={checkFill}>检查</GlassButton>
             {hint && hint.hasMore && (
-              <button className="btn" onClick={showHint}>
+              <GlassButton size="sm" type="button" onClick={showHint}>
                 提示{hint.revealedCount > 0 ? `（${hint.revealedCount}/${hint.totalChars}）` : ''}
-              </button>
+              </GlassButton>
             )}
-            <button className="btn" onClick={reveal}>显示答案</button>
+            <GlassButton size="sm" type="button" onClick={reveal}>显示答案</GlassButton>
           </div>
         </div>
       )}
@@ -369,10 +370,10 @@ export default function QuestionCard({
             rows={3}
           />
           <div className="quiz-actions">
-            <button className="btn primary" disabled={!essayText.trim()} onClick={() => selfJudge(true)}>
+            <GlassButton material="tinted" size="sm" type="button" disabled={!essayText.trim()} onClick={() => selfJudge(true)}>
               我记住了
-            </button>
-            <button className="btn" onClick={reveal}>对照答案</button>
+            </GlassButton>
+            <GlassButton size="sm" type="button" onClick={reveal}>对照答案</GlassButton>
           </div>
         </div>
       )}
@@ -395,14 +396,14 @@ export default function QuestionCard({
 
       {locked && onNext && (
         <div className="quiz-actions">
-          <button className="btn primary" onClick={onNext}>{revealAnswer && q.kind !== 'essay' ? '记住了，下一题' : '下一题'}</button>
+          <GlassButton material="tinted" size="sm" type="button" onClick={onNext}>{revealAnswer && q.kind !== 'essay' ? '记住了，下一题' : '下一题'}</GlassButton>
         </div>
       )}
       {locked && !onNext && (
         <div className="quiz-actions">
-          <button className="btn" onClick={reset}>
+          <GlassButton size="sm" type="button" onClick={reset}>
             <IconReset size={14} /> 重做
-          </button>
+          </GlassButton>
         </div>
       )}
     </div>

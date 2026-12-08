@@ -7,6 +7,7 @@ import BackNav from '../components/BackNav';
 import { useReportHistoryTitle } from '../lib/navigationHistory';
 import GlobalFullscreenToggle from '../components/GlobalFullscreenToggle';
 import ThemeToggle from '../components/ThemeToggle';
+import { GlassButton } from '../components/liquid-glass';
 
 /** 找回密码：邮箱 → 密保答案 + 密语 → 新密码。全程不发邮件。 */
 type Step = 'email' | 'answer' | 'password' | 'done';
@@ -182,7 +183,7 @@ export default function AccountRecoverPage() {
                 />
               </label>
               <div className="acct-actions">
-                <button type="submit" className="btn" disabled={busy}>{busy ? '查询中…' : '下一步'}</button>
+                <GlassButton size="sm" type="submit" disabled={busy}>{busy ? '查询中…' : '下一步'}</GlassButton>
               </div>
             </form>
           )}
@@ -200,7 +201,7 @@ export default function AccountRecoverPage() {
               </label>
               <div className="acct-actions">
                 <button type="button" className="auth-switch" onClick={() => { setStep('email'); setError(null); }}>换个邮箱</button>
-                <button type="submit" className="btn" disabled={busy}>{busy ? '校验中…' : '下一步'}</button>
+                <GlassButton size="sm" type="submit" disabled={busy}>{busy ? '校验中…' : '下一步'}</GlassButton>
               </div>
             </form>
           )}
@@ -230,7 +231,7 @@ export default function AccountRecoverPage() {
                 />
               </label>
               <div className="acct-actions">
-                <button type="submit" className="btn" disabled={busy}>{busy ? '请稍候…' : '重置密码'}</button>
+                <GlassButton size="sm" type="submit" disabled={busy}>{busy ? '请稍候…' : '重置密码'}</GlassButton>
               </div>
             </form>
           )}
@@ -239,7 +240,7 @@ export default function AccountRecoverPage() {
             <div className="auth-form">
               <p className="acct-done">密码已重置</p>
               <div className="acct-actions">
-                <button type="button" className="btn" onClick={() => navigate('/')}>回到首页</button>
+                <GlassButton size="sm" type="button" onClick={() => navigate('/')}>回到首页</GlassButton>
               </div>
             </div>
           )}

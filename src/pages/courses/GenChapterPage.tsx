@@ -8,6 +8,7 @@ import Sections from '../../components/Sections';
 import SectionCapsule from '../../components/SectionCapsule';
 import { scrollToId } from '../../lib/scroll';
 import { useScrollSpy } from '../../lib/scrollspy';
+import { GlassButton } from '../../components/liquid-glass';
 
 interface Props {
   base: string;
@@ -64,9 +65,9 @@ function ChapterInner({ chapter, base, unit }: { chapter: GenChapter; base: stri
         <nav className="topic-map" aria-label={`本${unit}知识点导航`}>
           <span className="topic-map-label">本{unit}脉络</span>
           {level2.map((e) => (
-            <button key={e.id} type="button" className="topic-chip" onClick={() => jump(e.id)}>
+            <GlassButton key={e.id} size="sm" className="topic-chip" onClick={() => jump(e.id)} pull={false}>
               {decodeEntities(e.text)}
-            </button>
+            </GlassButton>
           ))}
         </nav>
       )}

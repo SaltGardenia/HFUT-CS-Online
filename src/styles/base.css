@@ -983,110 +983,7 @@ button {
   box-shadow: var(--shadow-2);
 }
 
-/* 按钮（玻璃胶囊）：凸透镜材质 + 弹性回弹按压。
-   二次动作走 .btn:not(.primary)——半透明玻璃；主操作 .btn.primary——实心主题色 + 顶部高光 */
-.btn {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  height: 34px;
-  padding: 0 14px;
-  border-radius: 999px;
-  font-size: 0.8438rem;
-  font-weight: 500;
-  background: var(--glass);
-  -webkit-backdrop-filter: blur(14px) saturate(1.2);
-  backdrop-filter: blur(14px) saturate(1.2);
-  color: var(--ink);
-  border: 1px solid var(--hairline-soft);
-  text-decoration: none;
-  box-shadow:
-    var(--shadow-1),
-    inset 0 1px 0 var(--lg-rim),
-    inset 0 -1px 0 var(--lg-rim-dark);
-  /* 回弹曲线：按下快速收缩，松手轻微过冲（Liquid Glass 的 spring 感） */
-  transition:
-    background 140ms var(--press-ease),
-    color 140ms,
-    border-color 140ms,
-    box-shadow 200ms var(--press-ease),
-    transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1),
-    opacity 140ms;
-}
-.btn:not(.primary):hover {
-  color: var(--deck-accent);
-  border-color: color-mix(in srgb, var(--deck-accent) 35%, transparent);
-  box-shadow:
-    var(--shadow-2),
-    inset 0 1px 0 var(--lg-rim-strong),
-    inset 0 -1px 0 var(--lg-rim-dark);
-}
-/* 按压：透镜压扁，高光收敛 */
-.btn:active {
-  transform: scale(0.95);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.08);
-}
-.btn:disabled {
-  opacity: 0.35;
-  cursor: default;
-  transform: none;
-}
-.btn:disabled:hover {
-  background: var(--panel-2);
-  color: var(--ink);
-  border-color: transparent;
-  box-shadow: none;
-}
-/* quiz 里的次级动作（直接看答案 / 重做）：文字化，突出主操作 */
-.quiz-actions .btn:not(.primary) {
-  background: transparent;
-  color: var(--ink-2);
-  border-color: transparent;
-  box-shadow: none;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-.quiz-actions .btn:not(.primary):hover {
-  color: var(--deck-accent);
-  border-color: color-mix(in srgb, var(--deck-accent) 35%, transparent);
-  box-shadow: var(--shadow-1);
-}
-.btn.primary {
-  background: var(--deck-accent);
-  color: var(--on-accent);
-  border-color: transparent;
-  box-shadow:
-    var(--shadow-1),
-    inset 0 1px 0 rgba(255, 255, 255, 0.32),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.14);
-}
-.btn.primary:hover {
-  background: var(--deck-accent);
-  filter: brightness(1.08);
-  color: var(--on-accent);
-  box-shadow:
-    var(--shadow-2),
-    inset 0 1px 0 rgba(255, 255, 255, 0.4),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.14);
-}
-/* 无障碍：减少透明/动效时退回实色、取消回弹 */
-@media (prefers-reduced-transparency: reduce) {
-  .btn {
-    background: var(--panel-solid);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .btn {
-    transition: background 120ms linear, color 120ms linear, border-color 120ms linear;
-  }
-  .btn:active {
-    transform: none;
-  }
-}
+/* 按钮材质由 GlassButton 负责；下列 .btn 规则只做各页面的布局微调 */
 
 /* --------------------------------------------------------- 3. 正文排版 */
 .page {
@@ -2147,63 +2044,66 @@ pre.code .cl-code:empty + .cl-com {
   transform: scale(0.9);
 }
 
-/* 卡片网格（首页） */
+/* 卡片网格（首页）：按可用宽度自适应列数。
+   auto-fit + minmax(255px, 1fr) 在 814px 版本里给出 3 列（255×3+间隙 ≈ 800），
+   2 张卡时撑成 2 列、7 张卡时 3 列，不会出现 4 列把长文案挤成竖条。 */
 .card-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(255px, 1fr));
+  /* minmax(0, 1fr) 作 1fr 的最小值：GlassCard 的折射画布是绝对定位后代，
+     auto 最小值会把它撑进列宽 */
+  grid-template-columns: repeat(auto-fit, minmax(min(255px, 100%), 1fr));
   gap: 14px;
   margin: 20px 0;
 }
-/* 首页八讲地图：宽屏 4×2，避免 3 列时末行留洞 */
-@media (min-width: 1200px) {
+/* 首页八讲地图：宽屏固定 4 列（讲次多、每卡文案短）。
+   minmax(0, 1fr)：GlassCard 的画布是绝对定位后代，auto 最小值会把它撑进列宽 */
+@media (min-width: 1440px) {
   .deck-map {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+/* 卡片（GlassCard 提供玻璃材质 + 折射 + 阴影）：
+   这里只负责内容排版与可点击子元素的撑满，不再自绘玻璃。
+   圆角用站点令牌覆盖组件默认的 28px，保证与全站面板同一套圆角语言。
+
+   用 material="tinted"：卡片都是长文案（课程信息、章节介绍，一卡上百字），
+   库文档明确说 clear 玻璃会让背景透出来、影响长文本可读性。
+   tinted 取卡片自己的背景色，所以这里给实底，文字仍然清晰。 */
 .card {
   position: relative;
   display: block;
   padding: 16px 18px;
-  background: var(--glass);
-  -webkit-backdrop-filter: blur(18px) saturate(1.5);
-  backdrop-filter: blur(18px) saturate(1.5);
-  border: 1px solid var(--hairline-soft);
-  border-radius: var(--r-l);
-  text-decoration: none;
+  background: var(--panel-solid);
+  border-radius: var(--r-l) !important;
   color: var(--ink);
-  box-shadow:
-    var(--shadow-1),
-    inset 0 1px 0 var(--lg-rim),
-    inset 0 -1px 0 var(--lg-rim-dark);
-  /* 悬停时整块玻璃抬起（位移 + 轻微放大），松手回弹 */
-  transition: transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1),
-    box-shadow 220ms var(--press-ease), border-color 160ms, background 160ms;
+  text-decoration: none;
 }
-.card:hover {
-  border-color: color-mix(in srgb, var(--deck-accent) 40%, transparent);
-  transform: translateY(-2px) scale(1.01);
-  box-shadow:
-    var(--shadow-2),
-    inset 0 1px 0 var(--lg-rim-strong),
-    inset 0 -1px 0 var(--lg-rim-dark);
+[data-theme='dark'] .card {
+  background: var(--panel-strong);
 }
-.card:active {
-  transform: translateY(0) scale(0.98);
-  box-shadow: var(--shadow-1);
+/* 可点击卡片：外层 GlassCard 是静态玻璃面，内部 Link / button 撑满整块承接交互。
+   用负 margin + padding 让点击区覆盖外层留白，视觉上仍是整块卡片可点。 */
+.card-link {
+  display: block;
+  margin: -16px -18px;
+  padding: 16px 18px;
+  border-radius: inherit;
+  color: inherit;
+  text-decoration: none;
+  text-align: left;
+  font: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  outline: none;
 }
-@media (prefers-reduced-transparency: reduce) {
-  .card {
-    background: var(--panel-solid);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
+.card-link:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--deck-accent) 55%, transparent);
+  outline-offset: -2px;
 }
-@media (prefers-reduced-motion: reduce) {
-  .card,
-  .card:hover,
-  .card:active {
-    transform: none;
-  }
+.card-link:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
 }
 .card h3 {
   margin: 0 0 6px;
@@ -2214,17 +2114,6 @@ pre.code .cl-code:empty + .cl-com {
   margin: 0;
   font-size: 0.8438rem;
   color: var(--ink-2);
-}
-/* 首页八讲地图卡片：白底 + 外阴影，靠阴影而非色块与底面分层 */
-.deck-map .card {
-  background: var(--panel-solid);
-  border-color: var(--hairline-soft);
-  box-shadow: var(--shadow-1);
-}
-.deck-map .card:hover {
-  border-color: color-mix(in srgb, var(--deck-accent) 40%, transparent);
-  transform: translateY(-2px) scale(1.01);
-  box-shadow: var(--shadow-2);
 }
 /* 首页讲次卡：中性版面 + 元信息行（色标圆点与标题重叠且杂色，已移除） */
 .card-meta {
@@ -2265,46 +2154,15 @@ pre.code .cl-code:empty + .cl-com {
   color: var(--ink-3);
   margin-right: 4px;
 }
+/* 本章脉络胶囊：材质由 GlassButton（size="sm"）提供，这里只给尺寸与主题色微调 */
 .topic-chip {
-  height: 30px;
-  padding: 0 13px;
-  border-radius: 999px;
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   color: var(--ink-2);
-  /* 淡淡的主题色着色玻璃：保持内容可读，不压过正文 */
-  background: color-mix(in srgb, var(--deck-accent) 6%, var(--glass));
-  -webkit-backdrop-filter: blur(12px) saturate(1.2);
-  backdrop-filter: blur(12px) saturate(1.2);
-  border: 1px solid color-mix(in srgb, var(--deck-accent) 18%, transparent);
-  box-shadow: inset 0 1px 0 var(--lg-rim);
-  transition: background 140ms var(--press-ease), color 140ms,
-    transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1), border-color 140ms, box-shadow 200ms;
 }
 .topic-chip:hover {
   color: var(--deck-accent);
-  border-color: color-mix(in srgb, var(--deck-accent) 45%, transparent);
-  box-shadow:
-    var(--shadow-1),
-    inset 0 1px 0 var(--lg-rim-strong);
-  transform: translateY(-1px);
 }
-.topic-chip:active {
-  transform: scale(0.96);
-}
-@media (prefers-reduced-transparency: reduce) {
-  .topic-chip {
-    background: var(--panel-solid);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .topic-chip,
-  .topic-chip:hover,
-  .topic-chip:active {
-    transform: none;
-  }
-}
+
 /* 窄屏：脉络 chips 竖排会吃掉近一屏——单行横滑 + 右缘渐隐 */
 @media (max-width: 1020px) {
   .topic-map {

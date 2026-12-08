@@ -8,6 +8,7 @@ import { clearQMarks, setQMark } from '../../lib/sync/local';
 import { useCourseQMarks } from '../../lib/sync';
 import QuestionCard from './QuestionCard';
 import ClearProgress from '../../components/practice/ClearProgress';
+import { GlassButton } from '../../components/liquid-glass';
 
 /**
  * 题库错题本 / 收藏本（账在 hb-qmarks:<slug>，与其他课程的两本账同约定）。
@@ -54,7 +55,9 @@ export default function QuizBook({ course }: { course: QuizCourse }) {
       {bank !== null && entries.length === 0 ? (
         <div className="mq-center mq-empty-page">
           <p className="mq-empty">{book === 'wrong' ? '还没有答错的题。' : '还没有收藏的题——答题时点右上角星标即可收藏。'}</p>
-          <Link className="btn" to={`/quiz/${course.slug}`}>返回总览</Link>
+          <GlassButton asChild size="sm">
+            <Link to={`/quiz/${course.slug}`}>返回总览</Link>
+          </GlassButton>
         </div>
       ) : (
         <div className="mq-book-list">

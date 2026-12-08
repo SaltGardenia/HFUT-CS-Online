@@ -6,8 +6,7 @@ import {
   GlassDialogDescription,
   GlassDialogFooter,
   GlassDialogTitle,
-  GlassDialogTrigger,
-} from '../liquid-glass';
+  GlassDialogTrigger, GlassButton } from '../liquid-glass';
 
 interface ClearProgressProps {
   /** 当前作用域内已作答的题数：0 时按钮禁用（没有可清的东西） */
@@ -34,9 +33,9 @@ export default function ClearProgress({ done, onClear, tip, label = '清空进�
   return (
     <GlassDialog alert open={open} onOpenChange={setOpen}>
       <GlassDialogTrigger asChild>
-        <button type="button" className="btn pq-danger" disabled={done === 0}>
+        <GlassButton size="sm" className="pq-danger" type="button" disabled={done === 0}>
           {label}
-        </button>
+        </GlassButton>
       </GlassDialogTrigger>
       <GlassDialogContent>
         <GlassDialogTitle>{label}</GlassDialogTitle>

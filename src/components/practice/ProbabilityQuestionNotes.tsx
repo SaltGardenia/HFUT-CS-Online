@@ -7,6 +7,7 @@ import {
   useProbabilityNotes,
   type ProbabilityNote,
 } from '../../lib/probabilityStudy';
+import { GlassButton } from '../liquid-glass';
 
 function noteHtml(value: string): string {
   return value
@@ -76,15 +77,15 @@ export default function ProbabilityQuestionNotes({ questionId }: { questionId: s
     <section className="prob-question-notes" aria-label="私人笔记">
       <div className="prob-notes-heading">
         <span>私人笔记{notes.length ? ' · ' + notes.length : ''}</span>
-        <button type="button" className="btn" onClick={add}>添加笔记</button>
+        <GlassButton size="sm" type="button" onClick={add}>添加笔记</GlassButton>
       </div>
       {notes.map((note) => (
         <article className="prob-note-item" key={note.id}>
           <MathBlock html={noteHtml(note.value ?? '')} enabled className="prob-note-body" />
           <div className="prob-note-actions">
             <time>{dateLabel(note.createdAt)}</time>
-            <button type="button" className="btn" onClick={() => edit(note)}>编辑</button>
-            <button type="button" className="btn" onClick={() => remove(note)}>删除</button>
+            <GlassButton size="sm" type="button" onClick={() => edit(note)}>编辑</GlassButton>
+            <GlassButton size="sm" type="button" onClick={() => remove(note)}>删除</GlassButton>
           </div>
         </article>
       ))}
@@ -101,8 +102,8 @@ export default function ProbabilityQuestionNotes({ questionId }: { questionId: s
           </label>
           {error && <p className="prob-study-error" role="alert">{error}</p>}
           <div className="prob-note-editor-actions">
-            <button type="button" className="btn" onClick={() => { setEditorOpen(false); setError(''); }}>取消</button>
-            <button type="button" className="btn primary" onClick={save} disabled={!draft.trim()}>保存笔记</button>
+            <GlassButton size="sm" type="button" onClick={() => { setEditorOpen(false); setError(''); }}>取消</GlassButton>
+            <GlassButton material="tinted" size="sm" type="button" onClick={save} disabled={!draft.trim()}>保存笔记</GlassButton>
           </div>
         </div>
       )}

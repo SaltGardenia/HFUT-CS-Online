@@ -9,6 +9,7 @@ import HtmlContent from '../components/HtmlContent';
 import SectionCapsule from '../components/SectionCapsule';
 import { scrollToId } from '../lib/scroll';
 import { useScrollSpy } from '../lib/scrollspy';
+import { GlassCard } from '../components/liquid-glass';
 
 /** 总目录页的目录（自绘区块，非 Sections 数据驱动） */
 const HOME_TOC = [
@@ -75,19 +76,19 @@ export default function SecHomePage() {
           <span className="h2-title">课程与资料概况</span>
         </h2>
         <div className="card-grid deck-map">
-          <div className="card">
+          <GlassCard material="tinted" className="card">
             <h3>课程信息</h3>
             <p>
               能够学到密码学术语、密码学主流算法、身份认证与现实中涉及安全的应用；不涉及密码学数学基础（群论等）。
               课件按章展开：信息安全概述、对称密码学、公钥密码学、消息认证、Web 安全、区块链与其他技术（课件无第 5 章 PDF）。
             </p>
-          </div>
-          <div className="card">
+          </GlassCard>
+          <GlassCard material="tinted" className="card">
             <h3>资料构成</h3>
             <p>
               站点整理自 <strong>6 份课件</strong>（第 1～4、6、7 章 PDF）与配套附件资料；试题未收录，无在线练习。
             </p>
-          </div>
+          </GlassCard>
         </div>
       </section>
 
@@ -98,12 +99,14 @@ export default function SecHomePage() {
         </h2>
         <div className="card-grid deck-map">
           {secChapters.map((c) => (
-            <Link key={c.id} className="card" to={`${SEC_BASE}/deck/${c.id}`}>
-              <h3>
-                {c.no} · {decodeEntities(c.title)}
-              </h3>
-              <p>{CH_BLURB[c.id]}</p>
-            </Link>
+            <GlassCard material="tinted" className="card">
+              <Link className="card-link" key={c.id} to={`${SEC_BASE}/deck/${c.id}`}>
+                <h3>
+                  {c.no} · {decodeEntities(c.title)}
+                </h3>
+                <p>{CH_BLURB[c.id]}</p>
+              </Link>
+            </GlassCard>
           ))}
         </div>
       </section>
@@ -114,10 +117,12 @@ export default function SecHomePage() {
           <span className="h2-title">附件资料</span>
         </h2>
         <div className="card-grid deck-map">
-          <Link className="card" to={`${SEC_BASE}/attachments`}>
-            <h3>附件页</h3>
-            <p>课件原文件、试卷等资料的目录与下载。</p>
-          </Link>
+          <GlassCard material="tinted" className="card">
+            <Link className="card-link" to={`${SEC_BASE}/attachments`}>
+              <h3>附件页</h3>
+              <p>课件原文件、试卷等资料的目录与下载。</p>
+            </Link>
+          </GlassCard>
         </div>
       </section>
 

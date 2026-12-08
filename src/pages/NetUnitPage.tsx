@@ -13,6 +13,7 @@ import Sections from '../components/Sections';
 import SectionCapsule from '../components/SectionCapsule';
 import { scrollToId } from '../lib/scroll';
 import { useScrollSpy } from '../lib/scrollspy';
+import { GlassButton, GlassTabs } from '../components/liquid-glass';
 
 
 /** 「计算机网络」章节页：/net/deck/chN */
@@ -95,15 +96,21 @@ function NetUnitInner({ chapter: original }: { chapter: (typeof netChapters)[num
       </div>
       <nav className="topic-map" aria-label="复习模式">
         <span className="topic-map-label">复习模式</span>
-        {([['main','课件主线'],['supplement','历年考点与拓展'],['extra','历史原讲义']] as const).map(([value,label]) => (
-          <button key={value} className="topic-chip" type="button" aria-pressed={mode === value}
-            style={{ fontWeight: mode === value ? 700 : 400 }} onClick={() => {
-              if (mode !== value) {
-                navigate(`${NET_BASE}/deck/${chapter.id}${value === 'main' ? '' : '?view='+value}`, {replace:true, state});
-                window.scrollTo({top:0,behavior:'auto'});
-              }
-            }}>{label}</button>
-        ))}
+        <GlassTabs
+          aria-label="复习模式"
+          size="sm"
+          value={mode}
+          onValueChange={(value) => {
+            if (mode === value) return;
+            navigate(`${NET_BASE}/deck/${chapter.id}${value === 'main' ? '' : '?view=' + value}`, { replace: true, state });
+            window.scrollTo({ top: 0, behavior: 'auto' });
+          }}
+          options={[
+            { value: 'main', label: '课件主线' },
+            { value: 'supplement', label: '历年考点与拓展' },
+            { value: 'extra', label: '历史原讲义' },
+          ]}
+        />
       </nav>
       <div className="callout tip">
         <p className="callout-h">{isSupplement ? '历年考点与课外拓展' : extra ? '历史原讲义（仅供对照）' : '学习范围'}</p>
@@ -114,9 +121,9 @@ function NetUnitInner({ chapter: original }: { chapter: (typeof netChapters)[num
         <nav className="topic-map" aria-label="本章知识点导航">
           <span className="topic-map-label">本章脉络</span>
           {level2.map((e) => (
-            <button key={e.id} type="button" className="topic-chip" onClick={() => jump(e.id)}>
+            <GlassButton key={e.id} size="sm" className="topic-chip" onClick={() => jump(e.id)} pull={false}>
               {decodeEntities(e.text)}
-            </button>
+            </GlassButton>
           ))}
         </nav>
       )}

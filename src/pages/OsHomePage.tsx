@@ -10,6 +10,7 @@ import SectionCapsule from '../components/SectionCapsule';
 import { scrollToId } from '../lib/scroll';
 import { useScrollSpy } from '../lib/scrollspy';
 import { IconArrowRight, IconFileText } from '../components/icons';
+import { GlassCard } from '../components/liquid-glass';
 
 /** 总目录页的目录（自绘区块，非 Sections 数据驱动） */
 const HOME_TOC = [
@@ -78,21 +79,21 @@ export default function OsHomePage() {
           <span className="h2-title">课程与资料概况</span>
         </h2>
         <div className="card-grid deck-map">
-          <div className="card">
+          <GlassCard material="tinted" className="card">
             <h3>课程信息</h3>
             <p>
               任课教师田卫东、罗月童。有签到与课堂测试；实验只能在机房完成（每人一个 git 账号，按指导书完成）；
               课设为抢题制；考试为纸质闭卷——往年真题参考价值高，建议复习。
             </p>
-          </div>
-          <div className="card">
+          </GlassCard>
+          <GlassCard material="tinted" className="card">
             <h3>资料构成</h3>
             <p>
               站点整理自 <strong>15 份课件</strong>（2025 版第 1～7 章按章 PDF + 旧版按章/按课 PPT + 大题讲解复习课件）与 <strong>5 份试卷</strong>
               （2 份扫描件 + 2 份带答案 Word 卷 + 1 份 2014 年手写批注卷）。2014 年原卷含水印与学生手写批注，未数字化。
               2025 版课件可在附件页「课件/2025变体」直接下载。
             </p>
-          </div>
+          </GlassCard>
         </div>
       </section>
 
@@ -103,12 +104,14 @@ export default function OsHomePage() {
         </h2>
         <div className="card-grid deck-map">
           {osChapters.map((c) => (
-            <Link key={c.id} className="card" to={`${OS_BASE}/chapter/${c.id}`}>
-              <h3>
-                {c.no} · {decodeEntities(c.title)}
-              </h3>
-              <p>{CH_BLURB[c.id]}</p>
-            </Link>
+            <GlassCard material="tinted" className="card">
+              <Link className="card-link" key={c.id} to={`${OS_BASE}/chapter/${c.id}`}>
+                <h3>
+                  {c.no} · {decodeEntities(c.title)}
+                </h3>
+                <p>{CH_BLURB[c.id]}</p>
+              </Link>
+            </GlassCard>
           ))}
         </div>
       </section>
@@ -135,10 +138,12 @@ export default function OsHomePage() {
           ))}
         </nav>
         <div className="card-grid deck-map">
-          <Link className="card" to={`${OS_BASE}/practice`}>
-            <h3>在线练习总览</h3>
-            <p>进入试卷列表页，逐卷作答：左侧题型热力图，右侧答题区，每题附知识点标签并可直接跳转课件对应位置。</p>
-          </Link>
+          <GlassCard material="tinted" className="card">
+            <Link className="card-link" to={`${OS_BASE}/practice`}>
+              <h3>在线练习总览</h3>
+              <p>进入试卷列表页，逐卷作答：左侧题型热力图，右侧答题区，每题附知识点标签并可直接跳转课件对应位置。</p>
+            </Link>
+          </GlassCard>
         </div>
       </section>
 

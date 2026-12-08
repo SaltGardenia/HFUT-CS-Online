@@ -10,6 +10,7 @@ import SectionCapsule from '../components/SectionCapsule';
 import { scrollToId } from '../lib/scroll';
 import { useScrollSpy } from '../lib/scrollspy';
 import { IconArrowRight, IconFileText } from '../components/icons';
+import { GlassCard } from '../components/liquid-glass';
 
 /** 总目录页的目录（自绘区块，非 Sections 数据驱动） */
 const HOME_TOC = [
@@ -74,20 +75,20 @@ export default function MathHomePage() {
           <span className="h2-title">课程与资料概况</span>
         </h2>
         <div className="card-grid deck-map">
-          <div className="card">
+          <GlassCard material="tinted" className="card">
             <h3>课件范围</h3>
             <p>
               课件按章编号（第 8～13 章）：先建立空间解析几何的语言，再进入多元函数微分学、重积分与曲线曲面积分，最后讨论无穷级数。
               各章均可从导航栏直接进入，章节页左侧目录可跳转到任意小节。
             </p>
-          </div>
-          <div className="card">
+          </GlassCard>
+          <GlassCard material="tinted" className="card">
             <h3>资料构成</h3>
             <p>
               讲义内容来自课件文件夹的演示文稿，部分章节以课件对应的 PDF 版补齐；试卷来自试题文件夹的期中、期末试卷，
               有答案文档的按原答案整理，其余在答题页标注答案来源。
             </p>
-          </div>
+          </GlassCard>
         </div>
       </section>
 
@@ -98,12 +99,14 @@ export default function MathHomePage() {
         </h2>
         <div className="card-grid deck-map">
           {mathChapters.map((c) => (
-            <Link key={c.id} className="card" to={`${MATH_BASE}/chapter/${c.id}`}>
-              <h3>
-                {c.no} · {decodeEntities(c.title)}
-              </h3>
-              <p>{CH_BLURB[c.id]}</p>
-            </Link>
+            <GlassCard material="tinted" className="card">
+              <Link className="card-link" key={c.id} to={`${MATH_BASE}/chapter/${c.id}`}>
+                <h3>
+                  {c.no} · {decodeEntities(c.title)}
+                </h3>
+                <p>{CH_BLURB[c.id]}</p>
+              </Link>
+            </GlassCard>
           ))}
         </div>
       </section>
@@ -130,10 +133,12 @@ export default function MathHomePage() {
           ))}
         </nav>
         <div className="card-grid deck-map">
-          <Link className="card" to={`${MATH_BASE}/practice`}>
-            <h3>在线练习总览</h3>
-            <p>进入试卷列表页，按试卷作答：左侧题型热力图，右侧答题区；每题附知识点标签，可跳转到课件对应章节位置。</p>
-          </Link>
+          <GlassCard material="tinted" className="card">
+            <Link className="card-link" to={`${MATH_BASE}/practice`}>
+              <h3>在线练习总览</h3>
+              <p>进入试卷列表页，按试卷作答：左侧题型热力图，右侧答题区；每题附知识点标签，可跳转到课件对应章节位置。</p>
+            </Link>
+          </GlassCard>
         </div>
       </section>
 

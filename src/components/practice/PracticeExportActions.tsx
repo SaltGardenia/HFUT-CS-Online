@@ -4,6 +4,7 @@ import renderMathInElement from 'katex/contrib/auto-render';
 import type { PracticeQuestion } from '../../content/practice';
 import { MathBlock } from './MathContent';
 import './ProbabilityStudy.css';
+import { GlassButton } from '../liquid-glass';
 
 export interface PracticeExportItem {
   quiz: PracticeQuestion;
@@ -249,9 +250,9 @@ export default function PracticeExportActions({
   return (
     <>
       <div className="practice-export-actions" aria-label="题目导出">
-        <button type="button" className="btn" onClick={exportMarkdown}>导出 Markdown</button>
-        <button type="button" className="btn" onClick={() => setPrintMode('answers')}>打印 / 保存 PDF</button>
-        <button type="button" className="btn" onClick={() => setPrintMode('questions')}>打印答题版</button>
+        <GlassButton size="sm" type="button" onClick={exportMarkdown}>导出 Markdown</GlassButton>
+        <GlassButton size="sm" type="button" onClick={() => setPrintMode('answers')}>打印 / 保存 PDF</GlassButton>
+        <GlassButton size="sm" type="button" onClick={() => setPrintMode('questions')}>打印答题版</GlassButton>
       </div>
       {printDocument}
     </>

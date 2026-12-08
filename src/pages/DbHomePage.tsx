@@ -10,6 +10,7 @@ import SectionCapsule from '../components/SectionCapsule';
 import { scrollToId } from '../lib/scroll';
 import { useScrollSpy } from '../lib/scrollspy';
 import { IconArrowRight, IconFileText } from '../components/icons';
+import { GlassCard } from '../components/liquid-glass';
 
 /** 总目录页的目录（自绘区块，非 Sections 数据驱动） */
 const HOME_TOC = [
@@ -79,21 +80,21 @@ export default function DbHomePage() {
           <span className="h2-title">课程与资料概况</span>
         </h2>
         <div className="card-grid deck-map">
-          <div className="card">
+          <GlassCard material="tinted" className="card">
             <h3>课程信息</h3>
             <p>
               命题教师沈明玉、教研室主任欧阳一鸣。课件为 PPT-2022 版九章讲义；实验环境两套——MySQL（Navicat 客户端）与
               openGauss 3.1.1（Taishan 服务器 + openEuler，gsql / Data Studio 客户端）；考试为闭卷。
             </p>
-          </div>
-          <div className="card">
+          </GlassCard>
+          <GlassCard material="tinted" className="card">
             <h3>资料构成</h3>
             <p>
               站点整理自 <strong>10 份课件</strong>（第 1～9 章按章 PPT + 学生版 1.1 概述并入第 1 章 +
               实验环境搭建两份 PPT）与 <strong>5 份试卷</strong>（2015-2016 与 2022-2023 A 卷为扫描件，
               2019-2020 两卷为 PDF，2023-2024 B 卷为 Word）。原卷带手写作答，参考答案均由本站整理。
             </p>
-          </div>
+          </GlassCard>
         </div>
       </section>
 
@@ -104,12 +105,14 @@ export default function DbHomePage() {
         </h2>
         <div className="card-grid deck-map">
           {dbChapters.map((c) => (
-            <Link key={c.id} className="card" to={`${DB_BASE}/chapter/${c.id}`}>
-              <h3>
-                {c.no} · {decodeEntities(c.title)}
-              </h3>
-              <p>{CH_BLURB[c.id]}</p>
-            </Link>
+            <GlassCard material="tinted" className="card">
+              <Link className="card-link" key={c.id} to={`${DB_BASE}/chapter/${c.id}`}>
+                <h3>
+                  {c.no} · {decodeEntities(c.title)}
+                </h3>
+                <p>{CH_BLURB[c.id]}</p>
+              </Link>
+            </GlassCard>
           ))}
         </div>
       </section>
@@ -136,10 +139,12 @@ export default function DbHomePage() {
           ))}
         </nav>
         <div className="card-grid deck-map">
-          <Link className="card" to={`${DB_BASE}/practice`}>
-            <h3>在线练习总览</h3>
-            <p>进入试卷列表页，逐卷作答：左侧题型热力图，右侧答题区，每题附知识点标签并可直接跳转课件对应位置。</p>
-          </Link>
+          <GlassCard material="tinted" className="card">
+            <Link className="card-link" to={`${DB_BASE}/practice`}>
+              <h3>在线练习总览</h3>
+              <p>进入试卷列表页，逐卷作答：左侧题型热力图，右侧答题区，每题附知识点标签并可直接跳转课件对应位置。</p>
+            </Link>
+          </GlassCard>
         </div>
       </section>
 

@@ -32,7 +32,7 @@ import {
   type PracticeMode,
 } from '../../lib/quizPractice';
 import { useCourseQMarks } from '../../lib/sync';
-import { GlassSelect, GlassTabs } from '../../components/liquid-glass';
+import { GlassSelect, GlassTabs, GlassCard } from '../../components/liquid-glass';
 import ClearProgress from '../../components/practice/ClearProgress';
 import {
   IconArrowRight,
@@ -335,27 +335,33 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
           <span className="h2-title">专项</span>
         </h2>
         <div className="qh-special">
-          <button type="button" className="card qh-special-card" onClick={() => begin('mistakes')} disabled={wrongCount === 0}>
-            <h3>
-              <IconX size={14} />
-              错题攻坚
-            </h3>
-            <p>{wrongCount > 0 ? `${wrongCount} 道错题待重做 · 答对的题会自动移出` : '还没有错题——答错的题会自动进来'}</p>
-          </button>
-          <button type="button" className="card qh-special-card" onClick={() => begin('favorites')} disabled={favCount === 0}>
-            <h3>
-              <IconStar size={14} />
-              我的收藏
-            </h3>
-            <p>{favCount > 0 ? `${favCount} 道收藏 · 重点题目单独练一遍` : '答题时点题卡右上角星标即可收藏'}</p>
-          </button>
-          <Link className="card qh-special-card" to={`/quiz/${course.slug}/browse?filter=wrong`}>
-            <h3>
-              <IconSearch size={14} />
-              错题清单
-            </h3>
-            <p>按顺序阅读错题与答案，不重新作答</p>
-          </Link>
+          <GlassCard material="tinted" className="card qh-special-card">
+            <button type="button" className="card-link" onClick={() => begin('mistakes')} disabled={wrongCount === 0}>
+              <h3>
+                <IconX size={14} />
+                错题攻坚
+              </h3>
+              <p>{wrongCount > 0 ? `${wrongCount} 道错题待重做 · 答对的题会自动移出` : '还没有错题——答错的题会自动进来'}</p>
+            </button>
+          </GlassCard>
+          <GlassCard material="tinted" className="card qh-special-card">
+            <button type="button" className="card-link" onClick={() => begin('favorites')} disabled={favCount === 0}>
+              <h3>
+                <IconStar size={14} />
+                我的收藏
+              </h3>
+              <p>{favCount > 0 ? `${favCount} 道收藏 · 重点题目单独练一遍` : '答题时点题卡右上角星标即可收藏'}</p>
+            </button>
+          </GlassCard>
+          <GlassCard material="tinted" className="card qh-special-card">
+            <Link className="card-link" to={`/quiz/${course.slug}/browse?filter=wrong`}>
+              <h3>
+                <IconSearch size={14} />
+                错题清单
+              </h3>
+              <p>按顺序阅读错题与答案，不重新作答</p>
+            </Link>
+          </GlassCard>
         </div>
       </section>
 
@@ -384,7 +390,7 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
           </div>
         </div>
         <div className="card-grid qh-data-cards">
-          <div className="card">
+          <GlassCard material="tinted" className="card">
             <h3>近 7 天作答</h3>
             <p>
               已刷 {attemptsCount} 题 · 答对率 {report.attempted ? Math.round((report.correct / report.attempted) * 100) : 0}%
@@ -403,7 +409,7 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
                 ))}
               </div>
             </div>
-          </div>
+          </GlassCard>
           <div className="card qh-book">
             <div className="qh-book-tabs" role="tablist" aria-label="题目账本">
               <button type="button" role="tab" aria-selected={book === 'wrong'} onClick={() => setBook('wrong')}>
@@ -425,7 +431,7 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
             </div>
             <BookList course={course} bank={bank} book={book} />
           </div>
-          <div className="card">
+          <GlassCard material="tinted" className="card">
             <h3>学习进度</h3>
             <p>
               已做过 {brushedCount} / {data.length || course.count} 题 · 已掌握 {masteredCount} 题
@@ -444,7 +450,7 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
                 tip={`清空「${course.name}」的作答统计与已掌握标记？`}
               />
             </div>
-          </div>
+          </GlassCard>
         </div>
       </section>
     </main>

@@ -9,6 +9,7 @@ import Sections from '../components/Sections';
 import SectionCapsule from '../components/SectionCapsule';
 import { scrollToId } from '../lib/scroll';
 import { useScrollSpy } from '../lib/scrollspy';
+import { GlassButton } from '../components/liquid-glass';
 
 /** 「程序设计基础」章节页：/pd/deck/chN */
 export default function PdChapterPage() {
@@ -59,9 +60,9 @@ function PdChapterInner({ chapter }: { chapter: (typeof pdChapters)[number] }) {
         <nav className="topic-map" aria-label="本章知识点导航">
           <span className="topic-map-label">本章脉络</span>
           {level2.map((e) => (
-            <button key={e.id} type="button" className="topic-chip" onClick={() => jump(e.id)}>
+            <GlassButton key={e.id} size="sm" className="topic-chip" onClick={() => jump(e.id)} pull={false}>
               {decodeEntities(e.text)}
-            </button>
+            </GlassButton>
           ))}
         </nav>
       )}

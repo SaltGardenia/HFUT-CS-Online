@@ -9,6 +9,7 @@ import SectionCapsule from '../SectionCapsule';
 import { scrollToId } from '../../lib/scroll';
 import { useScrollSpy } from '../../lib/scrollspy';
 import { IconArrowRight, IconFileText } from '../icons';
+import { GlassCard } from '../liquid-glass';
 
 /** 总目录页的课程概况：章节卡片 + 试卷列表（各课程共用同一套版式） */
 export default function CourseHomeView({ config }: { config: CourseConfig }) {
@@ -66,10 +67,10 @@ export default function CourseHomeView({ config }: { config: CourseConfig }) {
         </h2>
         <div className="card-grid deck-map">
           {config.introCards.map((c) => (
-            <div key={c.title} className="card">
+            <GlassCard key={c.title} className="card">
               <h3>{c.title}</h3>
               <p>{c.body}</p>
-            </div>
+            </GlassCard>
           ))}
         </div>
       </section>
@@ -81,12 +82,12 @@ export default function CourseHomeView({ config }: { config: CourseConfig }) {
         </h2>
         <div className="card-grid deck-map">
           {config.chapters.map((c) => (
-            <Link key={c.id} className="card" to={`${config.base}/chapter/${c.id}`}>
+            <GlassCard material="tinted" className="card"><Link key={c.id} className="card-link" to={`${config.base}/chapter/${c.id}`}>
               <h3>
                 {c.no} · {decodeEntities(c.title)}
               </h3>
               <p>{config.chapterBlurbs[c.id]}</p>
-            </Link>
+            </Link></GlassCard>
           ))}
         </div>
       </section>
@@ -122,14 +123,14 @@ export default function CourseHomeView({ config }: { config: CourseConfig }) {
             ))}
           </nav>
           <div className="card-grid deck-map">
-            <Link className="card" to={`${config.base}/practice`}>
+            <GlassCard material="tinted" className="card"><Link className="card-link" to={`${config.base}/practice`}>
               <h3>在线练习总览</h3>
               <p>
                 {config.singlePaperDirect
                   ? '进入答题页：左侧题型热力图，右侧答题区；每题附知识点标签，可跳转到课件对应章节位置。'
                   : '进入试卷列表页，按试卷作答：左侧题型热力图，右侧答题区；每题附知识点标签，可跳转到课件对应章节位置。'}
               </p>
-            </Link>
+            </Link></GlassCard>
           </div>
         </section>
       )}

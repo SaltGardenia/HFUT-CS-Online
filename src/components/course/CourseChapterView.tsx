@@ -8,6 +8,7 @@ import Sections from '../Sections';
 import SectionCapsule from '../SectionCapsule';
 import { scrollToId } from '../../lib/scroll';
 import { useScrollSpy } from '../../lib/scrollspy';
+import { GlassButton } from '../liquid-glass';
 
 /** 章节页：导语 + 本章脉络 + 各节内容（教材式长页，与算法课章节页同构） */
 export default function CourseChapterView({ config }: { config: CourseConfig }) {
@@ -61,9 +62,9 @@ function ChapterInner({ config, chapter }: { config: CourseConfig; chapter: Cour
         <nav className="topic-map" aria-label="本章知识点导航">
           <span className="topic-map-label">本章脉络</span>
           {level2.map((e) => (
-            <button key={e.id} type="button" className="topic-chip" onClick={() => jump(e.id)}>
+            <GlassButton key={e.id} size="sm" className="topic-chip" onClick={() => jump(e.id)} pull={false}>
               {decodeEntities(e.text)}
-            </button>
+            </GlassButton>
           ))}
         </nav>
       )}
