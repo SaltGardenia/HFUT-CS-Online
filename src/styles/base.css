@@ -2618,6 +2618,7 @@ pre.code .cl-code:empty + .cl-com {
 }
 
 /* ------------------------------------------------- 4e. 章节导航胶囊 */
+/* 右下角置顶：容器只负责定位，按钮本身是库的圆形玻璃（见 components/SectionCapsule） */
 .section-capsule {
   position: fixed;
   right: 18px;
@@ -2626,43 +2627,11 @@ pre.code .cl-code:empty + .cl-com {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 5px;
-  border-radius: 999px;
-  background: var(--panel-strong);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
-  border: 1px solid var(--hairline-soft);
-  box-shadow:
-    var(--shadow-1),
-    inset 0 1px 0 var(--lg-rim),
-    inset 0 -1px 0 var(--lg-rim-dark);
 }
-@media (prefers-reduced-transparency: reduce) {
-  .section-capsule {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-}
-.cap-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  color: var(--ink-2);
-  transition: background 140ms var(--press-ease), color 140ms, transform 100ms var(--press-ease);
-}
-.cap-btn:hover:not(:disabled) {
-  color: var(--deck-accent);
-  box-shadow: var(--shadow-1);
-}
-.cap-btn:active:not(:disabled) {
-  transform: scale(0.9);
-}
-.cap-btn:disabled {
-  opacity: 0.3;
-  cursor: default;
+.cap-btn[data-glass-host] {
+  width: 40px;
+  min-width: 40px;
+  padding-inline: 0 !important;
 }
 @media (max-width: 640px) {
   .section-capsule {
@@ -3628,35 +3597,21 @@ pre.code .cl-code:empty + .cl-com {
 }
 
 /* --------------------------------------------- 置顶按钮 */
+/* 外观全部交给库的 GlassButton（md 即 40×40 圆形玻璃，图标竖直上箭头，见 components/TopButton），
+   这里只剩定位：
+   - .pq-top：首页，与右侧进度轨同一竖直中线（轨道 54 / 按钮 40，右缘各让开相称的间隙）
+   - .mb-top：题库等页面，贴内容区右下角 */
 .pq-top {
   position: fixed;
-  /* 与右侧进度轨落在同一竖直中线：二者宽度 54 / 38，右缘各让开相称的间隙 */
   right: max(32px, calc((100vw - 1200px) / 2 - 78px));
   bottom: 22px;
   z-index: 46;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  color: var(--ink);
-  background: var(--panel-strong);
-  -webkit-backdrop-filter: blur(16px) saturate(180%);
-  backdrop-filter: blur(16px) saturate(180%);
-  border: 1px solid var(--hairline-soft);
-  box-shadow: var(--shadow-2);
-  transition: transform 100ms var(--press-ease), color 140ms;
 }
-.pq-top:hover {
-  /* 全局主题色：置顶按钮也用于首页（首页无每讲注入的 --deck-accent） */
-  color: var(--accent);
-}
-.pq-top:active {
-  transform: scale(0.92);
-}
-@media (prefers-reduced-transparency: reduce) {
-  .pq-top { background: var(--panel-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* pq-top 在 .course-fav 一类规则之后，宽度/内距一律交给库 */
+.pq-top[data-glass-host] {
+  width: 40px;
+  min-width: 40px;
+  padding-inline: 0 !important;
 }
 
 /* 侧栏全站导航的「在线练习」行 */
@@ -6211,25 +6166,18 @@ pre.code .cl-code:empty + .cl-com {
 .mb-dot[data-status='mastered'] { background: var(--ok); }
 .mb-dot[data-status='wrong'] { background: var(--hot); }
 .mb-dot[data-status='fav'] { background: var(--warn); }
+/* 题库置顶按钮：只给位置，外观是库的 GlassButton（见 components/TopButton） */
 .mb-top {
   position: fixed;
   right: 24px;
   bottom: 24px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border: 1px solid var(--hairline);
-  border-radius: 50%;
-  background: var(--panel-strong);
-  color: var(--ink-2);
-  box-shadow: var(--shadow-1);
-  cursor: pointer;
-  transition: transform 140ms var(--press-ease), box-shadow 140ms var(--press-ease);
+  z-index: 46;
 }
-.mb-top:hover { transform: scale(1.06); box-shadow: var(--shadow-2); }
-.mb-top-ic { rotate: 180deg; }
+.mb-top[data-glass-host] {
+  width: 40px;
+  min-width: 40px;
+  padding-inline: 0 !important;
+}
 
 /* ------------------------------------------------ 响应式 */
 @media (max-width: 1250px) {

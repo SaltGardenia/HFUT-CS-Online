@@ -122,6 +122,13 @@ export const IconArrowUpLeft = (p: P) => (
   </svg>
 );
 
+/** 回到顶部：竖直上箭头 + 顶端横杠（chevron 是翻页/展开语义，回顶用这个更准） */
+export const IconArrowUp = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M12 20V5m-6 6 6-6 6 6" />
+  </svg>
+);
+
 export const IconBook = (p: P) => (
   <svg {...base(p)}>
     <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15.5H6.5A2.5 2.5 0 0 0 4 21V5.5Z" />

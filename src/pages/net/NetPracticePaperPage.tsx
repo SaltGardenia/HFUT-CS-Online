@@ -6,10 +6,10 @@ import { findNetPaper, type NetPaper } from '../../content/net';
 import PracticeCard from '../../components/practice/PracticeCard';
 import PracticeReport from '../../components/practice/report/PracticeReport';
 import ClearProgress from '../../components/practice/ClearProgress';
-import { IconChevronUp } from '../../components/icons';
 import { clearProgress, useProgressStore } from '../../lib/sync';
 import { useQuestionBooks } from '../../lib/questionBooks';
 import { NET_PRACTICE_STORE_KEY, netPaperStats, type NetResult } from './netPracticeState';
+import { MotionTopButton } from '../../components/TopButton';
 
 /** 右侧进度轨的分段大小 */
 const SEGMENT = 10;
@@ -27,7 +27,7 @@ function useScrollProbe(visibleLength: number) {
         if (cards[i].getBoundingClientRect().top <= 140) idx = i;
         else break;
       }
-      const next = { idx: Math.min(idx, Math.max(0, visibleLength - 1)), showTop: window.scrollY > 800 };
+      const next = { idx: Math.min(idx, Math.max(0, visibleLength - 1)), showTop: window.scrollY > 120 };
       setState((s) => (s.idx === next.idx && s.showTop === next.showTop ? s : next));
     };
     const onScroll = () => {
@@ -268,22 +268,12 @@ function NetPaperInner({ paper }: { paper: NetPaper }) {
       </AnimatePresence>
 
       {/* 置顶按钮 */}
-      <AnimatePresence>
-        {showTop && (
-          <motion.button
-            type="button"
-            className="pq-top"
-            aria-label="回到顶部"
-            initial={reduced ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.9 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={reduced ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.9 }}
-            transition={{ type: 'spring', stiffness: 480, damping: 30 }}
-            onClick={() => window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })}
-          >
-            <IconChevronUp size={16} />
-          </motion.button>
-        )}
-      </AnimatePresence>
+      <MotionTopButton
+          show={showTop}
+          reduced={reduced}
+          onClick={() => window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })}
+          className="pq-top"
+        />
     </div>
   );
 }

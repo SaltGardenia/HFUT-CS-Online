@@ -23,7 +23,8 @@ import {
   MASTERED_KIND,
   type BrowseSetting,
 } from '../../lib/quizPractice';
-import { IconCheck, IconChevronDown, IconSearch, IconStar, IconX } from '../../components/icons';
+import { IconCheck, IconSearch, IconStar, IconX } from '../../components/icons';
+import { TopButton } from '../../components/TopButton';
 import { GlassSelect, Switch, GlassButton } from '../../components/liquid-glass';
 import { useAccentHex } from '../../lib/useAccentHex';
 
@@ -529,14 +530,7 @@ export default function QuizBrowse({ course }: Props) {
           </div>
         </aside>
       </div>
-      <button
-        type="button"
-        className="mb-top"
-        onClick={() => scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' })}
-        aria-label="回到顶部"
-      >
-        <IconChevronDown size={16} className="mb-top-ic" />
-      </button>
+      <TopButton className="mb-top" onClick={() => scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' })} />
     </main>
   );
 }
