@@ -1,5 +1,35 @@
 import { findCourseByBase } from '../courses/registry';
 
+/** 顶栏「返回」按钮要去的页面；null 表示已经在站点首页，没有可退之处。 */
+export interface BackTarget {
+  path: string;
+  /** 悬停提示里的名字 */
+  label: string;
+}
+
+/**
+ * 顶栏「返回」（折回箭头）的目标。
+ *
+ * 课程内的任何页面都回到站点首页：课程是一个整体入口，章节 / 练习 / 附件之间没有
+ * 「上一层」的阅读顺序，按浏览记录退会把人带到与意图无关的地方。
+ * 学习通题库同理（总览与背题、复习、错题本之间平级）。
+ * 账号设置与找回密码是唯一分层的流程，仍逐层退回。
+ */
+export function backTargetFor(pathname: string): BackTarget | null {
+  const segments = pathname.split(/[?#]/, 1)[0].split('/').filter(Boolean);
+  if (segments.length === 0) return null;
+
+  if (segments[0] === 'account' && segments.length > 1) return { path: '/account', label: '账号设置' };
+  if (segments[0] === 'quiz') return { path: '/', label: '首页' };
+  if (segments[0] === 'course') return { path: '/', label: '首页' };
+  if (findCourseByBase('/' + segments[0])) return { path: '/', label: '首页' };
+
+  // 其余站点层页面沿用层级判定
+  const parent = getHierarchicalParentPath(pathname);
+  if (!parent) return null;
+  return { path: parent, label: getHierarchicalParentLabel(pathname) ?? '上一级' };
+}
+
 /** 层级返回的悬停提示里「上一级」的名字：站点首页叫「首页」，课程根叫课程全名，续接路径叫课程全名·末段 */
 export function getHierarchicalParentLabel(pathname: string): string | null {
   const parent = getHierarchicalParentPath(pathname);

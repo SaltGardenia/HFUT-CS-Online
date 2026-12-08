@@ -232,16 +232,16 @@ export function describeHistoryPath(path: string, contentRoot?: Element | null, 
   if (segments[0] === 'account') return segments.length === 1 ? '账号设置' : '找回密码';
   if (!name) return segmentLabel(segments, path);
 
-  if (segments.length === 1) return fromContent && fromContent !== name ? `${name} · ${fromContent}` : `${name} · 总目录`;
+  // 内容首标题已经以课程名开头时直接用它，避免拼成「计算机网络 · 计算机网络 · …」
+  const titled = fromContent ? (fromContent.startsWith(name) ? fromContent : `${name} · ${fromContent}`) : null;
+  if (segments.length === 1) return titled && fromContent !== name ? titled : `${name} · 总目录`;
 
-  if (fromContent && !fromContent.startsWith(name)) return `${name} · ${fromContent}`;
+  if (titled) return titled;
   const section = segments[1];
   if (section === 'practice') {
     return segments.length === 2 ? `${name} · 在线练习` : `${name} · 在线练习 · 试卷`;
   }
   if (section === 'attachments') return `${name} · 附件`;
-  if (section === 'deck' || section === 'unit') return `${name} · ${fromContent ?? segmentLabel(segments.slice(1), path)}`;
-  if (fromContent) return `${name} · ${fromContent}`;
   return `${name} · ${segmentLabel(segments.slice(1), path)}`;
 }
 

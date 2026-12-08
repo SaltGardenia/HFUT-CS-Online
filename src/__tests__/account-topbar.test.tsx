@@ -27,7 +27,7 @@ afterEach(() => {
 });
 
 describe('账号设置页顶栏', () => {
-  it('左上角与课程页同构：层级返回 + 历史后退 + 页面名，共三枚胶囊', () => {
+  it('左上角与课程页同构：返回 + 历史 + 页面名，共三枚胶囊', () => {
     const { container } = render(
       <MemoryRouter initialEntries={['/', '/account']} initialIndex={1}>
         <AccountPage />
@@ -41,20 +41,20 @@ describe('账号设置页顶栏', () => {
     expect(pills.length).toBeGreaterThanOrEqual(3);
 
     const [backNav, title] = Array.from(left!.children) as HTMLElement[];
-    // 两枚返回胶囊套在 .back-nav 里（后退键与长按历史菜单共用一个定位框）
+    // 两枚按钮套在 .back-nav 里：返回 + 历史菜单
     expect(backNav.classList.contains('back-nav')).toBe(true);
     const up = backNav.querySelector<HTMLButtonElement>('.topbar-up')!;
-    const back = backNav.querySelector('.topbar-back');
+    const history = backNav.querySelector<HTMLButtonElement>('.topbar-history')!;
     expect(up).not.toBeNull();
-    expect(back).not.toBeNull();
+    expect(history).not.toBeNull();
     expect(title.classList.contains('topbar-title')).toBe(true);
     expect(title.querySelector('[data-glass-host]')).not.toBeNull();
-    // 标题胶囊不再自带返回箭头，图标只出现在两枚返回胶囊里
+    // 标题胶囊不再自带返回箭头，图标只出现在两枚按钮里
     expect(title.querySelector('svg')).toBeNull();
     expect(title.textContent?.trim()).toBe('账号设置');
 
-    // 账号设置的上一级就是站点首页，因此层级返回可用
-    expect((up as HTMLButtonElement).disabled).toBe(false);
-    expect(up.getAttribute('aria-label')).toBe('返回上一级');
+    // 账号设置的上一级就是站点首页，因此返回可用
+    expect(up.disabled).toBe(false);
+    expect(up.getAttribute('aria-label')).toBe('返回：首页');
   });
 });

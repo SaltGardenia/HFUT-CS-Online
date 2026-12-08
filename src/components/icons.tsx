@@ -129,6 +129,23 @@ export const IconArrowUp = (p: P) => (
   </svg>
 );
 
+/** 返回：先折回的左弯箭头（与「历史列表」并列时用它表示返回上一级） */
+export const IconArrowCornerUpLeft = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M9 14 4 9l5-5" />
+    <path d="M20 20v-7a4 4 0 0 0-4-4H4" />
+  </svg>
+);
+
+/** 历史：带时钟的列表，表示「最近查看」 */
+export const IconHistory = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+    <path d="M3 3v5h5" />
+    <path d="M12 8v4l3 2" />
+  </svg>
+);
+
 export const IconBook = (p: P) => (
   <svg {...base(p)}>
     <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15.5H6.5A2.5 2.5 0 0 0 4 21V5.5Z" />

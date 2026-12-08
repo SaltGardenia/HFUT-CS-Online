@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { cleanup, fireEvent, render } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import BackNav from '../components/BackNav';
 import { recordHistoryEntry, resetHistoryPathMemory } from '../lib/navigationHistory';
@@ -18,6 +18,8 @@ beforeEach(() => {
   }));
   resetHistoryPathMemory();
   window.history.replaceState({ idx: 0 }, '');
+  // jsdom 没有实现 scrollIntoView，UI SDK 的菜单定位会调用它
+  Element.prototype.scrollIntoView = () => {};
 });
 
 afterEach(() => {
@@ -49,59 +51,55 @@ function show(entries: string[], index = entries.length - 1) {
   );
   const where = () => view.getByTestId('where').textContent;
   const up = () => view.container.querySelector<HTMLButtonElement>('.topbar-up')!;
-  const back = () => view.container.querySelector<HTMLButtonElement>('.topbar-back')!;
-  return { view, where, up, back };
+  const history = () => view.container.querySelector<HTMLButtonElement>('.topbar-history')!;
+  return { view, where, up, history };
 }
 
-describe('顶栏两枚返回胶囊', () => {
-  it('首页：层级返回不可用，说明已在站点首页', () => {
+describe('顶栏：返回 + 历史', () => {
+  it('首页：返回不可用，说明已在站点首页', () => {
     const { up } = show(['/']);
     expect(up().disabled).toBe(true);
     expect(up().getAttribute('aria-label')).toBe('已在站点首页');
   });
 
-  it('深层页面：层级返回可用，说明返回上一级', () => {
-    const { up } = show(['/net', '/net/deck/ch1']);
+  it('课程根页：返回指向站点首页', () => {
+    const { up } = show(['/net']);
     expect(up().disabled).toBe(false);
-    expect(up().getAttribute('aria-label')).toBe('返回上一级');
+    expect(up().getAttribute('aria-label')).toBe('返回：首页');
+    expect(up().getAttribute('title')).toBe('返回：首页');
   });
 
-  it('上一步不是父页面时，层级返回把父级页面压进历史', () => {
-    const { up, where } = show(['/net/practice/paper-2024', '/net/deck/ch1']);
+  it('课程深层页：不按浏览历史，一律回到站点首页', () => {
+    // 上一步是练习页，按浏览后退会去 /net/practice；返回必须去首页
+    const { up, where } = show(['/net/practice', '/net/deck/ch2']);
     fireEvent.click(up());
-    expect(where()).toBe('/net|PUSH');
+    expect(where()).toBe('/|PUSH');
   });
 
-  it('上一步恰好就是父页面时直接退历史，不重复压栈', () => {
-    // 让「历史栈」记下：序号 1 是 /net，序号 2 是当前章节页
-    window.history.replaceState({ ...window.history.state, idx: 1 }, '');
-    recordHistoryEntry({ pathname: '/net', search: '', hash: '' });
-    window.history.replaceState({ ...window.history.state, idx: 2 }, '');
-    recordHistoryEntry({ pathname: '/net/deck/ch1', search: '', hash: '' });
+  it('练习、附件页同样回站点首页', () => {
+    for (const page of ['/net/practice', '/net/attachments', '/os/chapter/ch3']) {
+      const { up, where, view } = show(['/', page]);
+      fireEvent.click(up());
+      expect(where()).toBe('/|PUSH');
+      view.unmount();
+    }
+  });
 
-    const { up, where } = show(['/', '/net', '/net/deck/ch1']);
+  it('账号子页面退回账号设置，不在课程内不落到首页', () => {
+    const { up, where } = show(['/account/recover']);
+    expect(up().getAttribute('aria-label')).toBe('返回：账号设置');
     fireEvent.click(up());
-    expect(where()).toBe('/net|POP');
+    expect(where()).toBe('/account|PUSH');
   });
 
-  it('两枚胶囊的悬停提示：左边是返回上一级（点名目的地），右边是后退并说明可长按', () => {
-    window.history.replaceState({ idx: 2 }, '');
-    const { up, back } = show(['/', '/net', '/net/deck/ch1']);
-    expect(up().getAttribute('title')).toBe('返回：计算机网络');
-    expect(back().getAttribute('title')).toContain('后退');
-    expect(back().getAttribute('title')).toContain('按住查看最近记录');
-    expect(back().getAttribute('aria-haspopup')).toBe('menu');
+  it('两枚按钮各自的提示与图标；历史键带菜单语义', () => {
+    const { up, history } = show(['/net/deck/ch1']);
+    expect(up().getAttribute('title')).toBe('返回：首页');
+    expect(history().getAttribute('title')).toBe('最近查看');
+    expect(history().getAttribute('aria-haspopup')).toBe('menu');
   });
 
-  it('后退键轻按后退一步', () => {
-    window.history.replaceState({ idx: 2 }, '');
-    const { back, where } = show(['/', '/net', '/net/deck/ch1']);
-    fireEvent.click(back());
-    expect(where()).toBe('/net|POP');
-  });
-
-  it('后退键长按弹出最近记录，松开不后退，点条目退到那一步', () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'], now: 1_700_000_000_000 });
+  it('历史菜单列出最近停留的页面，选一条退到那一步', () => {
     // 历史栈：0 首页 → 1 计网总目录 → 2 第1章 → 3 第2章（当前）
     for (const [idx, pathname, state] of [
       [0, '/', '站点首页'],
@@ -113,53 +111,33 @@ describe('顶栏两枚返回胶囊', () => {
       recordHistoryEntry({ pathname, state });
     }
 
-    const { view, back, where } = show(['/', '/net', '/net/deck/ch1', '/net/deck/ch2']);
-    expect(back().disabled).toBe(false);
-    window.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0, detail: 1 }));
-    fireEvent.pointerDown(back(), { button: 0, detail: 1, pointerType: 'mouse' });
-    act(() => {
-      vi.advanceTimersByTime(520);
-    });
+    const { view, history, where } = show(['/', '/net', '/net/deck/ch1', '/net/deck/ch2']);
+    window.history.replaceState({ idx: 3 }, '');
+    fireEvent.click(history());
 
-
-    const items = Array.from(view.container.querySelectorAll<HTMLButtonElement>('.history-item'));
-    expect(items.map((i) => i.textContent)).toEqual([
+    const items = Array.from(view.container.querySelectorAll<HTMLElement>('.history-item'));
+    // 三条历史 + 末尾「回到站点首页」
+    expect(items.map((i) => i.querySelector('.history-item-title')?.textContent)).toEqual([
       '计算机网络 · 第 1 章 概述',
       '计算机网络 · 总目录',
       '站点首页',
+      '回到站点首页',
     ]);
     // 最近一条加粗标出
     expect(items[0].classList.contains('nearest')).toBe(true);
-    // 弹出菜单后松开：这次不算后退（随后浏览器补的 click 落在按键上，不改变页面）
-    fireEvent.pointerUp(back(), { button: 0, pointerType: 'mouse' });
-    expect(where()).toBe('/net/deck/ch2|POP');
 
     fireEvent.click(items[1]); // 回到计网总目录，跨两步
     expect(where()).toBe('/net|POP');
-    expect(view.container.querySelector('.history-menu')).toBeNull();
-    vi.useRealTimers();
   });
 
-  it('后退键按住不足时长：按普通单击后退', () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'], now: 1_700_000_000_000 });
-    window.history.replaceState({ idx: 2 }, '');
-    const { back, where } = show(['/', '/net', '/net/deck/ch1']);
-    fireEvent.pointerDown(back(), { button: 0, detail: 1, pointerType: 'mouse' });
-    vi.advanceTimersByTime(200);
-    fireEvent.pointerUp(back(), { button: 0, pointerType: 'mouse' });
-    fireEvent.click(back());
-    expect(where()).toBe('/net|POP');
-    vi.useRealTimers();
-  });
-
-  it('后退键在首条历史里置灰；有历史时点按退回上一步', () => {
-    const first = show(['/net/deck/ch1']);
-    expect(first.back().disabled).toBe(true);
-    first.view.unmount();
-
-    window.history.replaceState({ idx: 2 }, '');
-    const second = show(['/', '/net/deck/ch1']);
-    fireEvent.click(second.back());
-    expect(second.where()).toBe('/|POP');
+  it('没有浏览记录时菜单给出空态，仍能回首页', () => {
+    const { view, where, history } = show(['/net/deck/ch1']);
+    fireEvent.click(history());
+    expect(view.container.querySelector('.history-empty')?.textContent).toBe('还没有浏览记录');
+    const home = Array.from(view.container.querySelectorAll<HTMLElement>('.history-item')).find(
+      (i) => i.textContent?.includes('回到站点首页'),
+    )!;
+    fireEvent.click(home);
+    expect(where()).toBe('/|PUSH');
   });
 });
