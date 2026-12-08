@@ -1401,6 +1401,13 @@ svg {
 .page .ask-ai-copy:hover {
   color: var(--ask-accent);
 }
+/* 复制按钮里的图标：menuIcon 生成的 svg 没有 width/height，
+   不定尺寸就会撑满整行（表现为菜单底下一块巨大的方框） */
+.page .ask-ai-copy svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
 .page .ask-ai-status {
   position: absolute;
   inset-inline-end: 0;
