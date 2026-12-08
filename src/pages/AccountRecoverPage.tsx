@@ -140,19 +140,20 @@ export default function AccountRecoverPage() {
     <div className="acct-shell" ref={contentRef}>
       <header className="hub-topbar">
         <div className="hub-topbar-left">
-          {/* 与课程页一致：层级返回（↰，回账号设置）+ 历史后退（←）+ 页面名，三枚同款胶囊 */}
+          {/* 与账号设置页一致：页面名用 GlassButton（玻璃落在 Link 上），
+              不再套手写 .nav-pill 外壳，否则玻璃下面会露出第二重胶囊 */}
           <BackNav />
-          <Link to="/account" className="topbar-ctl nav-pill topbar-title" title="找回密码" ref={titleRef} tabIndex={-1}>
-            找回密码
-          </Link>
+          <div className="topbar-glass topbar-title">
+            <GlassButton asChild size="sm" material="tinted" title="找回密码">
+              <Link to="/account" className="topbar-ctl" ref={titleRef} tabIndex={-1}>
+                找回密码
+              </Link>
+            </GlassButton>
+          </div>
         </div>
         <div className="hub-topbar-right">
-          <div className="topbar-ctl nav-pill">
-            <GlobalFullscreenToggle />
-          </div>
-          <div className="topbar-ctl nav-pill">
-            <ThemeToggle />
-          </div>
+          <GlobalFullscreenToggle />
+          <ThemeToggle />
         </div>
       </header>
 

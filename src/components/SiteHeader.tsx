@@ -1,4 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
+import { GlassButton } from './liquid-glass';
 import { useReducedMotion } from 'motion/react';
 import ThemeToggle from './ThemeToggle';
 import AccountButton from './AccountButton';
@@ -21,16 +22,16 @@ export default function SiteHeader() {
 
   return (
     <header className="hub-topbar">
-      <Link to="/" className="hub-brand nav-pill" onClick={onBrandClick}>
-        HFUT-CS-Online
-      </Link>
+      {/* 品牌胶囊用库的 GlassButton（玻璃落在 Link 上，导航语义不变）。
+          不要再套 .nav-pill：那层手写胶囊会在玻璃下面露出自己的底色与棱线 */}
+      <GlassButton asChild size="sm" material="tinted" className="hub-brand-glass">
+        <Link to="/" className="hub-brand" onClick={onBrandClick}>
+          HFUT-CS-Online
+        </Link>
+      </GlassButton>
       <div className="hub-topbar-right">
-        <div className="topbar-ctl nav-pill">
-          <GlobalFullscreenToggle />
-        </div>
-        <div className="topbar-ctl nav-pill">
-          <ThemeToggle />
-        </div>
+        <GlobalFullscreenToggle />
+        <ThemeToggle />
         <AccountButton />
       </div>
     </header>

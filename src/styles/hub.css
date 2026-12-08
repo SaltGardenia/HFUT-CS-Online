@@ -33,7 +33,18 @@
   text-decoration: none;
   white-space: nowrap;
 }
-/* 品牌胶囊 */
+/* 品牌胶囊：材质与高度由 GlassButton 提供（size="sm" → 32px），
+   这里只给 tinted 玻璃一个实底色，并与顶栏其余控件同高 */
+.hub-brand-glass[data-glass-host] {
+  background: var(--panel-solid);
+  color: var(--ink);
+  height: 32px;
+  padding-inline: 20px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+/* 兜底：旧的 .nav-pill 版本不再使用 */
 .hub-brand.nav-pill {
   padding: 10px 20px;
 }

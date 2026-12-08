@@ -109,12 +109,21 @@ function ThresholdField() {
         <span className="qh-field-label">自动掌握阈值</span>
         <span className="qh-field-hint">连续答对 {threshold} 遍自动掌握（答错重置）</span>
       </div>
-      <div className="qh-pills">
-        {presets.map((n) => (
-          <button key={n} type="button" className="qh-pill" aria-pressed={threshold === n} onClick={() => writeMasterThreshold(n)}>
-            {n === MASTER_THRESHOLD_DEFAULT ? `${n}遍（默认）` : `${n}遍`}
-          </button>
-        ))}
+      <div className="qh-threshold-row">
+        {/* 预设值与页面其余选项组同款：库的 GlassTabs（分段控件 + 滑动透镜）。
+            阈值可能被写成预设以外的数值，此时不选中任何一项 */}
+        <GlassTabs
+          aria-label="自动掌握阈值"
+          size="sm"
+          options={presets.map((n) => ({
+            value: String(n),
+            label: n === MASTER_THRESHOLD_DEFAULT ? `${n}遍（默认）` : `${n}遍`,
+          }))}
+          value={presets.includes(threshold) ? String(threshold) : ''}
+          onValueChange={(v) => writeMasterThreshold(Number(v))}
+          highlightClassName="bg-[var(--glass-strong)] dark:bg-[var(--glass-strong)]"
+          className="qh-glass-tabs qh-threshold-tabs"
+        />
         <label className="qh-custom" data-active={presets.includes(threshold) ? undefined : true}>
           自定义
           <input
@@ -225,7 +234,8 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
           <span className="h2-no" aria-hidden="true">1</span>
           <span className="h2-title">开始新的练习</span>
         </h2>
-        <div className="qh-console-card">
+        {/* 设置面板 = 库的 GlassCard（tinted：表面用站点面板色，长文可读） */}
+        <GlassCard material="tinted" className="card qh-console-card">
           <div className="qh-form">
             <div className="qh-field qh-field-wide">
               <GlassSelect
@@ -323,7 +333,7 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
               题库速览
             </GlassActionButton>
           </div>
-        </div>
+        </GlassCard>
       </section>
 
       {/* 2. 专项 */}

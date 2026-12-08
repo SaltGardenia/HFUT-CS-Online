@@ -5781,12 +5781,10 @@ pre.code .cl-code:empty + .cl-com {
 .qh-sec-sub { margin: -6px 0 14px; font-size: 0.8438rem; color: var(--ink-3); }
 
 /* 1. 练习面板：白底一块，设置在上、入口在下 */
+/* 设置面板：材质与圆角由 GlassCard 负责（tinted 取 .card 的实底色），
+   这里只给内距，避免再叠一层背景与阴影形成双重心廓 */
 .qh-console-card {
   padding: 20px 22px 22px;
-  background: var(--panel-strong);
-  border: 1px solid var(--hairline-soft);
-  border-radius: var(--r-l);
-  box-shadow: var(--shadow-1);
 }
 .qh-form { display: flex; flex-direction: column; gap: 14px; }
 .qh-row2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px 20px; }
@@ -5810,6 +5808,10 @@ pre.code .cl-code:empty + .cl-com {
 .qh-field-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .qh-field-label { font-size: 0.8125rem; font-weight: 600; color: var(--ink-2); }
 .qh-field-hint { font-size: 0.75rem; color: var(--ink-3); }
+
+/* 阈值行：GlassTabs 分段控件 + 自定义输入并排，窄屏换行 */
+.qh-threshold-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.qh-threshold-tabs { align-self: center; flex-wrap: wrap; }
 
 /* 胶囊组：无底色容器，选中项浅色描边 + 主题色字（与站点筛选胶囊同语言） */
 .qh-pills { display: flex; gap: 6px; flex-wrap: wrap; min-width: 0; }
