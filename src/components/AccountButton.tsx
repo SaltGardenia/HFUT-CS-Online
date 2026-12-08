@@ -145,7 +145,6 @@ export default function AccountButton() {
 
   const partial = sync.status === 'synced' && Object.values(syncManager.getAvailability()).some(v => v === false);
   const pending = sync.status === 'synced' && syncManager.getPendingCount() > 0;
-  const dotStatus = partial || pending ? 'syncing' : sync.status;
   const syncStatusText = user ? (partial ? '部分数据仅本地' : pending ? '等待上传' : STATUS_TEXT[sync.status]) : '';
   const accountName = user?.displayName || user?.email || '账号';
 
@@ -166,8 +165,8 @@ export default function AccountButton() {
           onClick={() => (user ? setMenuOpen((v) => !v) : openAuth('signin'))}
         >
           <IconUser size={17} />
+          {/* 已登录只留图标：同步状态改由 aria-label 与 title 表达，不再占一个绿点 */}
           {!user && <span className="account-label">登录</span>}
-          {user && <span className={`account-dot ${dotStatus}`} aria-hidden="true" />}
         </GlassButton>
 
         <AnimatePresence>

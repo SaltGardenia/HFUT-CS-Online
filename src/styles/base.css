@@ -4901,10 +4901,6 @@ pre.code .cl-code:empty + .cl-com {
 .account-btn.account-glass[data-glass-host]:hover {
   color: #fff;
 }
-/* 登录中 / 同步中的状态点需要压在蓝底上看得见 */
-.account-btn.account-glass .account-dot {
-  box-shadow: 0 0 0 2px rgb(255 255 255 / 0.35);
-}
 /* 登录弹窗底部的主按钮：改用 tinted 玻璃，取这里的站点主题色作实底。
    clear 玻璃会折射弹窗自身底色，在弹窗里画出与背景不一致的灰块 */
 .auth-submit[data-glass-host] {
@@ -4919,22 +4915,6 @@ pre.code .cl-code:empty + .cl-com {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.account-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--ok);
-  flex-shrink: 0;
-}
-.account-dot.syncing {
-  background: var(--warn);
-}
-.account-dot.offline {
-  background: var(--ink-3);
-}
-.account-dot.error {
-  background: var(--hot);
 }
 .account-menu {
   position: absolute;
