@@ -202,15 +202,18 @@ export default function Sidebar() {
   }, [activeId]);
 
   if (toc.length === 0) return null;
+  // 搜索与目录是并列的两块，不是包含关系：外层只是把它们竖着排在一起的定位列
   return (
-    <nav className={`sidebar material${overflows ? ' overflows' : ''}`} ref={navRef} aria-label="本页内容目录">
+    <div className="sidebar-col">
       <SidebarSearch />
-      <Toc />
-    </nav>
+      <nav className={`sidebar material${overflows ? ' overflows' : ''}`} ref={navRef} aria-label="本页内容目录">
+        <Toc />
+      </nav>
+    </div>
   );
 }
 
-/** 侧栏顶部的课程搜索：搜索框常驻展开，结果向侧栏下方长出 */
+/** 侧栏列顶部的课程搜索：与目录并列，结果向下长出 */
 function SidebarSearch() {
   const source = useSearchSource();
   if (!source) return null;

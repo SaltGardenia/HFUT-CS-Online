@@ -699,7 +699,10 @@ svg {
 /* 侧栏顶部搜索 = 库的 GlassSearch：常驻展开的输入框，结果在侧栏内向下长出。
    宽度由侧栏决定（撑满可用宽度），不再参与顶栏的空间争夺 */
 .sidebar-search {
-  margin: 0 4px 12px;
+  /* 与目录并列的独立一块：宽度与目录面板对齐，靠列内 gap 拉开距离 */
+  flex: none;
+  min-width: 0;
+  width: 100%;
 }
 .sidebar-search .search-glass-search {
   width: 100%;
@@ -803,10 +806,22 @@ svg {
 }
 
 /* 侧栏：浮动面板（滚动条隐藏，靠滚轮 / 触控板滚动） */
-.sidebar {
+/* 左列：搜索与目录并列排在这一列里，整列一起 sticky。
+   sticky 放在外层，搜索框才能和目录分开、各自成块 */
+.sidebar-col {
   position: sticky;
   top: calc(var(--topbar-h) + 16px);
+  display: flex;
+  flex-direction: column;
+  /* 搜索与目录之间留出一块明显的空隙，读起来是两块而不是一块 */
+  gap: 16px;
   max-height: calc(100vh - var(--topbar-h) - 32px);
+  min-width: 0;
+}
+.sidebar {
+  /* 目录在列内自行滚动：搜索框固定在列顶，不跟着目录一起滚走 */
+  flex: 0 1 auto;
+  min-height: 0;
   overflow-y: auto;
   border-radius: var(--r-l);
   padding: 14px 10px 26px;
