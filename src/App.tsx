@@ -95,7 +95,7 @@ export default function App() {
   return (
     <>
       {/* 双色光晕背景：仅首页最底层（CSS 在 base.css） */}
-      {isHub && <div className="bg-aura" aria-hidden="true" />}
+      {isHub && <div className="bg-grid" aria-hidden="true" />}
       <Suspense fallback={null}>
       <Routes>
         <Route path="/" element={<CourseHubPage />} />

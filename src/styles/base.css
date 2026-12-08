@@ -134,9 +134,11 @@ svg {
   }
 }
 
-/* 双色光晕背景（复刻 saltgardenia.github.io）：仅首页挂载，课程页保持纯色空白底；
-   颜色令牌 --aura-1（玫红）/ --aura-2（蓝）随主题切换，取原站配色 */
-.bg-aura {
+/* 网格背景：仅首页挂载，课程页保持纯色空白底。
+   取液态玻璃文档预览区的那套网格——40px 方格、1px 细线，亮色 black/10、暗色 white/10，
+   底下一层比页面略深的舞台色，玻璃的折射才看得出来。
+   用两组合成的 linear-gradient 画线，比铺几千个 DOM 格子便宜得多。 */
+.bg-grid {
   position: fixed;
   top: 0;
   right: 0;
@@ -144,17 +146,17 @@ svg {
   left: 0;
   z-index: -2;
   pointer-events: none;
-  background:
-    radial-gradient(52% 44% at 16% 10%, var(--aura-1), transparent 70%),
-    radial-gradient(48% 48% at 88% 84%, var(--aura-2), transparent 72%);
-  animation: auraDrift 26s ease-in-out infinite alternate;
+  --grid-cell: 40px;
+  --grid-line: rgb(0 0 0 / 0.1);
+  background-color: var(--bg-grid-stage);
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: var(--grid-cell) var(--grid-cell);
+  background-position: -1px -1px;
 }
-@keyframes auraDrift {
-  0% { transform: translate3d(-1%, -0.8%, 0) scale(1.01); }
-  to { transform: translate3d(1%, 1.2%, 0) scale(1.04); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .bg-aura { animation: none; }
+[data-theme='dark'] .bg-grid {
+  --grid-line: rgb(255 255 255 / 0.1);
 }
 
 /* 玻璃胶囊基类（Liquid Glass）：导航栏容器的唯一取用处——课程页等只挂 .nav-pill 类调用，
