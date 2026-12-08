@@ -7,6 +7,7 @@ import TopBar, { type CourseTab } from '../components/TopBar';
 import Sidebar, { SidebarContent, type NavEntry } from '../components/Sidebar';
 import MobileDrawer from '../components/MobileDrawer';
 import type { SearchIndexItem } from '../components/SearchBox';
+import { SearchSourceProvider } from '../components/SearchBox';
 import { appendOutlineIndex } from '../lib/outlineSearch';
 import HdHomePage from '../pages/HdHomePage';
 import HdUnitPage from '../pages/HdUnitPage';
@@ -149,14 +150,13 @@ export default function HdCourse() {
     item.unit ? `${HD_BASE}/deck/${item.unit}?s=${item.sectionId}` : `${HD_BASE}/?s=${item.sectionId}`;
 
   return (
+    <SearchSourceProvider value={{ index: searchIndex, linkTo: searchLinkTo }}>
     <div className="shell">
       <TopBar
         courseName="系统硬件综合设计"
         courseBase={HD_BASE}
         courseTip="系统硬件综合设计 · CPU 设计课件精讲"
         tabs={tabs}
-        searchIndex={searchIndex}
-        searchLinkTo={searchLinkTo}
         onOpenSidebar={() => setDrawerOpen(true)}
       />
 
@@ -192,5 +192,6 @@ export default function HdCourse() {
         </MobileDrawer>
       </div>
     </div>
+    </SearchSourceProvider>
   );
 }

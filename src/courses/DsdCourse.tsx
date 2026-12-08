@@ -4,6 +4,7 @@ import { Navigate, Route, Routes, useLocation, useNavigationType } from 'react-r
 import { useScrollMemory } from '../lib/scrollMemory';
 import TopBar, { type CourseTab } from '../components/TopBar';
 import Sidebar, { SidebarContent, type NavEntry } from '../components/Sidebar';
+import { SearchSourceProvider, type SearchIndexItem } from '../components/SearchBox';
 import MobileDrawer from '../components/MobileDrawer';
 import { useAttachmentSearchIndex } from '../lib/attachmentSearch';
 import CourseAttachmentsPage from '../pages/CourseAttachmentsPage';
@@ -87,17 +88,18 @@ export default function DsdCourse() {
   );
 
   // 纯附件课：课程内容即附件清单，异步拉取后按目录/文件名检索
-  const searchIndex = useAttachmentSearchIndex(DSD_BASE);
+  const searchIndex = useAttachmentSearchIndex(DSD_BASE)
+  // 纯附件课：命中项跳到附件页并定位到该文件
+  const searchLinkTo = (item: SearchIndexItem) => `${DSD_BASE}/attachments?f=${encodeURIComponent(item.sectionId)}`;;
 
   return (
+    <SearchSourceProvider value={{ index: searchIndex, linkTo: searchLinkTo }}>
     <div className="shell">
       <TopBar
         courseName="领域方向综合设计"
         courseBase={DSD_BASE}
         courseTip="领域方向综合设计 · 设计报告与系统源码"
         tabs={tabs}
-        searchIndex={searchIndex}
-        searchLinkTo={(item) => `${DSD_BASE}/attachments?f=${encodeURIComponent(item.sectionId)}`}
         onOpenSidebar={() => setDrawerOpen(true)}
       />
 
@@ -133,5 +135,6 @@ export default function DsdCourse() {
         </MobileDrawer>
       </div>
     </div>
+    </SearchSourceProvider>
   );
 }

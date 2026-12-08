@@ -7,6 +7,7 @@ import TopBar, { type CourseTab } from '../components/TopBar';
 import Sidebar, { SidebarContent, type NavEntry } from '../components/Sidebar';
 import MobileDrawer from '../components/MobileDrawer';
 import type { SearchIndexItem } from '../components/SearchBox';
+import { SearchSourceProvider } from '../components/SearchBox';
 import { appendOutlineIndex } from '../lib/outlineSearch';
 import CapDeckPage from '../pages/CapDeckPage';
 import CourseAttachmentsPage from '../pages/CourseAttachmentsPage';
@@ -131,14 +132,13 @@ export default function CapCourse() {
   const searchLinkTo = (item: SearchIndexItem) => `${CAP_BASE}/deck/${item.unit}?s=${item.sectionId}`;
 
   return (
+    <SearchSourceProvider value={{ index: searchIndex, linkTo: searchLinkTo }}>
     <div className="shell">
       <TopBar
         courseName="计算机应用项目实训"
         courseBase={CAP_BASE}
         courseTip="计算机应用项目实训 · 无人机答辩课件"
         tabs={tabs}
-        searchIndex={searchIndex}
-        searchLinkTo={searchLinkTo}
         onOpenSidebar={() => setDrawerOpen(true)}
       />
 
@@ -174,5 +174,6 @@ export default function CapCourse() {
         </MobileDrawer>
       </div>
     </div>
+    </SearchSourceProvider>
   );
 }

@@ -9,6 +9,7 @@ import TopBar, { type CourseTab } from '../components/TopBar';
 import Sidebar, { SidebarContent, type NavEntry } from '../components/Sidebar';
 import MobileDrawer from '../components/MobileDrawer';
 import type { SearchIndexItem } from '../components/SearchBox';
+import { SearchSourceProvider } from '../components/SearchBox';
 import { appendOutlineIndex, appendPaperIndex } from '../lib/outlineSearch';
 import NetHomePage from '../pages/NetHomePage';
 import NetUnitPage from '../pages/NetUnitPage';
@@ -198,14 +199,13 @@ export default function NetworkCourse() {
   };
 
   return (
+    <SearchSourceProvider value={{ index: searchIndex, linkTo: searchLinkTo }}>
     <div className="shell">
       <TopBar
         courseName="计算机网络"
         courseBase={NET_BASE}
         courseTip="计算机网络 · 课件讲义"
         tabs={tabs}
-        searchIndex={searchIndex}
-        searchLinkTo={searchLinkTo}
         onOpenSidebar={() => setDrawerOpen(true)}
       />
 
@@ -266,5 +266,6 @@ export default function NetworkCourse() {
         </MobileDrawer>
       </div>
     </div>
+    </SearchSourceProvider>
   );
 }

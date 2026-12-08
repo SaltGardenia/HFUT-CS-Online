@@ -6,6 +6,7 @@ import { SEC_BASE, findCourseByBase } from './registry';
 import { secChapters } from '../content/sec';
 import TopBar, { type CourseTab } from '../components/TopBar';
 import Sidebar, { SidebarContent, type NavEntry } from '../components/Sidebar';
+import { SearchSourceProvider } from '../components/SearchBox';
 import MobileDrawer from '../components/MobileDrawer';
 import { type SearchIndexItem } from '../components/SearchBox';
 import { appendOutlineIndex } from '../lib/outlineSearch';
@@ -132,14 +133,13 @@ export default function SecCourse() {
   const searchLinkTo = (item: SearchIndexItem) => `${SEC_BASE}/deck/${item.unit}?s=${item.sectionId}`;
 
   return (
+    <SearchSourceProvider value={{ index: searchIndex, linkTo: searchLinkTo }}>
     <div className="shell">
       <TopBar
         courseName="信息安全技术"
         courseBase={SEC_BASE}
         courseTip="信息安全技术 · 课程资料"
         tabs={tabs}
-        searchIndex={searchIndex}
-        searchLinkTo={searchLinkTo}
         onOpenSidebar={() => setDrawerOpen(true)}
       />
 
@@ -178,5 +178,6 @@ export default function SecCourse() {
         </MobileDrawer>
       </div>
     </div>
+    </SearchSourceProvider>
   );
 }

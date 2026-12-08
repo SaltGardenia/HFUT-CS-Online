@@ -6,6 +6,7 @@ import TopBar, { type CourseTab } from '../TopBar';
 import Sidebar, { SidebarContent, type NavEntry } from '../Sidebar';
 import MobileDrawer from '../MobileDrawer';
 import type { SearchIndexItem } from '../SearchBox';
+import { SearchSourceProvider } from '../SearchBox';
 import CourseAttachmentsPage from '../../pages/CourseAttachmentsPage';
 import { findCourseByBase } from '../../courses/registry';
 import { recordCourseView } from '../../lib/recentCourses';
@@ -70,18 +71,18 @@ export default function AttachmentCourse({ base, tip }: { base: string; tip: str
     [base],
   );
 
-  // 无可检索正文：空索引（TopBar 对空索引不渲染搜索胶囊）
+  // 无可检索正文：空索引（侧栏搜索在空索引时不渲染）
   const searchIndex = useMemo<SearchIndexItem[]>(() => [], []);
+  const searchLinkTo = () => '';
 
   return (
+    <SearchSourceProvider value={{ index: searchIndex, linkTo: searchLinkTo }}>
     <div className="shell">
       <TopBar
         courseName={course?.name ?? ''}
         courseBase={base}
         courseTip={tip}
         tabs={tabs}
-        searchIndex={searchIndex}
-        searchLinkTo={() => ''}
         onOpenSidebar={() => setDrawerOpen(true)}
       />
 
@@ -116,5 +117,6 @@ export default function AttachmentCourse({ base, tip }: { base: string; tip: str
         </MobileDrawer>
       </div>
     </div>
+    </SearchSourceProvider>
   );
 }

@@ -4,6 +4,7 @@ import { Link, useLocation } from 'react-router-dom';
 import type { TocEntry } from '../content/types';
 import { useToc } from '../lib/toc';
 import { decodeEntities } from '../lib/text';
+import SearchBox, { useSearchSource } from './SearchBox';
 
 export interface DeckMetaLite {
   id: string;
@@ -143,6 +144,8 @@ export function SidebarContent({ nav }: { nav: NavEntry[] }) {
   const location = useLocation();
   return (
     <>
+      {/* 窄屏没有侧栏，搜索只能从抽屉进：这里也放一份，和桌面侧栏顶部一致 */}
+      <SidebarSearch />
       <p className="sidebar-h">全站导航</p>
       <ul className="site-nav">
         <li>
@@ -201,7 +204,19 @@ export default function Sidebar() {
   if (toc.length === 0) return null;
   return (
     <nav className={`sidebar material${overflows ? ' overflows' : ''}`} ref={navRef} aria-label="本页内容目录">
+      <SidebarSearch />
       <Toc />
     </nav>
+  );
+}
+
+/** 侧栏顶部的课程搜索：搜索框常驻展开，结果向侧栏下方长出 */
+function SidebarSearch() {
+  const source = useSearchSource();
+  if (!source) return null;
+  return (
+    <div className="sidebar-search">
+      <SearchBox index={source.index} linkTo={source.linkTo} />
+    </div>
   );
 }

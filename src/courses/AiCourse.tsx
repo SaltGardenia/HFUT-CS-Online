@@ -7,6 +7,7 @@ import TopBar, { type CourseTab } from '../components/TopBar';
 import Sidebar, { SidebarContent, type NavEntry } from '../components/Sidebar';
 import MobileDrawer from '../components/MobileDrawer';
 import type { SearchIndexItem } from '../components/SearchBox';
+import { SearchSourceProvider } from '../components/SearchBox';
 import { appendPaperIndex } from '../lib/outlineSearch';
 import AiPracticePage from '../pages/ai/AiPracticePage';
 import { AI_PRACTICE_STORE_KEY } from '../pages/ai/AiPracticePage';
@@ -134,14 +135,13 @@ export default function AiCourse() {
   const searchLinkTo = (item: SearchIndexItem) => `${practicePath}?s=${item.questionId ?? item.sectionId}`;
 
   return (
+    <SearchSourceProvider value={{ index: searchIndex, linkTo: searchLinkTo }}>
     <div className="shell">
       <TopBar
         courseName="人工智能原理"
         courseBase={AI_BASE}
         courseTip="人工智能原理 · 设计报告题库"
         tabs={tabs}
-        searchIndex={searchIndex}
-        searchLinkTo={searchLinkTo}
         onOpenSidebar={() => setDrawerOpen(true)}
       />
 
@@ -216,5 +216,6 @@ export default function AiCourse() {
         </MobileDrawer>
       </div>
     </div>
+    </SearchSourceProvider>
   );
 }

@@ -7,6 +7,7 @@ import TopBar, { type CourseTab } from '../components/TopBar';
 import Sidebar, { SidebarContent, type NavEntry } from '../components/Sidebar';
 import MobileDrawer from '../components/MobileDrawer';
 import type { SearchIndexItem } from '../components/SearchBox';
+import { SearchSourceProvider } from '../components/SearchBox';
 import { appendOutlineIndex, appendPaperIndex } from '../lib/outlineSearch';
 import PhysHome from '../pages/phys/Home';
 import PhysDeck from '../pages/phys/Deck';
@@ -193,14 +194,13 @@ export default function PhysCourse() {
   };
 
   return (
+    <SearchSourceProvider value={{ index: searchIndex, linkTo: searchLinkTo }}>
     <div className="shell phys-scope">
       <TopBar
         courseName="大学物理"
         courseBase={PHYS_BASE}
         courseTip="大学物理 · 力学 热学 电磁学 光学"
         tabs={tabs}
-        searchIndex={searchIndex}
-        searchLinkTo={searchLinkTo}
         onOpenSidebar={() => setDrawerOpen(true)}
       />
 
@@ -263,5 +263,6 @@ export default function PhysCourse() {
         </MobileDrawer>
       </div>
     </div>
+    </SearchSourceProvider>
   );
 }

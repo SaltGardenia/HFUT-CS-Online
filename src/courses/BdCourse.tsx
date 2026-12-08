@@ -7,6 +7,7 @@ import TopBar, { type CourseTab } from '../components/TopBar';
 import Sidebar, { SidebarContent, type NavEntry } from '../components/Sidebar';
 import MobileDrawer from '../components/MobileDrawer';
 import type { SearchIndexItem } from '../components/SearchBox';
+import { SearchSourceProvider } from '../components/SearchBox';
 import { appendOutlineIndex } from '../lib/outlineSearch';
 import BdDeckPage from '../pages/BdDeckPage';
 import CourseAttachmentsPage from '../pages/CourseAttachmentsPage';
@@ -131,14 +132,13 @@ export default function BdCourse() {
   const searchLinkTo = (item: SearchIndexItem) => `${BD_BASE}/deck/${item.unit}?s=${item.sectionId}`;
 
   return (
+    <SearchSourceProvider value={{ index: searchIndex, linkTo: searchLinkTo }}>
     <div className="shell">
       <TopBar
         courseName="大数据处理技术"
         courseBase={BD_BASE}
         courseTip="大数据处理技术 · 作业课件"
         tabs={tabs}
-        searchIndex={searchIndex}
-        searchLinkTo={searchLinkTo}
         onOpenSidebar={() => setDrawerOpen(true)}
       />
 
@@ -174,5 +174,6 @@ export default function BdCourse() {
         </MobileDrawer>
       </div>
     </div>
+    </SearchSourceProvider>
   );
 }

@@ -234,17 +234,95 @@ svg {
    高度锁定 42px 与左右胶囊一致，tab 高 34px 垂直居中 */
 /* 课程导航胶囊：高度与内距要和 .deck-tab 的实际高度配套，
    否则内容撑出胶囊（GlassLens 按选项实测尺寸画透镜，偏差会直接显示出来） */
+/* 导航药丸的主题色来源：html[data-deck] 由 useEffect 设置，首帧还是空，
+   此时 --deck-accent 会回落到全局 red，药丸先红后绿地闪一下。
+   这里按课程直接取值，导航容器不依赖那个异步属性 */
+.deck-tabs[data-course-deck='algo'] { --deck-accent: var(--algo); }
+.deck-tabs[data-course-deck='os'] { --deck-accent: var(--os); }
+.deck-tabs[data-course-deck='net'] { --deck-accent: var(--net); }
+.deck-tabs[data-course-deck='pat'] { --deck-accent: var(--pat); }
+.deck-tabs[data-course-deck='ai'] { --deck-accent: var(--ai); }
+.deck-tabs[data-course-deck='sa'] { --deck-accent: var(--sa); }
+.deck-tabs[data-course-deck='phys'] { --deck-accent: var(--phys); }
+.deck-tabs[data-course-deck='ca'] { --deck-accent: var(--ca); }
+.deck-tabs[data-course-deck='math'] { --deck-accent: var(--math); }
+.deck-tabs[data-course-deck='pd'] { --deck-accent: var(--pd); }
+.deck-tabs[data-course-deck='ncd'] { --deck-accent: var(--ncd); }
+.deck-tabs[data-course-deck='nap'] { --deck-accent: var(--nap); }
+.deck-tabs[data-course-deck='hd'] { --deck-accent: var(--hd); }
+.deck-tabs[data-course-deck='mc'] { --deck-accent: var(--mc); }
+.deck-tabs[data-course-deck='nlu'] { --deck-accent: var(--nlu); }
+.deck-tabs[data-course-deck='oscd'] { --deck-accent: var(--oscd); }
+.deck-tabs[data-course-deck='cpd'] { --deck-accent: var(--cpd); }
+.deck-tabs[data-course-deck='ntr'] { --deck-accent: var(--ntr); }
+.deck-tabs[data-course-deck='cv'] { --deck-accent: var(--cv); }
+.deck-tabs[data-course-deck='spm'] { --deck-accent: var(--spm); }
+.deck-tabs[data-course-deck='bd'] { --deck-accent: var(--bd); }
+.deck-tabs[data-course-deck='cap'] { --deck-accent: var(--cap); }
+.deck-tabs[data-course-deck='aie'] { --deck-accent: var(--aie); }
+.deck-tabs[data-course-deck='sec'] { --deck-accent: var(--sec); }
+.deck-tabs[data-course-deck='db'] { --deck-accent: var(--db); }
+.deck-tabs[data-course-deck='se'] { --deck-accent: var(--se); }
+.deck-tabs[data-course-deck='st'] { --deck-accent: var(--st); }
+.deck-tabs[data-course-deck='dp'] { --deck-accent: var(--dp); }
+.deck-tabs[data-course-deck='swt'] { --deck-accent: var(--swt); }
+.deck-tabs[data-course-deck='dsd'] { --deck-accent: var(--dsd); }
+.deck-tabs[data-course-deck='ip'] { --deck-accent: var(--ip); }
+.deck-tabs[data-course-deck='py'] { --deck-accent: var(--py); }
+.deck-tabs[data-course-deck='dm'] { --deck-accent: var(--dm); }
+.deck-tabs[data-course-deck='cm'] { --deck-accent: var(--cm); }
+.deck-tabs[data-course-deck='prob'] { --deck-accent: var(--prob); }
+.deck-tabs[data-course-deck='asm'] { --deck-accent: var(--asm); }
+.deck-tabs[data-course-deck='eda'] { --deck-accent: var(--eda); }
+.deck-tabs[data-course-deck='res'] { --deck-accent: var(--res); }
+.deck-tabs[data-course-deck='physlab'] { --deck-accent: var(--physlab); }
+.deck-tabs[data-course-deck='java'] { --deck-accent: var(--java); }
+.deck-tabs[data-course-deck='dl'] { --deck-accent: var(--dl); }
+.deck-tabs[data-course-deck='robot'] { --deck-accent: var(--robot); }
+.deck-tabs[data-course-deck='ds'] { --deck-accent: var(--ds); }
+.deck-tabs[data-course-deck='dscd'] { --deck-accent: var(--dscd); }
+.deck-tabs[data-course-deck='la'] { --deck-accent: var(--la); }
+.deck-tabs[data-course-deck='ee'] { --deck-accent: var(--ee); }
+.deck-tabs[data-course-deck='comp'] { --deck-accent: var(--comp); }
+.deck-tabs[data-course-deck='co'] { --deck-accent: var(--co); }
+.deck-tabs[data-course-deck='emb'] { --deck-accent: var(--emb); }
+.deck-tabs[data-course-deck='ml'] { --deck-accent: var(--ml); }
+.deck-tabs[data-course-deck='ste'] { --deck-accent: var(--ste); }
+.deck-tabs[data-course-deck='comb'] { --deck-accent: var(--comb); }
+.deck-tabs[data-course-deck='cg'] { --deck-accent: var(--cg); }
+.deck-tabs[data-course-deck='sma'] { --deck-accent: var(--sma); }
+.deck-tabs[data-course-deck='dmt'] { --deck-accent: var(--dmt); }
+.deck-tabs[data-course-deck='np'] { --deck-accent: var(--np); }
+.deck-tabs[data-course-deck='micro'] { --deck-accent: var(--micro); }
+.deck-tabs[data-course-deck='het'] { --deck-accent: var(--het); }
+.deck-tabs[data-course-deck='maogai'] { --deck-accent: var(--maogai); }
+
 .deck-tabs.nav-pill {
-  height: 42px;
+  /* 与左右两侧的玻璃按钮同高（32px）：顶栏所有控件共用一条基线 */
+  height: 32px;
   padding: 0 6px;
   gap: 2px;
   align-items: center;
   box-sizing: border-box;
+  /* 讲次多 + 常驻搜索框占了右栏时，中栏会被挤到放不下：
+     允许在胶囊内部横向滚动，并隐藏滚动条（pill 本身的圆角即遮罩） */
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+.deck-tabs.nav-pill::-webkit-scrollbar {
+  display: none;
+}
+/* 收缩时页签不许被压扁，宽度保持文字实宽，靠滚动访问 */
+.deck-tabs.nav-pill > .deck-tab,
+.deck-tabs.nav-pill > .deck-tab-group {
+  flex: none;
 }
 .deck-tabs.nav-pill .deck-tab {
   display: inline-flex;
   align-items: center;
-  height: 34px;
+  height: 26px;
   padding-top: 0;
   padding-bottom: 0;
 }
@@ -536,19 +614,20 @@ svg {
   color: inherit;
 }
 /* 透镜色板：GlassLens 以这枚元素的背景色作为透镜颜色。
-   用课程主题色的淡染 + 站点选中色叠合，亮/暗主题下都保持可读 */
+   选中态「一次性」表达：药丸 = 主题色实底，文字 = 白（暗色下同）。
+   早先药丸是淡绿、文字是绿色，点选时会先看到底色变化、再看到文字变绿——
+   两种绿在两个节拍上先后出现，看上去像颜色在互换。现在一次到位。 */
 .deck-tab-pill {
   position: absolute;
   inset: 0;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--deck-accent) 14%, var(--selected));
+  /* 主题色压深 20%：课程色多为中亮度的 600 级，直接铺底配白字只有 3.3:1，
+     压深后到 4.9:1，达到 AA（12.5px 小字） */
+  background: color-mix(in srgb, var(--deck-accent) 80%, black);
 }
-[data-theme='dark'] .deck-tab-pill {
-  background: color-mix(in srgb, var(--deck-accent) 22%, var(--selected));
-}
-/* 指示器所在的页签统一用主色加粗，避免「药丸 + 文字高亮」两处指示 */
+/* 选中项文字与药丸同帧切换：不再「先底色变、再文字变」的两步跳变 */
 .deck-tab.has-pill .deck-tab-no {
-  color: var(--deck-accent);
+  color: #fff;
   font-weight: 700;
 }
 
@@ -617,108 +696,47 @@ svg {
   font-weight: 600;
 }
 
-/* 顶栏搜索：GlassInput（液态玻璃输入框）。收起态是 34×34 正圆、只留放大镜，
-   展开态拉成胶囊并显示占位符；宽度过渡由 GlassInput 的 has-[input:focus] 无法表达，
-   所以状态类挂在 .search-box 上，由它改写内嵌 host 的宽高 */
-.search-box {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
+/* 侧栏顶部搜索 = 库的 GlassSearch：常驻展开的输入框，结果在侧栏内向下长出。
+   宽度由侧栏决定（撑满可用宽度），不再参与顶栏的空间争夺 */
+.sidebar-search {
+  margin: 0 4px 12px;
+}
+.sidebar-search .search-glass-search {
+  width: 100%;
+  max-width: none;
   flex: none;
 }
-/* 收起态同库的圆形写法：宽度定成与 size="sm" 的高度相等，内距归零，
-   圆角交给 GlassInput 自带的 rounded-full。不写 height —— 它会和 size 打架 */
-.search-glass.search-glass {
-  width: 32px;
-  min-width: 32px;
-  padding-inline: 0 !important;
-  gap: 0;
-  cursor: pointer;
-  transition: width 180ms var(--press-ease), padding 180ms var(--press-ease);
+/* 侧栏窄，结果标题带摘要后放宽到两行再省略，不要一律单行截断 */
+.search-glass-search [data-glass-item] > span:nth-child(2) > span:first-child {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  white-space: normal;
+  text-overflow: clip;
+  line-height: 1.35;
 }
-/* 放大镜居中：收起时是唯一的可见内容 */
-.search-glass > span:has(> svg) {
-  width: 100%;
-  justify-content: center;
-  opacity: 1;
-  transition: width 180ms var(--press-ease);
-}
-.search-glass > span:has(> svg) svg {
-  width: 16px;
-  height: 16px;
-  color: var(--ink-3);
-}
-/* 收起态的文字透明但仍占宽度：不用 display:none，否则 glass 测不到内容会重绘 */
-.search-glass input {
-  color: transparent;
-  caret-color: transparent;
-}
-.search-glass input::placeholder {
-  color: transparent;
-}
-.search-box.expanded .search-glass.search-glass {
-  width: 190px;
-  padding-inline: 12px !important;
-  cursor: text;
-}
-.search-box.expanded .search-glass > span:has(> svg) {
-  width: 16px;
-}
-.search-box.expanded .search-glass input {
-  color: var(--ink);
-  caret-color: auto;
-}
-.search-box.expanded .search-glass input::placeholder {
-  color: var(--ink-3);
-}
-/* 紧凑桌面（1021~1280）：tab 缩写「1讲」后中栏吃紧，展开宽度略收 */
-@media (min-width: 1021px) and (max-width: 1279px) {
-  .search-box.expanded .search-glass.search-glass {
-    width: 200px;
-  }
-}
-/* 清空搜索词：仅在有输入时渲染，右缘小圆钮 */
-.search-clear {
-  position: absolute;
-  right: 6px;
-  display: none;
+/* 结果行左侧的命中类型标记（章节 / 正文 / 题目 / 试卷…），替代每行重复的放大镜 */
+.search-kind {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 999px;
-  color: var(--ink-3);
-  transition: color 140ms, background 140ms;
-}
-.search-box.expanded .search-clear {
-  display: inline-flex;
-}
-.search-clear:hover {
-  color: var(--ink);
-  background: var(--pressed);
-}
-@media (prefers-reduced-motion: reduce) {
-  .search-glass.search-glass,
-  .search-glass > span:has(> svg) {
-    transition-duration: 0s;
-  }
-}
-/* 命中片段：主题色加重，不铺底色（与全站去填充约束一致） */
-.pi-mark {
-  background: none;
+  min-width: 28px;
+  padding: 1px 4px;
+  border-radius: 5px;
+  font-size: 0.625rem;
+  font-weight: 700;
+  line-height: 1.6;
   color: var(--deck-accent);
-  font-weight: 600;
+  background: color-mix(in srgb, var(--deck-accent) 12%, transparent);
+  white-space: nowrap;
 }
-/* 窄屏顶栏（tabs 隐藏的 ≤1020px）：搜索展开宽度按视口收窄，
-   课程名占满剩余空间截断 */
+/* 紧凑桌面（1021~1279）：讲次条用缩写后中栏仍吃紧，收窄搜索框 */
+@media (min-width: 1021px) and (max-width: 1279px) {
+}
+/* 窄屏顶栏（tabs 隐藏的 ≤1020px）：搜索框随视口收窄，课程名占满剩余空间截断 */
 @media (max-width: 1020px) {
-  .search-box.expanded {
-    position: relative;
-    z-index: 65;
-  }
-  .search-box.expanded .search-glass.search-glass {
-    width: min(240px, 52vw);
-  }
   /* 讲次条 display:none 不生成盒子，右栏会掉进中间 auto 列挤瘪左栏——窄屏改两列网格 */
   .topbar {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -739,41 +757,6 @@ svg {
   }
 }
 
-.search-drop {
-  position: absolute;
-  top: calc(100% + 8px);
-  /* 收起态宿主只有 34px：锚在右缘会让 520px 的列表整体越出视口左边，
-     改锚在搜索栏右缘，列表向左展开 */
-  right: -8px;
-  z-index: 80;
-  width: min(520px, calc(100vw - 32px));
-  border-radius: var(--r-l);
-  overflow: hidden;
-  /* 浮起的玻璃板：实底保证列表可读，棱线 + 外投影表达层高 */
-  box-shadow:
-    var(--shadow-2),
-    inset 0 1px 0 var(--lg-rim);
-  background: var(--panel-solid);
-  border: 1px solid var(--hairline-soft);
-}
-@media (prefers-reduced-transparency: reduce) {
-  .search-drop {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-}
-.search-list {
-  max-height: 56vh;
-  overflow-y: auto;
-  padding: 8px;
-  margin: 0;
-  list-style: none;
-}
-@media (max-width: 640px) {
-  .search-drop {
-    width: min(94vw, 520px);
-  }
-}
 .icon-btn {
   display: inline-flex;
   align-items: center;
@@ -2682,134 +2665,6 @@ pre.code .cl-code:empty + .cl-com {
   color: var(--ink-3);
 }
 
-/* ------------------------------------------------- 4c. 命令面板（搜索） */
-.palette-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 12px;
-  border-radius: 10px;
-  cursor: pointer;
-}
-.palette-item.active {
-  background: color-mix(in srgb, var(--deck-accent) 10%, transparent);
-}
-.palette-item .pi-kind {
-  flex: none;
-  font-size: 0.6563rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: var(--deck-accent);
-  background: color-mix(in srgb, var(--deck-accent) 10%, transparent);
-  border-radius: 5px;
-  padding: 1px 6px;
-}
-.palette-item .pi-text {
-  flex: 1;
-  min-width: 0;
-  font-size: 0.8438rem;
-  color: var(--ink);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.palette-item .pi-path {
-  flex: none;
-  font-size: 0.7188rem;
-  color: var(--ink-3);
-}
-.search-drop .pi-reading-path {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  text-align: right;
-  gap: 2px;
-  min-width: 0;
-}
-.search-drop .pi-read-state {
-  font-size: 0.6563rem;
-  font-weight: 500;
-  line-height: 1.4;
-  color: var(--ink-3);
-  white-space: nowrap;
-}
-.search-drop .pi-read-state.is-read {
-  color: var(--ok);
-  font-weight: 600;
-}
-/* 正文结果独立显示知识点与命中摘要：不沿用单行省略，避免关键词被截掉。 */
-.search-drop .palette-item.palette-body {
-  align-items: flex-start;
-  padding-block: 12px;
-}
-.search-drop .palette-body .pi-kind {
-  margin-top: 2px;
-}
-.search-drop .pi-body {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.search-drop .pi-body-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-}
-.search-drop .pi-body-head .pi-path {
-  flex: 0 1 auto;
-  max-width: 34%;
-  text-align: right;
-  overflow-wrap: anywhere;
-}
-.search-drop .pi-section {
-  flex: 1;
-  display: block;
-  min-width: 0;
-  font-size: 0.8438rem;
-  font-weight: 600;
-  color: var(--ink);
-  overflow-wrap: anywhere;
-}
-.search-drop .pi-subsection {
-  display: block;
-  font-size: 0.7188rem;
-  font-weight: 600;
-  line-height: 1.45;
-  color: var(--deck-accent);
-  overflow-wrap: anywhere;
-}
-.search-drop .pi-snippet {
-  display: block;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  font-size: 0.8438rem;
-  font-weight: 400;
-  line-height: 1.65;
-  color: var(--ink-2);
-}
-.search-drop .pi-subsection + .pi-snippet {
-  margin-top: 5px;
-}
-.search-drop .pi-snippet .pi-mark {
-  font-weight: 700;
-}
-.search-drop .palette-item .pi-text {
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-.search-drop .palette-item:not(.palette-body) .pi-path {
-  max-width: 32%;
-  overflow-wrap: anywhere;
-}
-.palette-empty {
-  padding: 26px 16px;
-  text-align: center;
-  color: var(--ink-3);
-  font-size: 0.8438rem;
-}
 /* ------------------------------------------------- 4e. 章节导航胶囊 */
 .section-capsule {
   position: fixed;
@@ -5339,41 +5194,6 @@ pre.code .cl-code:empty + .cl-com {
     .topbar-ctl.topbar-title {
       padding: 0 10px;
     }
-  }
-
-  /* 搜索聚焦后独占整行：其余顶栏控件暂时让位，收起即恢复，
-     避免展开的输入框把左侧胶囊压到 10px、控件互相叠压 */
-  .topbar:has(.search-box.expanded) .topbar-left {
-    display: none;
-  }
-  .topbar:has(.search-box.expanded) .topbar-right {
-    grid-column: 1 / -1;
-    width: 100%;
-  }
-  .topbar:has(.search-box.expanded) .topbar-right > *:not(:first-child) {
-    display: none;
-  }
-  .topbar:has(.search-box.expanded) .topbar-right > .topbar-ctl:first-child {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-  .topbar:has(.search-box.expanded) .search-box {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-  .topbar:has(.search-box.expanded) .search-glass.search-glass {
-    width: 100%;
-    min-width: 0;
-  }
-  /* 下拉结果与整行搜索框同宽，贴住左右边距，不再向左溢出视口；
-     小屏改用实底：半透明毛玻璃会让正文标题透出来，干扰结果阅读 */
-  .topbar:has(.search-box.expanded) .search-drop {
-    left: 0;
-    right: 0;
-    width: auto;
-    background: var(--panel-solid);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
   }
 
   /* 跨节提示条：小屏收进视口，超长省略 */

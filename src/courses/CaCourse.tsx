@@ -6,6 +6,7 @@ import { CA_BASE, courses, findCourseByBase } from './registry';
 import { caChapters, caPapers, CA_KIND_LABEL } from '../content/ca';
 import TopBar, { type CourseTab, type CourseTabMenuItem } from '../components/TopBar';
 import Sidebar, { SidebarContent, type NavEntry } from '../components/Sidebar';
+import { SearchSourceProvider } from '../components/SearchBox';
 import MobileDrawer from '../components/MobileDrawer';
 import { type SearchIndexItem } from '../components/SearchBox';
 import { appendOutlineIndex, appendPaperIndex } from '../lib/outlineSearch';
@@ -179,14 +180,13 @@ export default function CaCourse() {
       : `${CA_BASE}/practice/${item.sectionId}${item.questionId ? `?s=${item.questionId}` : ''}`;
 
   return (
+    <SearchSourceProvider value={{ index: searchIndex, linkTo: searchLinkTo }}>
     <div className="shell">
       <TopBar
         courseName="计算机体系结构"
         courseBase={CA_BASE}
         courseTip="计算机体系结构 · 课程资料与在线练习"
         tabs={tabs}
-        searchIndex={searchIndex}
-        searchLinkTo={searchLinkTo}
         onOpenSidebar={() => setDrawerOpen(true)}
       />
 
@@ -247,5 +247,6 @@ export default function CaCourse() {
         </MobileDrawer>
       </div>
     </div>
+    </SearchSourceProvider>
   );
 }

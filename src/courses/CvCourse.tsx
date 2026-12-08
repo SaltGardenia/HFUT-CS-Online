@@ -4,6 +4,7 @@ import { Navigate, Route, Routes, useLocation, useNavigationType } from 'react-r
 import { useScrollMemory } from '../lib/scrollMemory';
 import TopBar, { type CourseTab } from '../components/TopBar';
 import Sidebar, { SidebarContent, type NavEntry } from '../components/Sidebar';
+import { SearchSourceProvider, type SearchIndexItem } from '../components/SearchBox';
 import MobileDrawer from '../components/MobileDrawer';
 import { useAttachmentSearchIndex } from '../lib/attachmentSearch';
 import CourseAttachmentsPage from '../pages/CourseAttachmentsPage';
@@ -87,17 +88,18 @@ export default function CvCourse() {
   );
 
   // 纯附件课：课程内容即附件清单，异步拉取后按目录/文件名检索
-  const searchIndex = useAttachmentSearchIndex(CV_BASE);
+  const searchIndex = useAttachmentSearchIndex(CV_BASE)
+  // 纯附件课：命中项跳到附件页并定位到该文件
+  const searchLinkTo = (item: SearchIndexItem) => `${CV_BASE}/attachments?f=${encodeURIComponent(item.sectionId)}`;;
 
   return (
+    <SearchSourceProvider value={{ index: searchIndex, linkTo: searchLinkTo }}>
     <div className="shell">
       <TopBar
         courseName="计算机视觉与深度学习"
         courseBase={CV_BASE}
         courseTip="计算机视觉与深度学习 · 图像与视频信息处理实验报告"
         tabs={tabs}
-        searchIndex={searchIndex}
-        searchLinkTo={(item) => `${CV_BASE}/attachments?f=${encodeURIComponent(item.sectionId)}`}
         onOpenSidebar={() => setDrawerOpen(true)}
       />
 
@@ -133,5 +135,6 @@ export default function CvCourse() {
         </MobileDrawer>
       </div>
     </div>
+    </SearchSourceProvider>
   );
 }
