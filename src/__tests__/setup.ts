@@ -81,3 +81,10 @@ if (typeof globalThis.ResizeObserver === 'undefined') {
   }
   globalThis.ResizeObserver = NoopResizeObserver as unknown as typeof ResizeObserver;
 }
+
+/**
+ * 命令式挂载的 React 岛（如 lib/askAi.ts 的按钮）要在测试里用 act() 冲刷。
+ * react 只有在全局置了这个标志时才允许在 act 环境外 flush effect，否则
+ * createRoot().render() 的副作用被推迟到下一次事件循环，断言时 DOM 还是空的。
+ */
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

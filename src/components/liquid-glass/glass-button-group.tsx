@@ -31,7 +31,7 @@
 // that (the roving focus, disabled items that stay reachable, ARIA); the kit's engine owns the
 // glass. Needs @ui-sdk/core and @ui-sdk/react. COPY VERBATIM. MIT.
 
-import { Toolbar, ToolbarButton, ToolbarGroup, ToolbarSeparator } from '@ui-sdk/react/toolbar'
+import { Toolbar, ToolbarButton, ToolbarGroup, ToolbarLink, ToolbarSeparator } from '@ui-sdk/react/toolbar'
 import {
   Children,
   cloneElement,
@@ -88,6 +88,12 @@ export type GlassButtonGroupItemProps = {
    */
   reveal?: string
   className?: string
+  /**
+   * For a link (`<a>`, a router `Link`): render it through the toolbar's link part. `asChild` puts
+   * the item on your element but keeps the button part; give this instead so the toolbar knows the
+   * element is a link (a toolbar's links and buttons are one roving scope either way).
+   */
+  linkAs?: boolean
 } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'className'>
 
 type Group = { size: GlassButtonGroupSize; vertical: boolean }
@@ -201,7 +207,7 @@ export function GlassButtonGroup({
 }
 
 /** One action of the group: a plain button that lies in the group's glass. */
-export function GlassButtonGroupItem({ children, asChild = false, reveal, className = '', type = 'button', ...rest }: GlassButtonGroupItemProps) {
+export function GlassButtonGroupItem({ children, asChild = false, linkAs = false, reveal, className = '', type = 'button', ...rest }: GlassButtonGroupItemProps) {
   const { size } = useContext(GroupContext)
   const bar = useContext(Bar)
   // No fill of its own, under the pointer either: the glass answers for the whole group.
@@ -212,7 +218,7 @@ export function GlassButtonGroupItem({ children, asChild = false, reveal, classN
   const [open, setOpen] = useState(false)
   const closing = useRef(0)
   useEffect(() => () => clearTimeout(closing.current), [])
-  const opening = reveal !== undefined && !asChild
+  const opening = reveal !== undefined && !asChild && !linkAs
   const turn = (el: Element, next: boolean, after = 0) => {
     clearTimeout(closing.current)
     const go = () => {
@@ -246,6 +252,15 @@ export function GlassButtonGroupItem({ children, asChild = false, reveal, classN
   // In a group it is an item of the toolbar: the arrow keys reach it, and it holds the tab stop
   // when it was focused last. A link stays a link. (The child's own classes are merged in.)
   if (bar) {
+    // A link is the toolbar's link part, so the toolbar treats it as a link (it still shares the
+    // toolbar's one tab stop and arrow keys with the buttons beside it).
+    if (linkAs) {
+      return (
+        <ToolbarLink render={Children.only(children) as ReactElement} className={`${classes} ${shape} ${className}`} {...(rest as object)}>
+          {face}
+        </ToolbarLink>
+      )
+    }
     return (
       <ToolbarButton render={asChild ? (Children.only(children) as ReactElement) : undefined} type={type} className={`${classes} ${shape} ${className}`} {...reach}>
         {asChild ? undefined : face}
