@@ -32,7 +32,7 @@ import {
   type PracticeMode,
 } from '../../lib/quizPractice';
 import { useCourseQMarks } from '../../lib/sync';
-import { GlassSelect, GlassTabs, GlassCard } from '../../components/liquid-glass';
+import { GlassSelect, GlassTabs, GlassCard, GlassActionButton } from '../../components/liquid-glass';
 import ClearProgress from '../../components/practice/ClearProgress';
 import {
   IconArrowRight,
@@ -204,13 +204,6 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
     navigate(`/quiz/${course.slug}/session/${mode}`, { state: { ids: picked.map((q) => q.id) } });
   };
 
-  const countLabel = (mode: PracticeMode) => {
-    const n = poolSize(mode);
-    if (mode === 'mistakes') return n > 0 ? `${n} 道错题` : '暂无错题';
-    if (mode === 'favorites') return n > 0 ? `${n} 道收藏` : '暂无收藏';
-    return `本轮 ${Math.min(n, cfg.count === 'all' ? n : cfg.count)} 题 · 共 ${n} 题`;
-  };
-
   const counts = COUNT_OPTIONS.map((c) => ({ value: c, label: c === 'all' ? '全部' : String(c) }));
   const typeOptions = [
     { value: 'all' as const, label: '全部' },
@@ -303,27 +296,32 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
           </div>
 
           <div className="qh-launch">
-            <button type="button" className="qh-launch-btn" disabled={quizPool === 0} onClick={() => begin('quiz')}>
-              <span className="qh-launch-main">
-                开始刷题
-                <IconArrowRight size={16} />
-              </span>
-              <span className="qh-launch-sub">{countLabel('quiz')}</span>
-            </button>
-            <button type="button" className="qh-launch-btn" onClick={() => begin('memorize')}>
-              <span className="qh-launch-main">
-                背题模式
-                <IconArrowRight size={16} />
-              </span>
-              <span className="qh-launch-sub">{countLabel('memorize')}</span>
-            </button>
-            <button type="button" className="qh-launch-btn" onClick={() => navigate(`/quiz/${course.slug}/browse`)}>
-              <span className="qh-launch-main">
-                题库速览
-                <IconArrowRight size={16} />
-              </span>
-              <span className="qh-launch-sub">连续阅读全部题目，不计作答</span>
-            </button>
+            {/* 三个入口用库的 ActionButton：文字 + 右侧箭头水滴。
+                onAction 返回的 Promise 在路由跳转后自然结束，按钮只在这一瞬处于 pending。
+                主操作（开始刷题）用主题色实底，另两个走 clear 玻璃 */}
+            <GlassActionButton
+              material="tinted"
+              className="qh-launch-btn qh-launch-primary"
+              icon={<IconArrowRight size={16} />}
+              disabled={quizPool === 0}
+              onAction={() => begin('quiz')}
+            >
+              开始刷题
+            </GlassActionButton>
+            <GlassActionButton
+              className="qh-launch-btn"
+              icon={<IconArrowRight size={16} />}
+              onAction={() => begin('memorize')}
+            >
+              背题模式
+            </GlassActionButton>
+            <GlassActionButton
+              className="qh-launch-btn"
+              icon={<IconArrowRight size={16} />}
+              onAction={() => navigate(`/quiz/${course.slug}/browse`)}
+            >
+              题库速览
+            </GlassActionButton>
           </div>
         </div>
       </section>

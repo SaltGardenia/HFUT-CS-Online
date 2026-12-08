@@ -67,3 +67,17 @@ if (typeof Element !== 'undefined' && typeof Element.prototype.getAnimations !==
     value: () => [],
   });
 }
+
+/**
+ * jsdom 没有 ResizeObserver。液态玻璃的 GlassActionButton 用它在标签文字变化时
+ * 重新量宽度，缺了会在挂载阶段直接抛 ReferenceError。
+ * 这里给一个空实现：测试不依赖真实尺寸，只要 observe/disconnect 存在即可。
+ */
+if (typeof globalThis.ResizeObserver === 'undefined') {
+  class NoopResizeObserver {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+  globalThis.ResizeObserver = NoopResizeObserver as unknown as typeof ResizeObserver;
+}
