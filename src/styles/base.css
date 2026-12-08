@@ -59,13 +59,18 @@ svg {
   max-width: 100%;
 }
 
-button {
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-  background: none;
-  border: 0;
-  padding: 0;
+/* 放进 @layer base：base.css 是 unlayered 样式，优先级高于所有 @layer，
+   会把液态玻璃组件在 @layer utilities 里的尺寸类（px-4 / text-[13px] / h-8）
+   全部压掉，导致胶囊内距归零、文字溢出——必须降层，让工具类能正常生效。 */
+@layer base {
+  button {
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    background: none;
+    border: 0;
+    padding: 0;
+  }
 }
 
 :focus-visible {
@@ -1010,10 +1015,9 @@ button {
 .rail-actions {
   margin-bottom: 10px;
 }
+/* 资源按钮铺满两列：尺寸与字号用 GlassButton 默认档，只给宽度 */
 .visual-actions .btn {
   width: 100%;
-  padding: 0 6px;
-  font-size: 0.75rem;
   white-space: nowrap;
 }
 .visual-mobile-head {
@@ -2062,31 +2066,25 @@ pre.code .cl-code:empty + .cl-com {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
-/* 卡片（GlassCard 提供玻璃材质 + 折射 + 阴影）：
-   这里只负责内容排版与可点击子元素的撑满，不再自绘玻璃。
-   圆角用站点令牌覆盖组件默认的 28px，保证与全站面板同一套圆角语言。
-
-   用 material="tinted"：卡片都是长文案（课程信息、章节介绍，一卡上百字），
-   库文档明确说 clear 玻璃会让背景透出来、影响长文本可读性。
-   tinted 取卡片自己的背景色，所以这里给实底，文字仍然清晰。 */
+/* 卡片：材质、内边距、圆角全部交给 GlassCard 的默认搭配。
+   material="tinted" 要求卡片自带背景色（组件的 fallback 对 tinted 是空串，
+   画布未绘制时没有底色，会露出下层）。这里给站点面板色，玻璃照着它取色。 */
 .card {
   position: relative;
-  display: block;
-  padding: 16px 18px;
+  /* 必须是不透明色：material="tinted" 会取这个背景色作为玻璃本体，
+     半透明会让文字透出下层内容 */
   background: var(--panel-solid);
-  border-radius: var(--r-l) !important;
   color: var(--ink);
   text-decoration: none;
 }
 [data-theme='dark'] .card {
-  background: var(--panel-strong);
+  background: #1c1c1e;
 }
-/* 可点击卡片：外层 GlassCard 是静态玻璃面，内部 Link / button 撑满整块承接交互。
-   用负 margin + padding 让点击区覆盖外层留白，视觉上仍是整块卡片可点。 */
+/* 可点击卡片：外层 GlassCard 是静态玻璃面，内部 Link / button 承接交互。
+   不用绝对定位——那会让卡片失去内容高度、彼此重叠；
+   只要把内距交给组件默认（p-5），链接作为普通块级元素填满内容区即可。 */
 .card-link {
   display: block;
-  margin: -16px -18px;
-  padding: 16px 18px;
   border-radius: inherit;
   color: inherit;
   text-decoration: none;
@@ -2154,11 +2152,8 @@ pre.code .cl-code:empty + .cl-com {
   color: var(--ink-3);
   margin-right: 4px;
 }
-/* 本章脉络胶囊：材质由 GlassButton（size="sm"）提供，这里只给尺寸与主题色微调 */
-.topic-chip {
-  font-size: 0.75rem;
-  color: var(--ink-2);
-}
+/* 本章脉络胶囊：尺寸、内距、字号、材质全部用 GlassButton size="sm" 的默认值，
+   这里不再覆盖任何尺寸——自设 font-size 会与组件的 h-8/px-4 对不上，导致文字溢出胶囊。 */
 .topic-chip:hover {
   color: var(--deck-accent);
 }
@@ -3554,24 +3549,10 @@ pre.code .cl-code:empty + .cl-com {
   color: #fff;
 }
 
-/* 按钮层级：判分主按钮紧凑档（墨色反色，暗色下自动反转）；简答题展开为行内 disclosure */
-.practice-page .btn.primary {
-  height: 30px;
-  padding: 0 14px;
-  background: var(--ink);
-  color: var(--bg);
-  font-size: 0.8125rem;
-}
-.practice-page .btn.primary:hover {
-  background: var(--ink);
-  filter: brightness(1.15);
-  color: var(--bg);
-}
+/* 判分主按钮：尺寸与材质用 GlassButton 默认值（这里原先改高度/字号/底色，
+   与组件的 h-* / text-* 尺寸档冲突，导致文字溢出胶囊） */
 .practice-page .btn.primary:disabled {
-  background: var(--panel-2);
-  color: var(--ink-3);
-  opacity: 1;
-  filter: none;
+  opacity: 0.4;
 }
 .pq-disclose {
   background: transparent;
@@ -5278,9 +5259,9 @@ pre.code .cl-code:empty + .cl-com {
 /* 可选简答题自评：和共享题卡的按钮尺寸、信息层级一致。 */
 .pq-review { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px 0 0; margin-top: 12px; border-top: 1px dashed var(--hairline-soft); }
 .pq-review > span { color: var(--ink-3); font-size: .7813rem; margin-right: 2px; }
-.pq-review .btn { height: 30px; font-size: .7813rem; border: 1px solid var(--hairline); color: var(--ink-2); background: transparent; }
-.pq-review .btn[aria-pressed='true'] { color: var(--bg); background: var(--ink); border-color: var(--ink); }
-.pq-review .btn[aria-pressed='true']:hover { color: var(--bg); }
+/* 复核按钮：尺寸用 GlassButton 默认档，不覆盖高度与字号 */
+.pq-review .btn[aria-pressed='true'] { color: var(--on-accent); background: var(--ink); border-color: var(--ink); }
+.pq-review .btn[aria-pressed='true']:hover { color: var(--on-accent); }
 
 /* 计算机网络 2025 PDF 荧光笔：按主题合并，避免逐笔迹长列表 */
 .net-focus { margin: 1.8rem 0 2rem; padding: 1.15rem 1.25rem; background: var(--panel-2); border: 1px solid var(--hairline-soft); border-radius: 18px; }
@@ -5985,68 +5966,6 @@ pre.code .cl-code:empty + .cl-com {
 .qh-field-label { font-size: 0.8125rem; font-weight: 600; color: var(--ink-2); }
 .qh-field-hint { font-size: 0.75rem; color: var(--ink-3); }
 
-/* 章节：自绘下拉（与站点 34px 控件同高、2px 焦点环） */
-.qh-select { position: relative; }
-.qh-select-btn {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  height: 36px;
-  padding: 0 12px;
-  border: 1px solid var(--hairline-soft);
-  border-radius: 10px;
-  background: var(--panel-2);
-  color: var(--ink);
-  font: inherit;
-  font-size: 0.875rem;
-  text-align: left;
-  cursor: pointer;
-  transition: color 140ms var(--press-ease), transform 120ms var(--press-ease);
-}
-.qh-select-btn svg { flex: none; color: var(--ink-3); }
-.qh-select-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.qh-select-caret { transition: rotate 160ms var(--press-ease); }
-.qh-select-btn[aria-expanded='true'] .qh-select-caret { rotate: 180deg; }
-.qh-select-btn:hover { transform: translateY(-1px); box-shadow: var(--shadow-1); }
-.qh-select-btn:focus-visible { outline: 2px solid color-mix(in srgb, var(--deck-accent) 45%, transparent); outline-offset: 1px; }
-.qh-select-menu {
-  position: absolute;
-  z-index: 30;
-  top: calc(100% + 6px);
-  left: 0;
-  right: 0;
-  max-height: 300px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  margin: 0;
-  padding: 6px;
-  list-style: none;
-  border: 1px solid var(--hairline-soft);
-  border-radius: 12px;
-  background: var(--panel-solid);
-  box-shadow: var(--shadow-2);
-}
-.qh-select-opt {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 7px 10px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--ink-2);
-  font: inherit;
-  font-size: 0.8438rem;
-  text-align: left;
-  cursor: pointer;
-}
-.qh-select-opt:hover { color: var(--ink); background: var(--selected); }
-.qh-select-opt[aria-selected='true'] { color: var(--deck-accent); font-weight: 600; }
-.qh-select-opt small { color: var(--ink-3); font-size: 11.5px; font-variant-numeric: tabular-nums; }
-
 /* 胶囊组：无底色容器，选中项浅色描边 + 主题色字（与站点筛选胶囊同语言） */
 .qh-pills { display: flex; gap: 6px; flex-wrap: wrap; min-width: 0; }
 .qh-pill {
@@ -6185,17 +6104,17 @@ pre.code .cl-code:empty + .cl-com {
 
 /* 2. 专项复习：与课程首页同款 .card */
 .qh-special { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-.qh-special-card { display: block; width: 100%; text-align: left; font: inherit; cursor: pointer; }
+/* 专项卡：外层是 GlassCard，内层 .card-link 才是可点按钮——
+   尺寸/内距/材质用组件默认，这里只做文字排版 */
+.qh-special-card { display: block; width: 100%; }
 .qh-special-card h3 { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font-size: 0.9375rem; }
 .qh-special-card h3 svg { color: var(--deck-accent); opacity: 0.8; }
 .qh-special-card p { margin: 0; font-size: 0.8125rem; color: var(--ink-3); line-height: 1.65; }
-.qh-special-card:disabled { cursor: not-allowed; }
-.qh-special-card:disabled:hover { transform: none; box-shadow: none; border-color: var(--hairline-soft); }
-.qh-special-card:disabled h3 svg { color: var(--ink-3); }
+.qh-special-card .card-link:disabled h3 svg { color: var(--ink-3); }
 
 /* 数据卡里的小操作行（清空进度等） */
 .qh-plan-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 12px; }
-.qh-plan-foot .btn { flex: none; height: 30px; padding: 0 14px; font-size: 0.8125rem; white-space: nowrap; }
+.qh-plan-foot .btn { flex: none; white-space: nowrap; }
 
 /* 3. 学习数据 */
 .qh-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
@@ -6203,16 +6122,8 @@ pre.code .cl-code:empty + .cl-com {
 .qh-main .mq-stats { display: grid; margin: 0; }
 .qh-data-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; }
 .qh-data-cards .card { display: flex; flex-direction: column; gap: 8px; }
-/* 专项卡与数据卡在页面灰底上要和背景分开：底色提亮到白、给发丝边（与练习面板同材质） */
-.qh-special-card,
-.qh-data-cards .card {
-  background: var(--panel-strong);
-  border-color: var(--hairline-soft);
-}
-.qh-special-card:hover:not(:disabled),
-.qh-data-cards .card:hover {
-  background: var(--panel-solid);
-}
+/* 专项卡与数据卡：底色由 .card 统一提供（GlassCard tinted 照着它取色），
+   这里不再重复设底色，避免与组件的玻璃材质打架 */
 .qh-data-cards .card p { color: var(--ink-3); }
 .qh-data-cards .pq-progress-bar { margin: 2px 0 0; }
 .qh-trend { margin-top: 4px; }
@@ -6334,7 +6245,7 @@ pre.code .cl-code:empty + .cl-com {
 /* 会话结算 */
 .mq-done-s + .mq-modes { margin-top: 18px; }
 .mq-done-grid { display: none; }
-.mq-session .quiz-actions .btn.primary { height: 32px; padding: 0 16px; font-size: 0.8438rem; }
+
 .mq-session .mq-qcard .quiz-opt { gap: 8px; margin-top: 4px; }
 
 /* ------------------------------------------------ 题库速览 */

@@ -76,7 +76,7 @@ export default function GenHomePage({ spec }: { spec: CourseSpec }) {
         </h2>
         <div className="card-grid deck-map">
           {home.cards.map((c) => (
-            <GlassCard material="tinted" className="card">
+            <GlassCard material="tinted" className="card p-5">
               <h3>{c.title}</h3>
               <HtmlContent html={c.html} />
             </GlassCard>
@@ -94,7 +94,7 @@ export default function GenHomePage({ spec }: { spec: CourseSpec }) {
           </h2>
           <div className="card-grid deck-map">
             {chapters.map((c) => (
-              <GlassCard material="tinted" className="card">
+              <GlassCard material="tinted" className="card p-5">
                 <Link className="card-link" key={c.id} to={`${base}/deck/${c.id}`}>
                   <h3>
                     {c.no} · {decodeEntities(c.title)}
@@ -132,7 +132,7 @@ export default function GenHomePage({ spec }: { spec: CourseSpec }) {
             ))}
           </nav>
           <div className="card-grid deck-map">
-            <GlassCard material="tinted" className="card">
+            <GlassCard material="tinted" className="card p-5">
               <Link className="card-link" to={`${base}/practice`}>
                 <h3>在线练习总览</h3>
                 <p>
@@ -152,7 +152,7 @@ export default function GenHomePage({ spec }: { spec: CourseSpec }) {
           <span className="h2-title">附件资料</span>
         </h2>
         <div className="card-grid deck-map">
-          <GlassCard material="tinted" className="card">
+          <GlassCard material="tinted" className="card p-5">
             <Link className="card-link" to={`${base}/attachments`}>
               <h3>课件 / 试题 / 附件目录</h3>
               <p>

@@ -80,14 +80,14 @@ export default function DbHomePage() {
           <span className="h2-title">课程与资料概况</span>
         </h2>
         <div className="card-grid deck-map">
-          <GlassCard material="tinted" className="card">
+          <GlassCard material="tinted" className="card p-5">
             <h3>课程信息</h3>
             <p>
               命题教师沈明玉、教研室主任欧阳一鸣。课件为 PPT-2022 版九章讲义；实验环境两套——MySQL（Navicat 客户端）与
               openGauss 3.1.1（Taishan 服务器 + openEuler，gsql / Data Studio 客户端）；考试为闭卷。
             </p>
           </GlassCard>
-          <GlassCard material="tinted" className="card">
+          <GlassCard material="tinted" className="card p-5">
             <h3>资料构成</h3>
             <p>
               站点整理自 <strong>10 份课件</strong>（第 1～9 章按章 PPT + 学生版 1.1 概述并入第 1 章 +
@@ -105,7 +105,7 @@ export default function DbHomePage() {
         </h2>
         <div className="card-grid deck-map">
           {dbChapters.map((c) => (
-            <GlassCard material="tinted" className="card">
+            <GlassCard material="tinted" className="card p-5">
               <Link className="card-link" key={c.id} to={`${DB_BASE}/chapter/${c.id}`}>
                 <h3>
                   {c.no} · {decodeEntities(c.title)}
@@ -139,7 +139,7 @@ export default function DbHomePage() {
           ))}
         </nav>
         <div className="card-grid deck-map">
-          <GlassCard material="tinted" className="card">
+          <GlassCard material="tinted" className="card p-5">
             <Link className="card-link" to={`${DB_BASE}/practice`}>
               <h3>在线练习总览</h3>
               <p>进入试卷列表页，逐卷作答：左侧题型热力图，右侧答题区，每题附知识点标签并可直接跳转课件对应位置。</p>

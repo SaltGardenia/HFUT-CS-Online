@@ -80,7 +80,7 @@ export default function PatPractice() {
           {papers.map((p) => {
             const done = p.questions.filter((q) => results[`${p.id}:${q.id}`]).length;
             return (
-              <GlassCard material="tinted" className="card"><button key={p.id} type="button" onClick={() => setPaperId(p.id)} className="card-link">
+              <GlassCard material="tinted" className="card p-5"><button key={p.id} type="button" onClick={() => setPaperId(p.id)} className="card-link">
                 <h3>{p.title}</h3>
                 <p>
                   {p.source} · {p.questions.length} 题 · 已作答 {done}

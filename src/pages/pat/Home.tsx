@@ -74,7 +74,7 @@ export default function PatHome() {
         <h2 id="sec-map">内容地图</h2>
         <div className="card-grid">
           {patDecks.map((d) => (
-            <GlassCard material="tinted" className="card"><Link key={d.id} to={`${PAT_BASE}/deck/${d.id}`} className="card-link">
+            <GlassCard material="tinted" className="card p-5"><Link key={d.id} to={`${PAT_BASE}/deck/${d.id}`} className="card-link">
               <h3>{decodeEntities(d.title)}</h3>
               <p>{DECK_BLURB[d.id]}</p>
             </Link></GlassCard>

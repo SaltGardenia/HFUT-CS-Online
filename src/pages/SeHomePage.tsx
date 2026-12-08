@@ -84,14 +84,14 @@ export default function SeHomePage() {
           <span className="h2-title">课程与资料概况</span>
         </h2>
         <div className="card-grid deck-map">
-          <GlassCard material="tinted" className="card">
+          <GlassCard material="tinted" className="card p-5">
             <h3>课程信息</h3>
             <p>
               课件为张海藩、牟永敏《软件工程导论（第 6 版）》（清华大学出版社）配套讲义，第 1～13 章按章展开；
               课程设计示范报告为「软件工程——网上购物系统」（计算机科学与技术 18-2 班，2021-04-26）。
             </p>
           </GlassCard>
-          <GlassCard material="tinted" className="card">
+          <GlassCard material="tinted" className="card p-5">
             <h3>资料构成</h3>
             <p>
               站点整理自 <strong>14 份课件</strong>（第 1～13 章按章 PPT + 课程设计示范报告）与 <strong>2 份试卷</strong>
@@ -108,7 +108,7 @@ export default function SeHomePage() {
         </h2>
         <div className="card-grid deck-map">
           {seChapters.map((c) => (
-            <GlassCard material="tinted" className="card">
+            <GlassCard material="tinted" className="card p-5">
               <Link className="card-link" key={c.id} to={`${SE_BASE}/deck/${c.id}`}>
                 <h3>
                   {c.no} · {decodeEntities(c.title)}
@@ -142,7 +142,7 @@ export default function SeHomePage() {
           ))}
         </nav>
         <div className="card-grid deck-map">
-          <GlassCard material="tinted" className="card">
+          <GlassCard material="tinted" className="card p-5">
             <Link className="card-link" to={`${SE_BASE}/practice`}>
               <h3>在线练习总览</h3>
               <p>进入试卷列表页，逐卷作答：左侧题型热力图，右侧答题区，每题附知识点标签并可直接跳转课件对应位置。</p>

@@ -85,7 +85,7 @@ export default function CaHomePage() {
           <span className="h2-title">课程与资料概况</span>
         </h2>
         <div className="card-grid deck-map">
-          <GlassCard material="tinted" className="card">
+          <GlassCard material="tinted" className="card p-5">
             <h3>课程信息</h3>
             <p>
               课程组课件按讲编号（02～14），第 1 讲取教材《计算机系统结构》第一章讲义 PDF（课件/PPT 内）；
@@ -94,7 +94,7 @@ export default function CaHomePage() {
               流水线、相关处理、ILP、存储层次、缓存与虚存为重点章节。
             </p>
           </GlassCard>
-          <GlassCard material="tinted" className="card">
+          <GlassCard material="tinted" className="card p-5">
             <h3>资料构成</h3>
             <p>
               站点整理自 <strong>14 份讲座课件</strong>（第 1 讲为教材第一章讲义 PDF，02～14 为课程组 pptx）与 <strong>3 份试题</strong>
@@ -112,7 +112,7 @@ export default function CaHomePage() {
         </h2>
         <div className="card-grid deck-map">
           {caChapters.map((c) => (
-            <GlassCard material="tinted" className="card">
+            <GlassCard material="tinted" className="card p-5">
               <Link className="card-link" key={c.id} to={`${CA_BASE}/chapter/${c.id}`}>
                 <h3>
                   {c.no} · {decodeEntities(c.title)}
@@ -146,7 +146,7 @@ export default function CaHomePage() {
           ))}
         </nav>
         <div className="card-grid deck-map">
-          <GlassCard material="tinted" className="card">
+          <GlassCard material="tinted" className="card p-5">
             <Link className="card-link" to={`${CA_BASE}/practice`}>
               <h3>在线练习总览</h3>
               <p>进入试卷列表页，逐卷作答：左侧题型热力图，右侧答题区，每题附知识点标签并可直接跳转课件对应位置。</p>

@@ -335,7 +335,7 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
           <span className="h2-title">专项</span>
         </h2>
         <div className="qh-special">
-          <GlassCard material="tinted" className="card qh-special-card">
+          <GlassCard material="tinted" className="card qh-special-card p-5">
             <button type="button" className="card-link" onClick={() => begin('mistakes')} disabled={wrongCount === 0}>
               <h3>
                 <IconX size={14} />
@@ -344,7 +344,7 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
               <p>{wrongCount > 0 ? `${wrongCount} 道错题待重做 · 答对的题会自动移出` : '还没有错题——答错的题会自动进来'}</p>
             </button>
           </GlassCard>
-          <GlassCard material="tinted" className="card qh-special-card">
+          <GlassCard material="tinted" className="card qh-special-card p-5">
             <button type="button" className="card-link" onClick={() => begin('favorites')} disabled={favCount === 0}>
               <h3>
                 <IconStar size={14} />
@@ -353,7 +353,7 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
               <p>{favCount > 0 ? `${favCount} 道收藏 · 重点题目单独练一遍` : '答题时点题卡右上角星标即可收藏'}</p>
             </button>
           </GlassCard>
-          <GlassCard material="tinted" className="card qh-special-card">
+          <GlassCard material="tinted" className="card qh-special-card p-5">
             <Link className="card-link" to={`/quiz/${course.slug}/browse?filter=wrong`}>
               <h3>
                 <IconSearch size={14} />
@@ -390,7 +390,7 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
           </div>
         </div>
         <div className="card-grid qh-data-cards">
-          <GlassCard material="tinted" className="card">
+          <GlassCard material="tinted" className="card p-5">
             <h3>近 7 天作答</h3>
             <p>
               已刷 {attemptsCount} 题 · 答对率 {report.attempted ? Math.round((report.correct / report.attempted) * 100) : 0}%
@@ -410,7 +410,7 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
               </div>
             </div>
           </GlassCard>
-          <div className="card qh-book">
+          <GlassCard material="tinted" className="card qh-book p-5">
             <div className="qh-book-tabs" role="tablist" aria-label="题目账本">
               <button type="button" role="tab" aria-selected={book === 'wrong'} onClick={() => setBook('wrong')}>
                 错题 {wrongCount}
@@ -430,8 +430,8 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
               </button>
             </div>
             <BookList course={course} bank={bank} book={book} />
-          </div>
-          <GlassCard material="tinted" className="card">
+          </GlassCard>
+          <GlassCard material="tinted" className="card p-5">
             <h3>学习进度</h3>
             <p>
               已做过 {brushedCount} / {data.length || course.count} 题 · 已掌握 {masteredCount} 题

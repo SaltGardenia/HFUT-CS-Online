@@ -67,7 +67,7 @@ export default function CourseHomeView({ config }: { config: CourseConfig }) {
         </h2>
         <div className="card-grid deck-map">
           {config.introCards.map((c) => (
-            <GlassCard key={c.title} className="card">
+            <GlassCard material="tinted" key={c.title} className="card p-5">
               <h3>{c.title}</h3>
               <p>{c.body}</p>
             </GlassCard>
@@ -82,7 +82,7 @@ export default function CourseHomeView({ config }: { config: CourseConfig }) {
         </h2>
         <div className="card-grid deck-map">
           {config.chapters.map((c) => (
-            <GlassCard material="tinted" className="card"><Link key={c.id} className="card-link" to={`${config.base}/chapter/${c.id}`}>
+            <GlassCard material="tinted" className="card p-5"><Link key={c.id} className="card-link" to={`${config.base}/chapter/${c.id}`}>
               <h3>
                 {c.no} · {decodeEntities(c.title)}
               </h3>
@@ -123,7 +123,7 @@ export default function CourseHomeView({ config }: { config: CourseConfig }) {
             ))}
           </nav>
           <div className="card-grid deck-map">
-            <GlassCard material="tinted" className="card"><Link className="card-link" to={`${config.base}/practice`}>
+            <GlassCard material="tinted" className="card p-5"><Link className="card-link" to={`${config.base}/practice`}>
               <h3>在线练习总览</h3>
               <p>
                 {config.singlePaperDirect
