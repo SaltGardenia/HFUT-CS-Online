@@ -8,9 +8,9 @@ import PracticeCard from '../components/practice/PracticeCard';
 import PracticeReport from '../components/practice/report/PracticeReport';
 import { shellDeckMeta } from '../components/practice/report/aggregates';
 import ClearProgress from '../components/practice/ClearProgress';
-import { IconChevronUp } from '../components/icons';
 import { clearProgress, useProgressStore } from '../lib/sync';
 import { useQuestionBooks } from '../lib/questionBooks';
+import { MotionTopButton } from '../components/TopButton';
 
 /** 作答结果的持久化 key（软件工程课程独立于算法课/OS/DB 课的进度存储） */
 const STORE_KEY = 'se-practice-progress-v1';
@@ -159,7 +159,7 @@ function PaperInner({ paper }: { paper: SePaper }) {
         if (cards[i].getBoundingClientRect().top <= 140) idx = i;
         else break;
       }
-      const next = { idx: Math.min(idx, Math.max(0, visible.length - 1)), showTop: window.scrollY > 800 };
+      const next = { idx: Math.min(idx, Math.max(0, visible.length - 1)), showTop: window.scrollY > 120 };
       setProbe((s) => (s.idx === next.idx && s.showTop === next.showTop ? s : next));
     };
     const onScroll = () => {
@@ -352,22 +352,12 @@ function PaperInner({ paper }: { paper: SePaper }) {
       </AnimatePresence>
 
       {/* 置顶按钮 */}
-      <AnimatePresence>
-        {showTop && (
-          <motion.button
-            type="button"
-            className="pq-top"
-            aria-label="回到顶部"
-            initial={reduced ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.9 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={reduced ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.9 }}
-            transition={{ type: 'spring', stiffness: 480, damping: 30 }}
-            onClick={() => window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })}
-          >
-            <IconChevronUp size={16} />
-          </motion.button>
-        )}
-      </AnimatePresence>
+      <MotionTopButton
+          show={showTop}
+          reduced={reduced}
+          onClick={() => window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })}
+          className="pq-top"
+        />
 
     </div>
   );

@@ -12,10 +12,10 @@ import { BookCards } from '../practice/books';
 import PracticeReport from '../practice/report/PracticeReport';
 import { shellDeckMeta } from '../practice/report/aggregates';
 import ClearProgress from '../practice/ClearProgress';
-import { IconChevronUp } from '../icons';
 import { clearProgress, useProgressStore } from '../../lib/sync';
 import { useQuestionBooks } from '../../lib/questionBooks';
 import PracticeExportActions from '../practice/PracticeExportActions';
+import { MotionTopButton } from '../TopButton';
 
 type Result = 'right' | 'wrong' | 'revealed';
 
@@ -149,7 +149,7 @@ export default function CoursePaperView({
         if (cards[i].getBoundingClientRect().top <= 140) idx = i;
         else break;
       }
-      const next = { idx: Math.min(idx, Math.max(0, visible.length - 1)), showTop: window.scrollY > 800 };
+      const next = { idx: Math.min(idx, Math.max(0, visible.length - 1)), showTop: window.scrollY > 120 };
       setProbe((s) => (s.idx === next.idx && s.showTop === next.showTop ? s : next));
     };
     const onScroll = () => {
@@ -350,22 +350,12 @@ export default function CoursePaperView({
         )}
       </AnimatePresence>
 
-      <AnimatePresence>
-        {showTop && (
-          <motion.button
-            type="button"
-            className="pq-top"
-            aria-label="回到顶部"
-            initial={reduced ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.9 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={reduced ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.9 }}
-            transition={{ type: 'spring', stiffness: 480, damping: 30 }}
-            onClick={() => window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })}
-          >
-            <IconChevronUp size={16} />
-          </motion.button>
-        )}
-      </AnimatePresence>
+      <MotionTopButton
+          show={showTop}
+          reduced={reduced}
+          onClick={() => window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })}
+          className="pq-top"
+        />
 
     </div>
   );
