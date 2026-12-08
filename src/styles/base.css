@@ -224,11 +224,14 @@ svg {
 }
 /* 讲次切换条作为胶囊时收窄内距（.nav-pill 的 6px 14px 会过松）；
    高度锁定 42px 与左右胶囊一致，tab 高 34px 垂直居中 */
+/* 课程导航胶囊：高度与内距要和 .deck-tab 的实际高度配套，
+   否则内容撑出胶囊（GlassLens 按选项实测尺寸画透镜，偏差会直接显示出来） */
 .deck-tabs.nav-pill {
   height: 42px;
-  padding: 4px;
+  padding: 0 6px;
   gap: 2px;
   align-items: center;
+  box-sizing: border-box;
 }
 .deck-tabs.nav-pill .deck-tab {
   display: inline-flex;
@@ -243,11 +246,67 @@ svg {
 
 /* 独立控件胶囊（返回箭头 / 抽屉触发 / 搜索 / 亮暗切换）：统一收窄内距，
    内部 34px 控件 + 8px 内距 = 42px 胶囊；hover 只加深描边（不铺色底） */
+/* 顶栏两侧胶囊：尺寸用 GlassButton size="sm" 的 32px，
+   不再另设 42px 高度——否则玻璃画布与胶囊本体对不齐，边缘露出 */
 .topbar-ctl.nav-pill {
-  height: 42px;
-  padding: 4px;
+  height: 32px;
+  padding: 0 12px;
   display: inline-flex;
   align-items: center;
+}
+/* 纯图标胶囊保持圆形：34×34、内距归零。
+   返回箭头 / 后退 / 全屏 / 主题切换共用这一档，与课程名文字胶囊区分 */
+.topbar-ctl.nav-pill:has(> .icon-btn) {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 999px;
+}
+.topbar-ctl.nav-pill > .icon-btn {
+  width: 34px;
+  height: 34px;
+}
+
+/* 顶栏玻璃按钮（GlassButton asChild）：组件负责尺寸与材质，这里只补站点的图标间距 */
+.topbar-glass [data-glass-host] { gap: 0; }
+/* 纯图标按钮保持圆形：GlassButton 的 size="sm" 是 h-8 px-4 的横向胶囊，
+   图标按钮要等宽等高（32×32），内距归零 */
+/* 纯图标玻璃按钮（GlassButton + icon）：34×34 正圆，内距归零 */
+.topbar-icon-btn[data-glass-host] {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 999px;
+  flex: none;
+}
+.topbar-icon-btn[data-glass-host] svg {
+  width: 18px;
+  height: 18px;
+}
+/* 课程名胶囊给实底，tinted 玻璃取这个色；文字用站点主文本色 */
+.topbar-glass.topbar-title [data-glass-host] { background: var(--panel-solid); color: var(--ink); }
+.topbar-glass-plain {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  backdrop-filter: blur(14px) saturate(1.2);
+  border: 1px solid var(--hairline-soft);
+  box-shadow:
+    var(--shadow-soft),
+    inset 0 1px 0 var(--lg-rim),
+    inset 0 -1px 0 var(--lg-rim-dark);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .topbar-glass-plain {
+    background: var(--panel-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 .topbar-ctl.nav-pill:hover {
   border-color: var(--hairline);
@@ -488,11 +547,16 @@ svg {
   font-variant-numeric: tabular-nums;
   transition: color 140ms var(--press-ease);
 }
+/* 透镜色板：GlassLens 以这枚元素的背景色作为透镜颜色。
+   用课程主题色的淡染 + 站点选中色叠合，亮/暗主题下都保持可读 */
 .deck-tab-pill {
   position: absolute;
   inset: 0;
   border-radius: 999px;
-  background: var(--selected);
+  background: color-mix(in srgb, var(--deck-accent) 14%, var(--selected));
+}
+[data-theme='dark'] .deck-tab-pill {
+  background: color-mix(in srgb, var(--deck-accent) 22%, var(--selected));
 }
 /* 指示器所在的页签（当前页签或悬停页签）统一用主色加粗，避免「药丸 + 文字高亮」两处指示 */
 .deck-tab.has-pill .deck-tab-no {
@@ -5038,21 +5102,13 @@ pre.code .cl-code:empty + .cl-com {
 .account-wrap {
   position: relative;
 }
+/* 账号按钮：材质与尺寸由 GlassButton 提供，这里只保留文字与状态点的排版 */
 .account-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 34px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--ink-2);
-  font: inherit;
   font-size: 13px;
   font-weight: 600;
-  cursor: pointer;
-  transition: color 160ms ease;
 }
 .account-btn:hover {
   color: var(--ink);

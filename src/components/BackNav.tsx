@@ -9,6 +9,7 @@ import {
   useCanGoBack,
   type HistoryEntry,
 } from '../lib/navigationHistory';
+import { GlassButton } from './liquid-glass';
 
 /** 后退键按住多久弹出「最近记录」（浏览器的右键/长按菜单语义） */
 const HOLD_MS = 500;
@@ -38,7 +39,7 @@ export default function BackNav() {
   const liveCanGoBack = () => (window.history.state ? historyCanGoBack(window.history.state) : false);
 
   const wrapRef = useRef<HTMLDivElement>(null);
-  const backRef = useRef<HTMLButtonElement>(null);
+  const backRef = useRef<HTMLDivElement>(null);
   const holdTimer = useRef<number | undefined>(undefined);
   /** 正在按住（还没抬起） */
   const pressing = useRef(false);
@@ -87,8 +88,9 @@ export default function BackNav() {
 
   /** 把菜单摆在后退键正下方，并按视口宽度夹住（胶囊贴左边缘时不会出屏） */
   const placeMenu = (entries: HistoryEntry[]) => {
-    const trigger = backRef.current;
-    const host = trigger?.parentElement;
+    // backRef 指向外层容器；实际按钮是它里面的 GlassButton（组件不转发 ref）
+    const host = backRef.current;
+    const trigger = host?.querySelector<HTMLElement>('[data-glass-host]');
     if (!trigger || !host) return;
     const rect = trigger.getBoundingClientRect();
     const width = host.querySelector<HTMLElement>('.history-menu')?.offsetWidth || 288;
@@ -197,23 +199,20 @@ export default function BackNav() {
 
   return (
     <div className="back-nav" ref={wrapRef}>
-      <button
-        type="button"
-        className="topbar-ctl nav-pill topbar-up"
+      <GlassButton
+        size="sm"
+        className="topbar-icon-btn topbar-up"
         onClick={goUp}
         disabled={!parent}
         aria-label={parent ? '返回上一级' : '已在站点首页'}
         title={parent ? (parentLabel ? `返回：${parentLabel}` : '返回上一级') : '已在站点首页'}
-      >
-        <span className="icon-btn">
-          <IconArrowUpLeft size={18} />
-        </span>
-      </button>
-      <div className="back-nav-back">
-        <button
-          ref={backRef}
-          type="button"
-          className="topbar-ctl nav-pill topbar-back"
+        icon={<IconArrowUpLeft size={18} />}
+      />
+      {/* ref 挂在外层：GlassButton 不转发 ref，而菜单定位需要它 */}
+      <div className="back-nav-back" ref={backRef}>
+        <GlassButton
+          size="sm"
+          className="topbar-icon-btn topbar-back"
           onClick={onBackClick}
           onPointerDown={onBackDown}
           onPointerUp={onBackUp}
@@ -240,11 +239,8 @@ export default function BackNav() {
           aria-expanded={menu ? true : undefined}
           aria-label="后退到上一步"
           title={canGoBack ? '后退：按住查看最近记录' : '没有可后退的页面'}
-        >
-          <span className="icon-btn">
-            <IconArrowLeft size={18} />
-          </span>
-        </button>
+          icon={<IconArrowLeft size={18} />}
+        />
 
         {menu && (
           <div

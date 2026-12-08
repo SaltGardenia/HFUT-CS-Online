@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { IconExpand, IconShrink } from './icons';
+import { GlassButton } from './liquid-glass';
 
 type WebkitDocument = Document & {
   webkitFullscreenElement?: Element | null;
@@ -63,16 +64,17 @@ export default function GlobalFullscreenToggle() {
   const label = active ? '退出全屏' : '进入全屏';
 
   return (
-    <button
-      type="button"
-      className="icon-btn global-fullscreen-toggle"
-      aria-label={label}
-      title={error || (supported ? label : '当前浏览器不支持网页全屏')}
-      disabled={!supported}
-      onClick={() => void toggle()}
-    >
-      {active ? <IconShrink size={18} /> : <IconExpand size={18} />}
+    <>
+      <GlassButton
+        size="sm"
+        className="topbar-icon-btn global-fullscreen-toggle"
+        aria-label={label}
+        title={error || (supported ? label : '当前浏览器不支持网页全屏')}
+        disabled={!supported}
+        onClick={() => void toggle()}
+        icon={active ? <IconShrink size={18} /> : <IconExpand size={18} />}
+      />
       {error && <span className="sr-only" role="status">{error}</span>}
-    </button>
+    </>
   );
 }

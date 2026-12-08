@@ -152,9 +152,9 @@ export default function AccountButton() {
   return (
     <>
       <div className="topbar-ctl nav-pill account-wrap" ref={wrapRef}>
-        <button
-          type="button"
-          className="account-btn"
+        <GlassButton
+          size="sm"
+          className="account-btn account-glass"
           aria-haspopup="dialog"
           aria-expanded={user ? menuOpen : undefined}
           aria-label={user ? `${accountName}，${syncStatusText || '已登录'}` : '登录账号'}
@@ -164,7 +164,7 @@ export default function AccountButton() {
           <IconUser size={17} />
           {!user && <span className="account-label">登录</span>}
           {user && <span className={`account-dot ${dotStatus}`} aria-hidden="true" />}
-        </button>
+        </GlassButton>
 
         <AnimatePresence>
           {menuOpen && user && (

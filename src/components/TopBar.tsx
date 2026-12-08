@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
 import { Link } from 'react-router-dom';
 import { IconMenu } from './icons';
 import BackNav from './BackNav';
@@ -7,6 +6,7 @@ import ThemeToggle from './ThemeToggle';
 import SearchBox, { type SearchIndexItem } from './SearchBox';
 import AccountButton from './AccountButton';
 import GlobalFullscreenToggle from './GlobalFullscreenToggle';
+import { GlassButton, GlassLens } from './liquid-glass';
 
 /** 分组菜单中的一讲/一章 */
 export interface CourseTabMenuItem {
@@ -49,20 +49,9 @@ interface Props {
   onOpenSidebar: () => void;
 }
 
-/** 指示器：全场只有一枚，靠 layoutId 在页签之间滑动 */
-function TabPill({ reduced }: { reduced: boolean | null }) {
-  return (
-    <motion.span
-      className="deck-tab-pill"
-      layoutId="deck-tab-pill"
-      transition={reduced ? { duration: 0 } : { type: 'tween', duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
-    />
-  );
-}
 
 /** 顶栏中部的课程导航：一项对应一页，线性排列无回环 */
 function SiteTabs({ tabs }: { tabs: CourseTab[] }) {
-  const reduced = useReducedMotion();
   // 指示器只有一个：默认停在当前页签，鼠标悬浮时跟到悬停的页签，移出导航后滑回当前页签
   const [hoverTo, setHoverTo] = useState<string | null>(null);
   const hovered = hoverTo && tabs.some((t) => t.to === hoverTo) ? hoverTo : null;
@@ -76,9 +65,13 @@ function SiteTabs({ tabs }: { tabs: CourseTab[] }) {
   return (
     <nav
       className="deck-tabs nav-pill"
+      role="tablist"
       aria-label="课程导航"
       onMouseLeave={() => setHoverTo(null)}
     >
+      {/* 滑动透镜：液态玻璃的 GlassLens，跟随当前页签/悬停页签滑动。
+          选项仍是 <Link>（带 role="tab"），页面间导航语义不变 */}
+      <GlassLens value={pillTo ?? ''} />
       {tabs.map((t) => {
         // 承载指示器的页签同时用主色高亮文字，保证「一个指示器」而不是「一枚药丸 + 一处高亮」
         const hasPill = pillTo === t.to;
@@ -86,7 +79,6 @@ function SiteTabs({ tabs }: { tabs: CourseTab[] }) {
           <TabGroup
             key={t.to}
             tab={t}
-            reduced={reduced}
             hasPill={hasPill}
             open={openTo === t.to}
             onOpenChange={(next) => setGroupOpen(t.to, next)}
@@ -96,13 +88,15 @@ function SiteTabs({ tabs }: { tabs: CourseTab[] }) {
           <Link
             key={t.to}
             to={t.to}
+            role="tab"
+            aria-selected={hasPill}
             className={`deck-tab${t.active ? ' active' : ''}${hasPill ? ' has-pill' : ''}${t.extra ? ' ' + t.extra : ''}`}
             data-deck={t.key ?? undefined}
             data-title={t.tip}
             aria-current={t.active ? 'page' : undefined}
             onMouseEnter={() => setHoverTo(t.to)}
           >
-            {hasPill && <TabPill reduced={reduced} />}
+            {hasPill && <span aria-hidden className="deck-tab-pill" data-glass-highlight />}
             <span className="deck-tab-no">
               <span className="tab-full">{t.full}</span>
               <span className="tab-short">{t.short}</span>
@@ -117,14 +111,12 @@ function SiteTabs({ tabs }: { tabs: CourseTab[] }) {
 /** 单元分组按钮：悬停/点击展开讲次菜单（讲次较多的课程用，替代一长排 tab） */
 function TabGroup({
   tab,
-  reduced,
   hasPill,
   open,
   onOpenChange,
   onHover,
 }: {
   tab: CourseTab;
-  reduced: boolean | null;
   hasPill: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -192,13 +184,15 @@ function TabGroup({
     >
       <button
         type="button"
+        role="tab"
+        aria-selected={hasPill}
         className={`deck-tab${tab.active ? ' active' : ''}${hasPill ? ' has-pill' : ''}`}
         aria-haspopup="menu"
         aria-expanded={open}
         data-title={tab.tip}
         onClick={() => onOpenChange(!open)}
       >
-        {hasPill && <TabPill reduced={reduced} />}
+        {hasPill && <span aria-hidden className="deck-tab-pill" data-glass-highlight />}
         <span className="deck-tab-no">
           <span className="tab-full">{tab.full}</span>
           <span className="tab-short">{tab.short}</span>
@@ -242,34 +236,35 @@ export default function TopBar({
       <div className="topbar-left">
         {/* 左上角并列两枚胶囊：层级返回（回到上一层）与历史后退（回到上一步） */}
         <BackNav />
-        <button
-          className="topbar-ctl nav-pill drawer-trigger"
-          aria-label="打开目录"
-          onClick={onOpenSidebar}
-        >
-          <span className="icon-btn">
-            <IconMenu />
-          </span>
-        </button>
-        {/* 课程名独立胶囊：与返回箭头/搜索等同语言 */}
-        <Link to={courseBase} className="topbar-ctl nav-pill topbar-title" title={courseTip}>
-          {courseName}
-        </Link>
+        {/* 抽屉触发：玻璃按钮落在原生 button 上（asChild），保留 aria 与事件 */}
+        <div className="topbar-glass">
+          <GlassButton asChild size="sm" aria-label="打开目录" onClick={onOpenSidebar}>
+            <button type="button" className="topbar-ctl drawer-trigger">
+              <span className="icon-btn">
+                <IconMenu />
+              </span>
+            </button>
+          </GlassButton>
+        </div>
+        {/* 课程名胶囊：玻璃按钮落在 Link 上，导航语义不变 */}
+        <div className="topbar-glass topbar-title">
+          <GlassButton asChild size="sm" material="tinted" title={courseTip}>
+            <Link to={courseBase} className="topbar-ctl">
+              {courseName}
+            </Link>
+          </GlassButton>
+        </div>
       </div>
       <SiteTabs tabs={tabs} />
       <div className="topbar-right">
         {/* 纯附件/无内容课程（如课程设计）没有可检索的索引，不渲染搜索胶囊 */}
         {searchIndex.length > 0 && (
-          <div className="topbar-ctl nav-pill">
+          <div className="topbar-ctl topbar-glass-plain">
             <SearchBox index={searchIndex} linkTo={searchLinkTo} />
           </div>
         )}
-        <div className="topbar-ctl nav-pill">
-          <GlobalFullscreenToggle />
-        </div>
-        <div className="topbar-ctl nav-pill">
-          <ThemeToggle />
-        </div>
+        <GlobalFullscreenToggle />
+        <ThemeToggle />
         <AccountButton />
       </div>
     </header>

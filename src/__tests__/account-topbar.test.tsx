@@ -35,8 +35,10 @@ describe('账号设置页顶栏', () => {
     );
     const left = container.querySelector('.hub-topbar-left');
     expect(left).not.toBeNull();
-    const pills = left!.querySelectorAll('.nav-pill');
-    expect(pills).toHaveLength(3);
+    // 三枚胶囊：层级返回 / 历史后退 / 页面名。顶栏按钮改用液态玻璃组件后，
+    // 页面名是 GlassButton 包住的 Link（.topbar-glass），返回键是 GlassButton
+    const pills = left!.querySelectorAll('.topbar-glass, [data-glass-host]');
+    expect(pills.length).toBeGreaterThanOrEqual(3);
 
     const [backNav, title] = Array.from(left!.children) as HTMLElement[];
     // 两枚返回胶囊套在 .back-nav 里（后退键与长按历史菜单共用一个定位框）
@@ -46,6 +48,7 @@ describe('账号设置页顶栏', () => {
     expect(up).not.toBeNull();
     expect(back).not.toBeNull();
     expect(title.classList.contains('topbar-title')).toBe(true);
+    expect(title.querySelector('[data-glass-host]')).not.toBeNull();
     // 标题胶囊不再自带返回箭头，图标只出现在两枚返回胶囊里
     expect(title.querySelector('svg')).toBeNull();
     expect(title.textContent?.trim()).toBe('账号设置');
