@@ -5807,14 +5807,13 @@ pre.code .cl-code:empty + .cl-com {
 /* 液态玻璃选项组（GlassTabs）：横向可换行，避免长选项被压成一行挤在一起。
    轨道与选中胶囊的配色覆盖组件默认的黑白灰——改用站点令牌，
    保证在亮/暗主题与各课程主题色下都有足够对比 */
+/* 只用组件官方配色：中性灰轨道 + 纯白选中胶囊（暗色自动切到 neutral-700）。
+   这里原本把轨道染成课程主题色的淡粉，是旧设计残留，已去掉。
+   只保留换行布局，避免长选项被压成一行 */
 .qh-glass-tabs {
   align-self: flex-start;
   flex-wrap: wrap;
   max-width: 100%;
-  background: color-mix(in srgb, var(--deck-accent) 5%, var(--panel-2));
-}
-[data-theme='dark'] .qh-glass-tabs {
-  background: color-mix(in srgb, var(--deck-accent) 8%, var(--panel-2));
 }
 /* 液态玻璃下拉（GlassSelect）：组件默认 w-64 固定宽，这里改为铺满字段列 */
 .qh-glass-select { width: 100%; }
@@ -5828,31 +5827,6 @@ pre.code .cl-code:empty + .cl-com {
 .qh-threshold-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
 .qh-threshold-tabs { align-self: center; flex-wrap: wrap; }
 
-/* 胶囊组：无底色容器，选中项浅色描边 + 主题色字（与站点筛选胶囊同语言） */
-.qh-pills { display: flex; gap: 6px; flex-wrap: wrap; min-width: 0; }
-.qh-pill {
-  flex: 1 1 auto;
-  min-width: 0;
-  height: 30px;
-  padding: 0 12px;
-  border: 1px solid var(--hairline);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--ink-2);
-  font: inherit;
-  font-size: 0.8125rem;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: color 140ms var(--press-ease), border-color 140ms var(--press-ease),
-    transform 140ms var(--press-ease), box-shadow 140ms var(--press-ease);
-}
-.qh-pill:hover { color: var(--ink); transform: scale(1.03); box-shadow: var(--shadow-1); }
-.qh-pill[aria-pressed='true'] {
-  border-color: color-mix(in srgb, var(--deck-accent) 55%, transparent);
-  color: var(--deck-accent);
-  font-weight: 600;
-}
-.qh-pill:active { transform: scale(0.97); transition-duration: 60ms; }
 .qh-custom {
   display: inline-flex;
   align-items: center;
@@ -6346,7 +6320,6 @@ pre.code .cl-code:empty + .cl-com {
   .qh-main { width: calc(100% - 28px); }
   .qh-console-card { padding: 16px; }
   .qh-row2 { grid-template-columns: 1fr; }
-  .qh-pill { flex: 1 1 30%; padding: 0 8px; }
   .qh-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mb-main { width: calc(100% - 24px); }
   .mb-layout { grid-template-columns: minmax(0, 1fr); }

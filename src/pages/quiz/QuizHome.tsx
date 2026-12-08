@@ -83,7 +83,6 @@ function PillGroup<T extends string | number>({
           const hit = options.find((o) => String(o.value) === v);
           if (hit) onChange(hit.value);
         }}
-        highlightClassName="bg-[var(--glass-strong)] dark:bg-[var(--glass-strong)]"
         className="qh-glass-tabs"
       />
     </div>
@@ -121,7 +120,6 @@ function ThresholdField() {
           }))}
           value={presets.includes(threshold) ? String(threshold) : ''}
           onValueChange={(v) => writeMasterThreshold(Number(v))}
-          highlightClassName="bg-[var(--glass-strong)] dark:bg-[var(--glass-strong)]"
           className="qh-glass-tabs qh-threshold-tabs"
         />
         <label className="qh-custom" data-active={presets.includes(threshold) ? undefined : true}>
