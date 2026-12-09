@@ -301,8 +301,10 @@
   /* 竖卡：版心 1120 下排 4 张（每张约 256）；更窄时自动降到 3 / 2 张。
      下限按 240 取：4 列需要 4×240 + 3×32 = 1056 ≤ 1120。 */
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  /* 卡片之间留出等距：竖卡上下也有厚度，行距与列距取同一个量级 */
-  gap: 16px 20px;
+  /* 卡片之间留出等距：竖卡上下也有厚度，列距 20。
+     行距取 24 而不是 16：卡角小牌（.course-badge）上探 9px，16px 的行距
+     会让它贴到上一行卡片的下沿，看着像浮在别人的卡上。 */
+  gap: 24px 20px;
   margin-top: 18px;
 }
 
@@ -385,6 +387,25 @@
 .course-card:not(.ready) .course-title {
   font-weight: 500;
   color: var(--ink-2);
+}
+/* 卡角小牌：库的 GlassBadge（玻璃底，文字在玻璃里流动），骑在卡片右上角边界上——
+   一半压着卡边、一半探到卡外的空白里，跟参考图一致。
+   Badge 自身 pointer-events-none，不挡卡上的点击与星标。
+   bug：库默认底色是品牌蓝 #3291FF，这里换成紫（与参考色带一致）。
+   探出的量取 9px：小牌高 22px，探出 9 剩 13px 压在卡上，界看得清。
+   行距必须容得下这 9px（见 .hub-grid 的 gap），否则会撞上上一行卡片的下沿。 */
+.course-badge {
+  position: absolute;
+  top: -9px;
+  right: 10px;
+  background-color: #6d28d9;
+  /* 探出卡外的那半截落在页面底色上，紫底压灰会发暗，字也偏小。
+     加一道白字描边让数字在两种底色上都立得住。 */
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
 /* ---------------------------------------------------------- 联系作者卡片 */

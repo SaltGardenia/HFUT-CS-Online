@@ -23,7 +23,7 @@ import { Button } from '@ui-sdk/react/button'
 import { Children, cloneElement, type ComponentProps, type ReactElement, type ReactNode } from 'react'
 
 import type { GlassTempo } from './engine'
-import { GlassLayer, GlassSwap, type GlassMaterial, type GlassOptics } from './glass-layer'
+import { GlassLayer, GlassSwap, type GlassMaterial } from './glass-layer'
 
 export type GlassButtonSize = 'sm' | 'md' | 'lg' | 'xl'
 
@@ -43,8 +43,6 @@ export type GlassButtonProps = {
   asChild?: boolean
   /** `quick`: a label or an icon that changes comes in over 250 ms instead of about 400 (Emil Kowalski's timings). Default: the page's tempo (`setGlassTempo`), else `default`. */
   tempo?: GlassTempo
-  /** Fine-tuning of the glass: rim line, light, shadow, bend. Handed to the layer, not spread onto the DOM. */
-  optics?: GlassOptics
   className?: string
 } & Omit<ComponentProps<typeof Button>, 'children' | 'className' | 'render'>
 
@@ -73,7 +71,6 @@ export function GlassButton({
   pull = true,
   asChild = false,
   tempo,
-  optics,
   className = '',
   type = 'button',
   ...rest
@@ -86,7 +83,7 @@ export function GlassButton({
   // The glass layer must be the host's first child.
   const content = (label: ReactNode) => (
     <>
-      <GlassLayer material={material} tint={tint} pull={pull} optics={optics} />
+      <GlassLayer material={material} tint={tint} pull={pull} />
       {/* A label or an icon that changes comes in out of a blur, as in every glass button (GlassSwap). */}
       {icon && iconPosition === 'start' && <GlassSwap>{icon}</GlassSwap>}
       <GlassSwap>{label}</GlassSwap>

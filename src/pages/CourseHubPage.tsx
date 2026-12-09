@@ -10,7 +10,7 @@ import { contributors } from '../content/contributors';
 import ContactCard from '../components/ContactCard';
 import { IconArrowUpRight, IconGitHub, IconStar } from '../components/icons';
 import { toggleFavorite } from '../lib/favoriteCourses';
-import { GlassButton, GlassCard } from '../components/liquid-glass';
+import { GlassBadge, GlassButton, GlassCard } from '../components/liquid-glass';
 import { useToc } from '../lib/toc';
 import { QUIZ_COURSES, QUIZ_ROUTE_BY_ANY_NAME } from '../content/quizbank';
 import { MotionTopButton } from '../components/TopButton';
@@ -41,6 +41,7 @@ function CourseTile({
   favorite,
   reduced,
   delay,
+  badge,
 }: {
   name: string;
   href: string;
@@ -48,6 +49,8 @@ function CourseTile({
   favorite: boolean;
   reduced: boolean;
   delay: number;
+  /** 卡角上的玻璃小牌（如「2026最新」），叠在右上角外侧，不吃点击 */
+  badge?: string;
 }) {
   return (
     <motion.div
@@ -77,6 +80,7 @@ function CourseTile({
         >
           <IconStar size={16} />
         </button>
+        {badge && <GlassBadge className="course-badge">{badge}</GlassBadge>}
       </GlassCard>
     </motion.div>
   );
@@ -207,6 +211,8 @@ export default function CourseHubPage() {
       favorite={favs.includes(c.name)}
       reduced={!!reduced}
       delay={Math.min(i * 0.03, 0.24)}
+      // 计算机网络：卡角挂一枚库的 GlassBadge，标明资料是 2026 最新版
+      badge={c.name === '计算机网络' ? '2026最新' : undefined}
     />
   );
 
@@ -339,6 +345,8 @@ export default function CourseHubPage() {
                 favorite={favs.includes(qc.name)}
                 reduced={!!reduced}
                 delay={Math.min(0.06 + i * 0.03, 0.24)}
+                // 学习通题库：同款卡角小牌，说明资料是 2026 最新版
+                badge="2026最新"
               />
             ))}
           </div>
