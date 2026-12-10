@@ -41,3 +41,6 @@ _tools/*.log
 
 # Supabase CLI 本地状态（link/deploy 后生成）
 supabase/.temp/
+
+# 开发者本地 agent 技能与工具产物，不随仓库分发
+.agents/
