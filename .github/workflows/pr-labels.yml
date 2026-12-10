@@ -1,18 +1,17 @@
 name: pr-labels
 
 # 两件事：
-#   1. 校验 PR 标题符合 Conventional Commits（feat / fix / chore ...）；
+#   1. 校验 PR 标题符合 Conventional Commits（feat / fix / chore ...）；校验不过直接变红。
 #   2. 按标题类型给 PR 打标签（feat / fix / ...，不加 `type: ` 前缀），并把过期的同类标签摘掉。
 #
-# 用 pull_request 而不是 pull_request_target。原本为让 fork PR 也能打标签而选了
-# target，但该事件在本仓库上无法启动：GitHub 对每次 target 运行都直接返回
-# startup_failure（0 job、无日志），连只含 `echo` 的最小 workflow 也一样，而同样
-# 仓库上的 push / pull_request 均正常。实测确认后改为 pull_request。
+# 打标签放在校验步骤之后：同一运行的 PR head 版本里没有打标签这一步，fork PR
+# 只拿到只读 token 也不会在这里 403。fork PR 由 pr-labels-apply.yml（workflow_run）
+# 在默认分支上下文里补标签，那里才有写权限。
 #
-# 代价：来自 fork 的 PR 只拿到只读 token，打标签会失败。同仓库分支的 PR 不受影响。
-# 若将来需要支持 fork PR，改用 pull_request_target 前必须先确认它有权限。
+# 不用 pull_request_target：2026-12-02 起公开仓库上该事件的运行在创建阶段即被丢弃
+# （本仓库表现为持续的 startup_failure，0 job、无日志）。
 #
-# 仍然不 checkout、不执行 PR 里的任何代码：标题只从事件 payload 读，
+# 不 checkout、不执行 PR 里的任何代码：标题只从事件 payload 读，
 # 作为普通字符串交给脚本处理，绝不拼进 ${{ }} 表达式当代码执行。
 #
 # 只在 base 为 dev 时运行：dev 是唯一需要靠 PR 标题推导版本号的分支。
@@ -50,7 +49,8 @@ jobs:
             revert
           requireScope: false
 
-      # 标题被编辑（edited）时这里会重新跑一遍，把旧的类型标签换成新的。
+      # 只有标题校验通过才走到这里；标题被编辑（edited）时会重新跑一遍，
+      # 把旧的类型标签换成新的。
       - name: Apply type label
         uses: actions/github-script@v9
         with:
