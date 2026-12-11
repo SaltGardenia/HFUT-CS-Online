@@ -241,7 +241,8 @@ export function createAskAiController(course: string): AskAiController {
       const model = document.createElement('span');
       model.className = 'ask-ai-current';
       model.textContent = preferred.name;
-      primary.replaceChildren(askAiGlyph('M12 3 13.9 8.1 19 10 13.9 11.9 12 17 10.1 11.9 5 10 10.1 8.1 12 3 M19 13v6 M16 16h6 M5 3v4 M3 5h4'), label, model);
+      // 主按钮里不再放前置星形图标：标题右侧空间有限，只留「问问 AI + 平台名」两段文字
+      primary.replaceChildren(label, model);
       primary.title = canPrefill(preferred, prompt) ? (practice ? '将题面和选项传入 ' : '将知识点标题和链接传入 ') + preferred.name : '复制问题和链接并打开 ' + preferred.name;
       primary.setAttribute('aria-label', '向 ' + preferred.name + ' 提问：' + title);
       for (const link of Array.from(menu.querySelectorAll<HTMLAnchorElement>('a[data-provider]'))) {
