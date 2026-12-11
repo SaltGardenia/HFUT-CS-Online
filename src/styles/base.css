@@ -270,16 +270,20 @@ button {
   align-items: center;
   gap: 8px;
 }
-/* 两枚返回按钮：白色小胶囊里一枚 30px 图标钮（与 .topbar-ctl.nav-pill 同语言，
-   只是不套外层胶囊——历史面板直接挂在 .back-nav 上，不要再嵌一层定位框） */
+/* 两枚返回按钮：独立的圆形玻璃钮，直径取 --topbar-control-h，与 .topbar-ctl.nav-pill
+   外壳、讲次胶囊同高，顶栏左侧一排控件共用一条上下基线（历史面板直接挂在 .back-nav 上，
+   不要再嵌一层定位框）。 */
 .back-nav > .topbar-icon-btn {
+  --topbar-control-h: 42px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  flex: none;
+  width: var(--topbar-control-h);
+  height: var(--topbar-control-h);
   padding: 0;
-  border-radius: 999px;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
   color: var(--ink-2);
   background: var(--glass);
   -webkit-backdrop-filter: blur(14px) saturate(1.2);
@@ -722,10 +726,13 @@ button {
     border: 1px solid var(--hairline);
     background: var(--panel-solid);
   }
-  /* 讲次条 display:none 不生成盒子，右栏会掉进中间 auto 列挤瘪左栏——窄屏改两列网格 */
+  /* 讲次条 display:none 不生成盒子，右栏会掉进中间 auto 列挤瘪左栏——窄屏改两列网格。
+     左栏的最小宽度必须是 0：右栏是一排固定宽的胶囊（auto 列），左栏一旦按内容宽度
+     参与分配，两侧就会互相压住。左栏缩到放不下时，课程名与抽屉键让位（见下方窄屏规则）。 */
   .topbar {
     grid-template-columns: minmax(0, 1fr) auto;
   }
+
   /* 窄屏不再把左右两组控件套进一个大胶囊：每个控件保持独立胶囊，与宽屏一致 */
   .topbar-left,
   .hub-topbar-left {
@@ -2920,6 +2927,9 @@ pre.code .cl-code:empty + .cl-com {
   justify-content: center;
   width: 32px;
   height: 32px;
+  /* 手机上是唯一常驻的浮层按钮，点击区放到 40px（正文收窄后仍不压字） */
+  min-width: 40px;
+  min-height: 40px;
   border-radius: 50%;
   color: var(--ink-2);
   transition: background 140ms var(--press-ease), color 140ms, transform 100ms var(--press-ease);
@@ -5425,9 +5435,27 @@ pre.code .cl-code:empty + .cl-com {
    展开搜索时不再与其它控件互相遮挡；悬浮件之间保持安全间距。
    ========================================================================== */
 @media (max-width: 640px) {
+  /* 窄屏没有中列，顶栏改为一行 flex：左组贴左、右组贴右，中间空白由 space-between 吃掉。
+     用网格时左组会吃掉一列 1fr，在 375px 下露出 70px 左右空档，两排按钮像被劈成两半 */
   .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
     padding: 12px 14px;
-    column-gap: 8px;
+  }
+  .topbar-left {
+    width: min-content;
+    max-width: 100%;
+    min-width: 0;
+    gap: 6px;
+  }
+  .topbar-left > * {
+    margin-left: 0;
+  }
+  .topbar-right {
+    flex: none;
+    gap: 6px;
   }
   /* 手机端两枚返回胶囊保留（层级返回 / 历史后退），课程名让位截断 */
   .topbar-left,
@@ -5506,15 +5534,60 @@ pre.code .cl-code:empty + .cl-com {
   }
 }
 
-/* 极窄手机（≤360px）：两枚返回胶囊占掉近 80px，把全屏入口（可退出后重进，
-   非必需）先让位，图标胶囊同步收窄 4px，课程名才不至于压成一条细缝（320px 实测） */
-@media (max-width: 360px) {
-  .topbar-right > .topbar-ctl:has(.global-fullscreen-toggle) {
+/* 手机竖屏（≤640px）：顶栏一行放不下「两枚返回 + 抽屉 + 课程名 + 搜索 + 全屏 + 主题 + 账号」，
+   按优先级逐级让位，而不是让它们互相压住（375px 实测右栏需要约 250px，左栏只剩 110px）：
+   1) 课程名让位——抽屉里能看到当前课程，右下角也有进入当前课程的方式；
+   2) 搜索收起成一个图标（原本就是 34px 圆钮），不再单独占一个胶囊外壳；
+   3) 全屏入口让位（可从浏览器进全屏，非必需）。
+   剩下的两枚返回 + 抽屉 + 搜索 + 主题 + 账号在 320px 下也能排开。 */
+@media (max-width: 640px) {
+  .topbar-left > .topbar-ctl.topbar-title {
     display: none;
   }
+  .topbar-right > .topbar-ctl:has(.search-box) {
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .topbar-right > .topbar-ctl:has(.search-box):hover {
+    box-shadow: none;
+  }
+  /* 全屏入口的 display 规则在文件后面（.global-fullscreen-toggle），这里压不过，
+     必须带 !important 才能让位 */
+  .topbar-right > .topbar-ctl:has(.global-fullscreen-toggle) {
+    display: none !important;
+  }
+  /* 手机字号整体收一档：正文 16 → 15px，标题与卡片同步略收，长段落一屏能多读两三行 */
+  .page {
+    padding: 18px 14px 40px;
+    font-size: 0.9375rem;
+    border-radius: var(--r-l);
+  }
+  .page h1 {
+    font-size: clamp(1.5rem, 7vw, 1.875rem);
+  }
+  .page h2 {
+    margin: 44px 0 14px;
+    font-size: 1.25rem;
+  }
+  .page h3 {
+    font-size: 1.0625rem;
+  }
+  .lede {
+    font-size: 0.9375rem;
+  }
+}
+/* 极窄手机（≤360px）：图标钮再收 4px，顶栏在 320px 下仍有富余 */
+@media (max-width: 360px) {
   .topbar .icon-btn {
     width: 30px;
     height: 30px;
+  }
+  .back-nav > .topbar-icon-btn {
+    --topbar-control-h: 38px;
   }
   .topbar-title,
   .topbar-ctl.topbar-title {
