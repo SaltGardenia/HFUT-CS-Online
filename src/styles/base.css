@@ -270,16 +270,20 @@ button {
   align-items: center;
   gap: 8px;
 }
-/* 两枚返回按钮：白色小胶囊里一枚 30px 图标钮（与 .topbar-ctl.nav-pill 同语言，
-   只是不套外层胶囊——历史面板直接挂在 .back-nav 上，不要再嵌一层定位框） */
+/* 两枚返回按钮：独立的正圆玻璃钮，直径取 --topbar-control-h，与 .topbar-ctl.nav-pill
+   外壳、讲次胶囊同高，顶栏左侧一排控件共用一条上下基线（历史面板直接挂在 .back-nav 上，
+   不要再嵌一层定位框）。 */
 .back-nav > .topbar-icon-btn {
+  --topbar-control-h: 42px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  flex: none;
+  width: var(--topbar-control-h);
+  height: var(--topbar-control-h);
   padding: 0;
-  border-radius: 999px;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
   color: var(--ink-2);
   background: var(--glass);
   -webkit-backdrop-filter: blur(14px) saturate(1.2);

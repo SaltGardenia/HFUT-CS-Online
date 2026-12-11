@@ -122,11 +122,17 @@ export const IconArrowUpLeft = (p: P) => (
   </svg>
 );
 
-/** 返回：先折回的左弯箭头（与「历史列表」并列时用它表示返回上一级） */
-export const IconArrowCornerUpLeft = (p: P) => (
+/**
+ * 返回上一级：一枚简洁的左箭头。
+ *
+ * 与列表用的 {@link IconArrowLeft} 区分开：这里是圆形玻璃钮里唯一的元素，
+ * 按 18px 呈现重新调过比例——箭杆水平居中、长度 14 个单位（两侧各留 5 个单位的
+ * 呼吸），箭头头部张开 45°，不会因为 1.8 的描边而糊成一团；圆头圆角与站点其他图标一致。
+ */
+export const IconBackArrow = (p: P) => (
   <svg {...base(p)}>
-    <path d="M9 14 4 9l5-5" />
-    <path d="M20 20v-7a4 4 0 0 0-4-4H4" />
+    <path d="M19 12H5" />
+    <path d="m11 6-6 6 6 6" />
   </svg>
 );
 

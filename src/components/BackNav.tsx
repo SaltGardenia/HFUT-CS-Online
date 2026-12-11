@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { IconArrowCornerUpLeft, IconHistory } from './icons';
+import { IconBackArrow, IconHistory } from './icons';
 import { backTargetFor } from '../lib/routeHierarchy';
 import { recentHistoryEntries, type HistoryEntry } from '../lib/navigationHistory';
 
@@ -72,7 +72,7 @@ export default function BackNav() {
         aria-label={target ? `返回：${target.label}` : '已在站点首页'}
         title={target ? `返回：${target.label}` : '已在站点首页'}
       >
-        <IconArrowCornerUpLeft size={18} />
+        <IconBackArrow size={18} />
       </button>
 
       <button
