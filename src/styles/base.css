@@ -121,27 +121,41 @@ button {
   }
 }
 
-/* 双色光晕背景（复刻 saltgardenia.github.io）：仅首页挂载，课程页保持纯色空白底；
-   颜色令牌 --aura-1（玫红）/ --aura-2（蓝）随主题切换，取原站配色 */
-.bg-aura {
+/* 首页背景：暖白纸面 + 三团柔光晕（左上淡蓝、右上淡紫、底部冷灰蓝）+ 极细噪点。
+   取代原先的双色（玫红 / 蓝）光晕。光晕颜色令牌 --mesh-1/2/3 随主题切换。
+
+   做法要点：
+   - 固定铺满视口（position: fixed），滚动时背景是连续的，不随内容移动；
+   - 纯 CSS 渐变 + 内联 SVG 噪点，不加载任何图片，也没有常驻动画；
+   - 光晕圆心写死百分比，任何视口宽度下都是同一套构图，移动端不会出现色块断层；
+   - z-index 为负，永远在内容之下；透明度克制，不影响文字与卡片对比度。 */
+.site-bg {
   position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
+  inset: 0;
   z-index: -2;
   pointer-events: none;
-  background:
-    radial-gradient(52% 44% at 16% 10%, var(--aura-1), transparent 70%),
-    radial-gradient(48% 48% at 88% 84%, var(--aura-2), transparent 72%);
-  animation: auraDrift 26s ease-in-out infinite alternate;
+  background-color: var(--bg);
+  /* 三团光晕：圆心落在视口三处角落附近 */
+  background-image:
+    radial-gradient(60% 55% at 12% 4%, var(--mesh-1), transparent 70%),
+    radial-gradient(58% 52% at 88% 0%, var(--mesh-2), transparent 70%),
+    radial-gradient(80% 50% at 50% 108%, var(--mesh-3), transparent 72%);
+  background-repeat: no-repeat;
 }
-@keyframes auraDrift {
-  0% { transform: translate3d(-1%, -0.8%, 0) scale(1.01); }
-  to { transform: translate3d(1%, 1.2%, 0) scale(1.04); }
+/* 噪点：一段内联 SVG 的 feTurbulence，铺满整层。
+   频率与强度都很低，只在近看时让纯色面有一点点颗粒，不形成可见纹理。 */
+.site-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.22;
+  mix-blend-mode: soft-light;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
 }
-@media (prefers-reduced-motion: reduce) {
-  .bg-aura { animation: none; }
+/* 暗色：光晕换成低明度冷色，噪点再压一档——深底上颗粒会更显眼 */
+[data-theme='dark'] .site-bg::after {
+  opacity: 0.16;
 }
 
 /* 玻璃胶囊基类：导航栏容器的唯一取用处——课程页等只挂 .nav-pill 类调用，

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react';
-import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
+import { Navigate, Route, Routes, useParams } from 'react-router-dom';
 import CourseHubPage from './pages/CourseHubPage';
 import CourseStubPage from './pages/CourseStubPage';
 import { renameUserCourseNames } from './lib/sync/local';
@@ -73,10 +73,6 @@ function LegacyDeckRedirect() {
  * 每门课程是自包含布局（自带导航栏），在这里以一条 Route 接入。
  */
 export default function App() {
-  const { pathname } = useLocation();
-  // 双色光晕只属于首页；课程页用纯色空白底，不沿用首页的装饰背景
-  const isHub = pathname === '/';
-
   // 历史栈：每次路由变化记录当前页，供顶栏「返回上一级」判断上一步是否就是父页面
   useHistoryRecorder();
 
@@ -88,8 +84,8 @@ export default function App() {
 
   return (
     <>
-      {/* 双色光晕背景：仅首页最底层（CSS 在 base.css） */}
-      {isHub && <div className="bg-aura" aria-hidden="true" />}
+      {/* 首页背景：暖白纸面 + 三团柔光晕 + 细噪点，固定铺满视口（CSS 在 base.css） */}
+      <div className="site-bg" aria-hidden="true" />
       <Suspense fallback={null}>
       <Routes>
         <Route path="/" element={<CourseHubPage />} />
