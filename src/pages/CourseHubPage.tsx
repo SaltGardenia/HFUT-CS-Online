@@ -10,7 +10,7 @@ import { contributors } from '../content/contributors';
 import ContactCard from '../components/ContactCard';
 import { IconArrowUpRight, IconGitHub, IconStar } from '../components/icons';
 import { toggleFavorite } from '../lib/favoriteCourses';
-import { GlassBadge, GlassButton, GlassCard } from '../components/liquid-glass';
+import { GlassBadge, GlassButton } from '../components/liquid-glass';
 import { useToc } from '../lib/toc';
 import { QUIZ_COURSES, QUIZ_ROUTE_BY_ANY_NAME } from '../content/quizbank';
 import { MotionTopButton } from '../components/TopButton';
@@ -59,29 +59,35 @@ function CourseTile({
       animate={reduced ? undefined : { opacity: 1, y: 0 }}
       transition={reduced ? { duration: 0 } : { duration: 0.24, delay, ease: [0.25, 0.1, 0.25, 1] }}
     >
-      {/* 课程卡：库的 GlassCard（clear 透明玻璃，背后是首页的彩色色带，卡的边缘折出颜色）。
-          整张卡是一个链接，星标按钮单独浮在右上角，两者互不嵌套（按钮不能放进链接里）。 */}
-      {/* tint 是玻璃盖住背景的程度（0 全透，1 全实），blur 是磨砂半径。
-          默认 0.85 / 3px 在浅灰网格上近乎实白；调到 0.25 / 0.5px，卡后的
-          网格与页面底色能透上来且几乎不糊，卡边仍留着折出来的轮廓。 */}
-      <GlassCard tint={0.25} blur={0.5} className={`course-card${ready ? ' ready' : ''}`}>
-        <Link to={href} className="course-card-link" aria-label={ready ? `${name}，进入课程` : `${name}，查看资料统计`}>
-          <span className="course-title">{name}</span>
-        </Link>
-        <button
-          type="button"
-          className={`course-fav${favorite ? ' on' : ''}`}
-          aria-pressed={favorite}
-          aria-label={favorite ? `取消收藏 ${name}` : `收藏 ${name}`}
-          title={favorite ? '取消收藏' : '收藏'}
-          onClick={() => {
-            toggleFavorite(name);
-          }}
-        >
-          <IconStar size={16} />
-        </button>
-        {badge && <GlassBadge className="course-badge">{badge}</GlassBadge>}
-      </GlassCard>
+      {/* 课程卡：普通实底卡片（--panel 铺底 + 细边框），整张卡是一个链接。
+          首页课程卡数量最多，玻璃材质在滚动时逐帧重算背景滤镜，是掉帧的主要来源，
+          所以这里退回不带任何 backdrop-filter 的实底样式；星标与卡角小牌不变。 */}
+      <Link
+        to={href}
+        className={`course-card${ready ? ' ready' : ''}`}
+        aria-label={ready ? `${name}，进入课程` : `${name}，查看资料统计`}
+      >
+        <span className="course-title">{name}</span>
+        {ready && (
+          <span className="course-go" aria-hidden="true">
+            →
+          </span>
+        )}
+      </Link>
+      {/* 收藏按钮：卡片 Link 的兄弟节点（按钮不能嵌套在链接里），靠 .course-cell 定位到左侧 */}
+      <button
+        type="button"
+        className={`course-fav${favorite ? ' on' : ''}`}
+        aria-pressed={favorite}
+        aria-label={favorite ? `取消收藏 ${name}` : `收藏 ${name}`}
+        title={favorite ? '取消收藏' : '收藏'}
+        onClick={() => {
+          toggleFavorite(name);
+        }}
+      >
+        <IconStar size={16} />
+      </button>
+      {badge && <GlassBadge className="course-badge">{badge}</GlassBadge>}
     </motion.div>
   );
 }
