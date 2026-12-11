@@ -368,14 +368,87 @@
 }
 
 @media (max-width: 640px) {
-  /* 手机：简介降到 14px，常见宽度（375 及以上）能排成一行；更窄时均分两行 */
+  /* 窄屏首屏：站名原按 11.2vw 放大，390px 上会顶到 60px、占掉半屏，
+     这里按宽度降到 40px 上下；上下留白与按钮、头像同步收一档，首屏能露出一部分目录 */
+  /* 手机上首屏内容本来就装不满一屏，再按 100svh 垂直居中就会把内容挤到屏幕下半、
+     顶上一大片空白：改为按内容从顶部排，首屏高度也不再撑满 */
+  .hub-hero {
+    min-height: auto;
+    justify-content: flex-start;
+    padding: 28px 18px 40px;
+  }
+  .hub-hero-name {
+    font-size: min(10vw, 40px);
+    letter-spacing: -0.03em;
+  }
   .hub-hero-sub {
+    margin-top: 12px;
     font-size: 14px;
+    line-height: 1.6;
+  }
+  .hub-hero-links {
+    margin-top: 20px;
+    gap: 8px;
+  }
+  .hub-cta {
+    height: 34px;
+    padding: 0 14px;
+    font-size: 13px;
+  }
+  .hub-hero-foot {
+    margin-top: 32px;
+    padding-top: 16px;
   }
   .hub-hero-credits {
     flex-direction: column;
     align-items: flex-start;
-    gap: 12px;
+    gap: 10px;
+  }
+  .contrib-avatar {
+    width: 26px;
+    height: 26px;
+    margin-right: -7px;
+  }
+
+  /* 课程卡：一列排布，两张卡之间只留 12px；角标仍上探 9px，
+     但行距收到 20 就够（12 的空白 + 卡片自身 58 高，角标只吃掉行距的一小半） */
+  .hub-grid {
+    gap: 20px 12px;
+    margin-top: 14px;
+  }
+  .hub-grid:has(.course-new) {
+    row-gap: 20px;
+  }
+  .course-card {
+    padding: 12px 14px 12px 42px;
+  }
+  .course-title {
+    font-size: 14px;
+  }
+  .course-new {
+    top: -8px;
+    right: 10px;
+    font-size: 8.5px;
+    padding: 2px 7px 1px;
+  }
+
+  /* 目录区与分组标题的上边距同步收紧（宽屏是 52px 断点呼吸） */
+  .hub-main {
+    width: calc(100% - 36px);
+    padding: 24px 0 32px;
+  }
+  .hub-sem {
+    margin-top: 28px;
+  }
+  .hub-sem:first-child {
+    margin-top: 0;
+  }
+}
+
+/* 手机上课程卡一列排布，460px 以下本来就只有一列；这里只把卡片的高度与内距统一收一档 */
+@media (max-width: 460px) {
+  .hub-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
