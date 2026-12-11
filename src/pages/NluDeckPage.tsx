@@ -9,7 +9,6 @@ import Sections from '../components/Sections';
 import SectionCapsule from '../components/SectionCapsule';
 import { scrollToId } from '../lib/scroll';
 import { useScrollSpy } from '../lib/scrollspy';
-import { GlassButton } from '../components/liquid-glass';
 
 /** 「自然语言理解」讲次页：/nlu/deck/nluN（单讲课程，index 兜底到此） */
 export default function NluDeckPage() {
@@ -60,9 +59,9 @@ function NluDeckInner({ deck }: { deck: (typeof nluDecks)[number] }) {
         <nav className="topic-map" aria-label="本讲知识点导航">
           <span className="topic-map-label">本讲脉络</span>
           {level2.map((e) => (
-            <GlassButton key={e.id} size="sm" className="topic-chip" onClick={() => jump(e.id)} pull={false}>
+            <button key={e.id} type="button" className="topic-chip" onClick={() => jump(e.id)}>
               {decodeEntities(e.text)}
-            </GlassButton>
+            </button>
           ))}
         </nav>
       )}

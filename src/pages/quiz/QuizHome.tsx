@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { QUIZ_KINDS } from '../../content/quizbank/consts';
 import { loadQuizBank, type QuizCourse } from '../../content/quizbank';
@@ -32,10 +32,11 @@ import {
   type PracticeMode,
 } from '../../lib/quizPractice';
 import { useCourseQMarks } from '../../lib/sync';
-import { GlassSelect, GlassTabs, GlassCard, GlassActionButton } from '../../components/liquid-glass';
 import ClearProgress from '../../components/practice/ClearProgress';
 import {
   IconArrowRight,
+  IconBook,
+  IconChevronDown,
   IconSearch,
   IconStar,
   IconX,
@@ -55,9 +56,7 @@ function usePracticeConfig(course: QuizCourse) {
   return [cfg, update] as const;
 }
 
-/** 胶囊选项组（数量 / 题型 / 范围 / 顺序 / 选项 / 阈值共用）
- *  改用液态玻璃的 GlassTabs：选中态是一枚随选择滑动、带折射的透镜，
- *  并自带 radiogroup 的键盘语义（单一 tab 停靠点 + 方向键切换）。 */
+/** 胶囊选项组（数量 / 题型 / 范围 / 顺序 / 选项 / 阈值共用） */
 function PillGroup<T extends string | number>({
   label,
   options,
@@ -74,17 +73,19 @@ function PillGroup<T extends string | number>({
   return (
     <div className="qh-field">
       {label && <span className="qh-field-label">{label}</span>}
-      <GlassTabs
-        aria-label={ariaLabel}
-        size="sm"
-        options={options.map((o) => ({ value: String(o.value), label: o.label }))}
-        value={String(value)}
-        onValueChange={(v) => {
-          const hit = options.find((o) => String(o.value) === v);
-          if (hit) onChange(hit.value);
-        }}
-        className="qh-glass-tabs"
-      />
+      <div className="qh-pills" role="group" aria-label={ariaLabel}>
+        {options.map((o) => (
+          <button
+            key={String(o.value)}
+            type="button"
+            className="qh-pill"
+            aria-pressed={o.value === value}
+            onClick={() => onChange(o.value)}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
@@ -108,20 +109,12 @@ function ThresholdField() {
         <span className="qh-field-label">自动掌握阈值</span>
         <span className="qh-field-hint">连续答对 {threshold} 遍自动掌握（答错重置）</span>
       </div>
-      <div className="qh-threshold-row">
-        {/* 预设值与页面其余选项组同款：库的 GlassTabs（分段控件 + 滑动透镜）。
-            阈值可能被写成预设以外的数值，此时不选中任何一项 */}
-        <GlassTabs
-          aria-label="自动掌握阈值"
-          size="sm"
-          options={presets.map((n) => ({
-            value: String(n),
-            label: n === MASTER_THRESHOLD_DEFAULT ? `${n}遍（默认）` : `${n}遍`,
-          }))}
-          value={presets.includes(threshold) ? String(threshold) : ''}
-          onValueChange={(v) => writeMasterThreshold(Number(v))}
-          className="qh-glass-tabs qh-threshold-tabs"
-        />
+      <div className="qh-pills">
+        {presets.map((n) => (
+          <button key={n} type="button" className="qh-pill" aria-pressed={threshold === n} onClick={() => writeMasterThreshold(n)}>
+            {n === MASTER_THRESHOLD_DEFAULT ? `${n}遍（默认）` : `${n}遍`}
+          </button>
+        ))}
         <label className="qh-custom" data-active={presets.includes(threshold) ? undefined : true}>
           自定义
           <input
@@ -163,7 +156,9 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
   const attempts = useAttempts(course.slug);
   const [bank, setBank] = useState<QuizQuestion[] | null>(null);
   const [book, setBook] = useState<'wrong' | 'fav'>('wrong');
+  const [openChapter, setOpenChapter] = useState(false);
   const [cfg, updateCfg] = usePracticeConfig(course);
+  const chapterRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let alive = true;
@@ -174,6 +169,23 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
       alive = false;
     };
   }, [course]);
+
+  // 章节下拉：点外面 / Esc 收起
+  useEffect(() => {
+    if (!openChapter) return;
+    const onDown = (e: MouseEvent) => {
+      if (!chapterRef.current?.contains(e.target as Node)) setOpenChapter(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpenChapter(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [openChapter]);
 
   const now = Date.now();
   // 题型只在「题目类型」里选一次：题库始终是整本，不再按旧「跳过填空」偏好收窄
@@ -211,6 +223,13 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
     navigate(`/quiz/${course.slug}/session/${mode}`, { state: { ids: picked.map((q) => q.id) } });
   };
 
+  const countLabel = (mode: PracticeMode) => {
+    const n = poolSize(mode);
+    if (mode === 'mistakes') return n > 0 ? `${n} 道错题` : '暂无错题';
+    if (mode === 'favorites') return n > 0 ? `${n} 道收藏` : '暂无收藏';
+    return `本轮 ${Math.min(n, cfg.count === 'all' ? n : cfg.count)} 题 · 共 ${n} 题`;
+  };
+
   const counts = COUNT_OPTIONS.map((c) => ({ value: c, label: c === 'all' ? '全部' : String(c) }));
   const typeOptions = [
     { value: 'all' as const, label: '全部' },
@@ -232,23 +251,48 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
           <span className="h2-no" aria-hidden="true">1</span>
           <span className="h2-title">开始新的练习</span>
         </h2>
-        {/* 设置面板 = 库的 GlassCard（tinted：表面用站点面板色，长文可读） */}
-        <GlassCard material="tinted" className="card qh-console-card">
+        <div className="qh-console-card">
           <div className="qh-form">
-            <div className="qh-field qh-field-wide">
-              <GlassSelect
-                label="题库章节"
-                className="qh-glass-select"
-                value={cfg.chapter}
-                onValueChange={(v) => updateCfg({ chapter: v ?? 'all' })}
-                options={[
-                  { value: 'all', label: `综合练习（所有章节）· ${data.length} 题` },
-                  ...chapters.map((name) => ({
-                    value: name,
-                    label: `${name} · ${data.filter((q) => q.chapter === name).length} 题`,
-                  })),
-                ]}
-              />
+            <div className="qh-field qh-field-wide" ref={chapterRef}>
+              <span className="qh-field-label">题库章节</span>
+              <div className="qh-select">
+                <button
+                  type="button"
+                  className="qh-select-btn"
+                  aria-haspopup="listbox"
+                  aria-expanded={openChapter}
+                  onClick={() => setOpenChapter((v) => !v)}
+                >
+                  <IconBook size={15} />
+                  <span className="qh-select-text">
+                    {cfg.chapter === 'all' ? '综合练习（所有章节）' : cfg.chapter}
+                  </span>
+                  <IconChevronDown size={15} className="qh-select-caret" />
+                </button>
+                {openChapter && (
+                  <ul className="qh-select-menu" role="listbox" aria-label="选择章节">
+                    {[{ name: 'all', total: data.length }, ...chapters.map((name) => ({ name, total: data.filter((q) => q.chapter === name).length }))].map(
+                      (row) => (
+                        <li key={row.name}>
+                          <button
+                            type="button"
+                            role="option"
+                            aria-selected={cfg.chapter === row.name}
+                            className="qh-select-opt"
+                            onClick={() => {
+                              updateCfg({ chapter: row.name });
+                              setOpenChapter(false);
+                            }}
+                          >
+                            <span>{row.name === 'all' ? '综合练习（所有章节）' : row.name}</span>
+                            <small>{row.total} 题</small>
+                          </button>
+                        </li>
+                      ),
+                    )}
+                  </ul>
+                )}
+              </div>
             </div>
 
             <div className="qh-row2">
@@ -304,34 +348,29 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
           </div>
 
           <div className="qh-launch">
-            {/* 三个入口用库的 ActionButton：文字 + 右侧箭头水滴。
-                onAction 返回的 Promise 在路由跳转后自然结束，按钮只在这一瞬处于 pending。
-                主操作（开始刷题）用主题色实底，另两个走 clear 玻璃 */}
-            <GlassActionButton
-              material="tinted"
-              className="qh-launch-btn qh-launch-primary"
-              icon={<IconArrowRight size={16} />}
-              disabled={quizPool === 0}
-              onAction={() => begin('quiz')}
-            >
-              开始刷题
-            </GlassActionButton>
-            <GlassActionButton
-              className="qh-launch-btn"
-              icon={<IconArrowRight size={16} />}
-              onAction={() => begin('memorize')}
-            >
-              背题模式
-            </GlassActionButton>
-            <GlassActionButton
-              className="qh-launch-btn"
-              icon={<IconArrowRight size={16} />}
-              onAction={() => navigate(`/quiz/${course.slug}/browse`)}
-            >
-              题库速览
-            </GlassActionButton>
+            <button type="button" className="qh-launch-btn" disabled={quizPool === 0} onClick={() => begin('quiz')}>
+              <span className="qh-launch-main">
+                开始刷题
+                <IconArrowRight size={16} />
+              </span>
+              <span className="qh-launch-sub">{countLabel('quiz')}</span>
+            </button>
+            <button type="button" className="qh-launch-btn" onClick={() => begin('memorize')}>
+              <span className="qh-launch-main">
+                背题模式
+                <IconArrowRight size={16} />
+              </span>
+              <span className="qh-launch-sub">{countLabel('memorize')}</span>
+            </button>
+            <button type="button" className="qh-launch-btn" onClick={() => navigate(`/quiz/${course.slug}/browse`)}>
+              <span className="qh-launch-main">
+                题库速览
+                <IconArrowRight size={16} />
+              </span>
+              <span className="qh-launch-sub">连续阅读全部题目，不计作答</span>
+            </button>
           </div>
-        </GlassCard>
+        </div>
       </section>
 
       {/* 2. 专项 */}
@@ -341,33 +380,27 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
           <span className="h2-title">专项</span>
         </h2>
         <div className="qh-special">
-          <GlassCard material="tinted" className="card qh-special-card p-5">
-            <button type="button" className="card-link" onClick={() => begin('mistakes')} disabled={wrongCount === 0}>
-              <h3>
-                <IconX size={14} />
-                错题攻坚
-              </h3>
-              <p>{wrongCount > 0 ? `${wrongCount} 道错题待重做 · 答对的题会自动移出` : '还没有错题——答错的题会自动进来'}</p>
-            </button>
-          </GlassCard>
-          <GlassCard material="tinted" className="card qh-special-card p-5">
-            <button type="button" className="card-link" onClick={() => begin('favorites')} disabled={favCount === 0}>
-              <h3>
-                <IconStar size={14} />
-                我的收藏
-              </h3>
-              <p>{favCount > 0 ? `${favCount} 道收藏 · 重点题目单独练一遍` : '答题时点题卡右上角星标即可收藏'}</p>
-            </button>
-          </GlassCard>
-          <GlassCard material="tinted" className="card qh-special-card p-5">
-            <Link className="card-link" to={`/quiz/${course.slug}/browse?filter=wrong`}>
-              <h3>
-                <IconSearch size={14} />
-                错题清单
-              </h3>
-              <p>按顺序阅读错题与答案，不重新作答</p>
-            </Link>
-          </GlassCard>
+          <button type="button" className="card qh-special-card" onClick={() => begin('mistakes')} disabled={wrongCount === 0}>
+            <h3>
+              <IconX size={14} />
+              错题攻坚
+            </h3>
+            <p>{wrongCount > 0 ? `${wrongCount} 道错题待重做 · 答对的题会自动移出` : '还没有错题——答错的题会自动进来'}</p>
+          </button>
+          <button type="button" className="card qh-special-card" onClick={() => begin('favorites')} disabled={favCount === 0}>
+            <h3>
+              <IconStar size={14} />
+              我的收藏
+            </h3>
+            <p>{favCount > 0 ? `${favCount} 道收藏 · 重点题目单独练一遍` : '答题时点题卡右上角星标即可收藏'}</p>
+          </button>
+          <Link className="card qh-special-card" to={`/quiz/${course.slug}/browse?filter=wrong`}>
+            <h3>
+              <IconSearch size={14} />
+              错题清单
+            </h3>
+            <p>按顺序阅读错题与答案，不重新作答</p>
+          </Link>
         </div>
       </section>
 
@@ -396,7 +429,7 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
           </div>
         </div>
         <div className="card-grid qh-data-cards">
-          <GlassCard material="tinted" className="card p-5">
+          <div className="card">
             <h3>近 7 天作答</h3>
             <p>
               已刷 {attemptsCount} 题 · 答对率 {report.attempted ? Math.round((report.correct / report.attempted) * 100) : 0}%
@@ -415,8 +448,8 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
                 ))}
               </div>
             </div>
-          </GlassCard>
-          <GlassCard material="tinted" className="card qh-book p-5">
+          </div>
+          <div className="card qh-book">
             <div className="qh-book-tabs" role="tablist" aria-label="题目账本">
               <button type="button" role="tab" aria-selected={book === 'wrong'} onClick={() => setBook('wrong')}>
                 错题 {wrongCount}
@@ -436,8 +469,8 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
               </button>
             </div>
             <BookList course={course} bank={bank} book={book} />
-          </GlassCard>
-          <GlassCard material="tinted" className="card p-5">
+          </div>
+          <div className="card">
             <h3>学习进度</h3>
             <p>
               已做过 {brushedCount} / {data.length || course.count} 题 · 已掌握 {masteredCount} 题
@@ -456,7 +489,7 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
                 tip={`清空「${course.name}」的作答统计与已掌握标记？`}
               />
             </div>
-          </GlassCard>
+          </div>
         </div>
       </section>
     </main>

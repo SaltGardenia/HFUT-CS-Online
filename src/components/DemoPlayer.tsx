@@ -4,8 +4,6 @@ import { registry } from './demos/registry';
 import { networkRegistry } from './demos/network-registry';
 import { decodeEntities } from '../lib/text';
 import { IconExpand, IconNext, IconPause, IconPlay, IconPrev, IconReset } from './icons';
-import { RangeSlider } from './liquid-glass';
-import { useAccentHex } from '../lib/useAccentHex';
 
 const PLAY_INTERVAL = 950;
 
@@ -26,12 +24,12 @@ export default function DemoPlayer({ name, title: rawTitle }: Props) {
   const frames = useMemo(() => (def ? (def.build() as never[]) : []), [def]);
   const total = frames.length;
   const [step, setStep] = useState(0);
-  const accentHex = useAccentHex();
   const [playing, setPlaying] = useState(false);
   const [netSpeed, setNetSpeed] = useState<0.5 | 1 | 2>(1);
   const isNetworkDemo = name.startsWith('net-');
   const interval = isNetworkDemo ? Math.round(3200 / netSpeed) : PLAY_INTERVAL;
   const [fullscreen, setFullscreen] = useState(false);
+  const [scrubbing, setScrubbing] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
 
   // 全屏状态跟随（含 Esc 退出）
@@ -208,15 +206,26 @@ export default function DemoPlayer({ name, title: rawTitle }: Props) {
       </div>
 
       <div className="demo-scrub">
-        <RangeSlider
+        {scrubbing && total > 1 && (
+          <span
+            className="scrub-bubble"
+            style={{ left: `clamp(30px, ${(step / Math.max(1, total - 1)) * 100}%, calc(100% - 30px))` }}
+          >
+            第 {step + 1} 步
+          </span>
+        )}
+        <input
+          type="range"
           min={0}
           max={Math.max(0, total - 1)}
-          step={1}
           value={step}
-          onChange={go}
-          size="sm"
-          color={accentHex}
-          label={`第 ${step + 1} 步，共 ${total} 步`}
+          onPointerDown={() => setScrubbing(true)}
+          onPointerUp={() => setScrubbing(false)}
+          onBlur={() => setScrubbing(false)}
+          onChange={(e) => go(Number(e.target.value))}
+          aria-label="拖动查看任意步骤"
+          aria-valuetext={`第 ${step + 1} 步，共 ${total} 步`}
+          style={{ accentColor: 'var(--deck-accent)' }}
         />
       </div>
 

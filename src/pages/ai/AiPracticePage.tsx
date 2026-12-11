@@ -9,7 +9,7 @@ import ClearProgress from '../../components/practice/ClearProgress';
 import { clearProgress, useProgressStore } from '../../lib/sync';
 import { useQuestionBooks } from '../../lib/questionBooks';
 import { BookCards } from '../../components/practice/books';
-import { MotionTopButton } from '../../components/TopButton';
+import { MotionTopButton, scrollToTop, TOP_BUTTON_SHOW_AT } from '../../components/TopButton';
 
 /** 单卷进度存储 key（与算法课/计网课各自独立） */
 /** 书页路由复用同一进度键（导出给课程根） */
@@ -35,7 +35,7 @@ function useScrollProbe(visibleLength: number) {
         if (cards[i].getBoundingClientRect().top <= 140) idx = i;
         else break;
       }
-      const next = { idx: Math.min(idx, Math.max(0, visibleLength - 1)), showTop: window.scrollY > 120 };
+      const next = { idx: Math.min(idx, Math.max(0, visibleLength - 1)), showTop: window.scrollY > TOP_BUTTON_SHOW_AT };
       setState((s) => (s.idx === next.idx && s.showTop === next.showTop ? s : next));
     };
     const onScroll = () => {
@@ -281,12 +281,7 @@ export default function AiPracticePage() {
       </AnimatePresence>
 
       {/* 置顶按钮 */}
-      <MotionTopButton
-          show={showTop}
-          reduced={reduced}
-          onClick={() => window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })}
-          className="pq-top"
-        />
+      <MotionTopButton show={showTop} reduced={reduced} className="pq-top" onClick={scrollToTop} />
     </div>
   );
 }

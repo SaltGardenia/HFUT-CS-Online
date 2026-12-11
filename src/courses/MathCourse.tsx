@@ -8,7 +8,6 @@ import { type SearchIndexItem } from '../components/SearchBox';
 import { appendOutlineIndex, appendPaperIndex } from '../lib/outlineSearch';
 import TopBar, { type CourseTab } from '../components/TopBar';
 import Sidebar, { SidebarContent, type NavEntry } from '../components/Sidebar';
-import { SearchSourceProvider } from '../components/SearchBox';
 import MobileDrawer from '../components/MobileDrawer';
 import MathHomePage from '../pages/MathHomePage';
 import MathChapterPage from '../pages/MathChapterPage';
@@ -162,13 +161,14 @@ export default function MathCourse() {
       : `${MATH_BASE}/practice/${item.sectionId}${item.questionId ? `?s=${item.questionId}` : ''}`;
 
   return (
-    <SearchSourceProvider value={{ index: searchIndex, linkTo: searchLinkTo }}>
     <div className="shell">
       <TopBar
         courseName="高等数学"
         courseBase={MATH_BASE}
         courseTip="高等数学 · 课程资料与在线练习"
         tabs={tabs}
+        searchIndex={searchIndex}
+        searchLinkTo={searchLinkTo}
         onOpenSidebar={() => setDrawerOpen(true)}
       />
 
@@ -229,6 +229,5 @@ export default function MathCourse() {
         </MobileDrawer>
       </div>
     </div>
-    </SearchSourceProvider>
   );
 }

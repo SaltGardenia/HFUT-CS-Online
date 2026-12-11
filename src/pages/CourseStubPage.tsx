@@ -6,7 +6,6 @@ import { useToc } from '../lib/toc';
 import { useReportHistoryTitle } from '../lib/navigationHistory';
 import { useScrollMemory } from '../lib/scrollMemory';
 import ThemeToggle from '../components/ThemeToggle';
-import { GlassButton } from '../components/liquid-glass';
 import GlobalFullscreenToggle from '../components/GlobalFullscreenToggle';
 import BackNav from '../components/BackNav';
 
@@ -39,14 +38,17 @@ export default function CourseStubPage() {
           <span className="hub-brand">{course?.name ?? name}</span>
         </div>
         <div className="hub-topbar-right">
-          {/* 玻璃按钮各自承担材质与尺寸，不再套手写 .nav-pill 外壳 */}
-          <GlassButton asChild size="sm" material="tinted">
+          <div className="topbar-ctl nav-pill">
             <Link to="/" className="hub-toplink">
               课程目录
             </Link>
-          </GlassButton>
-          <GlobalFullscreenToggle />
-          <ThemeToggle />
+          </div>
+          <div className="topbar-ctl nav-pill">
+            <GlobalFullscreenToggle />
+          </div>
+          <div className="topbar-ctl nav-pill">
+            <ThemeToggle />
+          </div>
         </div>
       </header>
 

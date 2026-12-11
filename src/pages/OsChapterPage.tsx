@@ -12,7 +12,6 @@ import SectionCapsule from '../components/SectionCapsule';
 import OsChapterHomework from '../components/practice/OsChapterHomework';
 import { scrollToId } from '../lib/scroll';
 import { useScrollSpy } from '../lib/scrollspy';
-import { GlassButton } from '../components/liquid-glass';
 
 export default function OsChapterPage() {
   const { chapterId } = useParams();
@@ -43,6 +42,7 @@ function ChapterInner({ chapter }: { chapter: OsChapter }) {
   const jump = (id: string) => {
     scrollToId(id);
     toc.setActive(id); // 立即高亮，不等滚动事件
+    // 用户主动跳转新建独立历史条目；重复点击当前锚点不制造空记录
     if (sectionRef.current !== id) navigate(`${OS_BASE}/chapter/${chapter.id}?s=${encodeURIComponent(id)}`);
   };
 
@@ -77,9 +77,9 @@ function ChapterInner({ chapter }: { chapter: OsChapter }) {
         <nav className="topic-map" aria-label="本章知识点导航">
           <span className="topic-map-label">本章脉络</span>
           {level2.map((e) => (
-            <GlassButton key={e.id} size="sm" className="topic-chip" onClick={() => jump(e.id)} pull={false}>
+            <button key={e.id} type="button" className="topic-chip" onClick={() => jump(e.id)}>
               {decodeEntities(e.text)}
-            </GlassButton>
+            </button>
           ))}
         </nav>
       )}

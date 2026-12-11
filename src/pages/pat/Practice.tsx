@@ -10,8 +10,7 @@ import ClearProgress from '../../components/practice/ClearProgress';
 import { BookCards } from '../../components/practice/books';
 import { useQuestionBooks } from '../../lib/questionBooks';
 import { clearProgress, useProgressStore } from '../../lib/sync';
-import { GlassCard } from '../../components/liquid-glass';
-import { MotionTopButton } from '../../components/TopButton';
+import { MotionTopButton, scrollToTop, TOP_BUTTON_SHOW_AT } from '../../components/TopButton';
 
 /** 作答结果的持久化 key（与算法课的 practice-progress-v1 分开） */
 /** 书页路由复用同一进度键（导出给课程根） */
@@ -37,7 +36,7 @@ export default function PatPractice() {
     let raf = 0;
     const measure = () => {
       raf = 0;
-      setShowTop(window.scrollY > 120);
+      setShowTop(window.scrollY > TOP_BUTTON_SHOW_AT);
     };
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(measure);
@@ -80,12 +79,12 @@ export default function PatPractice() {
           {papers.map((p) => {
             const done = p.questions.filter((q) => results[`${p.id}:${q.id}`]).length;
             return (
-              <GlassCard material="tinted" className="card p-5"><button key={p.id} type="button" onClick={() => setPaperId(p.id)} className="card-link">
+              <button key={p.id} type="button" className="card" onClick={() => setPaperId(p.id)}>
                 <h3>{p.title}</h3>
                 <p>
                   {p.source} · {p.questions.length} 题 · 已作答 {done}
                 </p>
-              </button></GlassCard>
+              </button>
             );
           })}
         </div>
@@ -210,12 +209,7 @@ export default function PatPractice() {
       />
 
       {/* 置顶按钮 */}
-      <MotionTopButton
-          show={showTop}
-          reduced={reduced}
-          onClick={() => window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })}
-          className="pq-top"
-        />
+      <MotionTopButton show={showTop} reduced={reduced} className="pq-top" onClick={scrollToTop} />
 
     </div>
   );

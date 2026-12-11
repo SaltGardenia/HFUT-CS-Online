@@ -23,7 +23,6 @@ import { IconArrowLeft, IconArrowRight } from '../../components/icons';
 import QuestionCard from './QuestionCard';
 
 import type { PracticeMode } from '../../lib/quizPractice';
-import { GlassButton } from '../../components/liquid-glass';
 
 export type { PracticeMode };
 
@@ -211,7 +210,7 @@ export default function QuizSession({ course }: Props) {
     return (
       <main className="mq-main mq-center">
         <p className="mq-empty">当前设置下没有可练的题。</p>
-        <GlassButton asChild size="sm"><Link to={`/quiz/${course.slug}`}>返回总览</Link></GlassButton>
+        <Link className="btn" to={`/quiz/${course.slug}`}>返回总览</Link>
       </main>
     );
   }

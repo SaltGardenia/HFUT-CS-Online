@@ -1,6 +1,3 @@
-import { createElement } from 'react';
-import { createRoot } from 'react-dom/client';
-import AskAiButton, { type AskAiHandle, type AskAiView } from '../components/AskAiButton';
 import { askAiReference, buildAskPrompt, buildPracticeAskPrompt, type PracticeAskQuestion } from './askAiPrompt';
 
 type AskProvider = { id: string; name: string; home: string; param?: string };
@@ -52,8 +49,7 @@ function providerIcon(provider: AskProvider) {
   return icon;
 }
 
-/** 菜单里的小图标（勾选标记、复制），只用于命令式填充的菜单 */
-function menuIcon(path: string, className = '') {
+function askAiGlyph(path: string, className = '') {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
@@ -98,7 +94,7 @@ interface Control {
   refresh: () => void;
   close: () => void;
   practiceData?: string;
-  /** 卸载 React 岛（菜单由本文件命令式填充，不属于岛） */
+  /** 卸载前的清理：现在是纯命令式 DOM，只需摘掉节点 */
   dispose: () => void;
 }
 
@@ -198,41 +194,27 @@ export function createAskAiController(course: string): AskAiController {
       .join(' / ');
     const prompt = practice ? buildPracticeAskPrompt(course, pageTitle, practice, reference) : buildAskPrompt(course, scope, clean(title), reference);
 
-    // 外观由 React 岛（库的 GlassButtonGroup）渲染；这里只保留扫描结果、提示词与平台偏好。
-    // 菜单不进岛，由本文件命令式填充：查询一律限定到 wrap，别用 heading 的 querySelector。
     const wrap = document.createElement('span');
     wrap.className = 'ask-ai';
+    const primary = document.createElement('a');
+    primary.className = 'ask-ai-primary';
+    primary.target = '_blank';
+    primary.rel = 'noopener noreferrer';
+
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'ask-ai-toggle';
+    toggle.appendChild(askAiGlyph('m6 9 6 6 6-6'));
+    toggle.setAttribute('aria-label', '选择 AI 平台');
+    toggle.setAttribute('aria-expanded', 'false');
+    const menu = document.createElement('span');
+    menu.className = 'ask-ai-menu';
+    menu.hidden = true;
+
     const status = document.createElement('span');
     status.className = 'ask-ai-status';
     status.setAttribute('role', 'status');
     status.hidden = true;
-    let menu: HTMLElement | null = null;
-    let open = false;
-
-    // 岛挂载前先攒着：mount 末尾的 sync 会比组件的 effect 早
-    let apply: ((patch: Partial<AskAiView>) => void) | null = null;
-    let pending: Partial<AskAiView>[] = [];
-    const handle: AskAiHandle = {
-      update: (patch) => {
-        if (apply) apply(patch);
-        else pending.push(patch);
-      },
-      subscribe: (next) => {
-        apply = next;
-        const queued = pending;
-        pending = [];
-        for (const patch of queued) next(patch);
-      },
-    };
-
-    const view = (next: Partial<AskAiView> = {}): AskAiView => ({
-      href: providerUrl(preferred, prompt),
-      providerName: preferred.name,
-      hint: canPrefill(preferred, prompt) ? (practice ? '将题面和选项传入 ' : '将知识点标题和链接传入 ') + preferred.name : '复制问题和链接并打开 ' + preferred.name,
-      primaryLabel: '向 ' + preferred.name + ' 提问：' + title,
-      open,
-      ...next,
-    });
 
     function copyQuestion() {
       status.hidden = false;
@@ -248,13 +230,39 @@ export function createAskAiController(course: string): AskAiController {
       });
     }
 
-    function populateMenu(target: HTMLElement) {
+    /**
+     * 把平台偏好写回按钮：主链接指向当前平台，下拉里标出选中项。
+     * 每次重写主链接的子节点——平台名与「问问 AI」文案都跟着变。
+     */
+    const refresh = () => {
+      primary.href = providerUrl(preferred, prompt);
+      const label = document.createElement('span');
+      label.textContent = '问问 AI';
+      const model = document.createElement('span');
+      model.className = 'ask-ai-current';
+      model.textContent = preferred.name;
+      primary.replaceChildren(askAiGlyph('M12 3 13.9 8.1 19 10 13.9 11.9 12 17 10.1 11.9 5 10 10.1 8.1 12 3 M19 13v6 M16 16h6 M5 3v4 M3 5h4'), label, model);
+      primary.title = canPrefill(preferred, prompt) ? (practice ? '将题面和选项传入 ' : '将知识点标题和链接传入 ') + preferred.name : '复制问题和链接并打开 ' + preferred.name;
+      primary.setAttribute('aria-label', '向 ' + preferred.name + ' 提问：' + title);
+      for (const link of Array.from(menu.querySelectorAll<HTMLAnchorElement>('a[data-provider]'))) {
+        const active = link.dataset.provider === preferred.id;
+        link.classList.toggle('is-selected', active);
+        if (active) link.setAttribute('aria-current', 'true');
+        else link.removeAttribute('aria-current');
+      }
+    };
+
+    primary.addEventListener('click', () => {
+      if (!canPrefill(preferred, prompt)) copyQuestion();
+    });
+
+    function populateMenu() {
       const menuHeader = document.createElement('span');
       menuHeader.className = 'ask-ai-menu-header';
       menuHeader.textContent = '选择 AI 助手';
       const grid = document.createElement('span');
       grid.className = 'ask-ai-grid';
-      target.append(menuHeader, grid);
+      menu.append(menuHeader, grid);
       for (const provider of askProviders) {
         const link = document.createElement('a');
         link.dataset.provider = provider.id;
@@ -270,7 +278,7 @@ export function createAskAiController(course: string): AskAiController {
         const mode = document.createElement('small');
         mode.textContent = canPrefill(provider, prompt) ? '直接提问' : '复制并打开';
         labels.append(name, mode);
-        link.append(providerIcon(provider), labels, menuIcon('m5 12 4 4L19 6', 'ask-ai-check'));
+        link.append(providerIcon(provider), labels, askAiGlyph('m5 12 4 4L19 6', 'ask-ai-check'));
         link.addEventListener('click', () => {
           remember(provider);
           if (!canPrefill(provider, prompt)) copyQuestion();
@@ -278,86 +286,53 @@ export function createAskAiController(course: string): AskAiController {
         });
         grid.appendChild(link);
       }
+      // 只想把问题贴到别处（自己的模型、课堂笔记）：只复制，不跳转
       const copy = document.createElement('button');
       copy.type = 'button';
       copy.className = 'ask-ai-copy';
-      copy.append(menuIcon('M8 8h12v12H8z M16 8V4H4v12h4'), document.createTextNode('仅复制问题'));
+      copy.append(askAiGlyph('M8 8h12v12H8z M16 8V4H4v12h4'), document.createTextNode('仅复制问题'));
       copy.addEventListener('click', () => {
         copyQuestion();
         close();
       });
-      target.appendChild(copy);
+      menu.appendChild(copy);
     }
 
     const close = () => {
-      open = false;
-      if (menu) menu.hidden = true;
-      handle.update({ open: false });
+      menu.hidden = true;
+      toggle.setAttribute('aria-expanded', 'false');
     };
 
-    const setOpen = (willOpen: boolean, target: HTMLElement) => {
-      if (willOpen && !target.dataset.populated) {
-        populateMenu(target);
-        target.dataset.populated = '1';
-      }
-      open = willOpen;
-      target.hidden = !willOpen;
+    let populated = false;
+    toggle.addEventListener('click', () => {
+      const willOpen = menu.hidden;
+      if (willOpen && !populated) { populateMenu(); populated = true; refresh(); }
+      closeAll();
+      menu.hidden = !willOpen;
       status.hidden = true;
+      toggle.setAttribute('aria-expanded', String(willOpen));
       if (willOpen) {
-        target.classList.remove('opens-up');
+        // 靠近视口底部时向上展开，免得菜单被挡在屏幕外
+        menu.classList.remove('opens-up');
         const rect = wrap.getBoundingClientRect();
         const below = window.innerHeight - rect.bottom - 12;
         const above = rect.top - 12;
-        if (below < target.offsetHeight && above > below) target.classList.add('opens-up');
+        if (below < menu.offsetHeight && above > below) menu.classList.add('opens-up');
       }
-      handle.update({ open: willOpen });
-    };
+    });
 
-    /** 把平台偏好写回主按钮，并标出菜单里的选中项 */
-    const sync = () => {
-      handle.update(view());
-      for (const link of Array.from(wrap.querySelectorAll<HTMLAnchorElement>('a[data-provider]'))) {
-        const active = link.dataset.provider === preferred.id;
-        link.classList.toggle('is-selected', active);
-        if (active) link.setAttribute('aria-current', 'true');
-        else link.removeAttribute('aria-current');
-      }
-    };
-
-    // 按钮与菜单是两个独立的 React 根：菜单由本文件命令式填充，放在同一个根里
-    // 会在下次重渲染时被冲掉。两个容器节点在这里创建一次，生命周期内不再改动。
-    const islandHost = document.createElement('span');
-    islandHost.className = 'ask-ai-button';
-    const menuHost = document.createElement('span');
-    menuHost.className = 'ask-ai-menu';
-    menuHost.hidden = true;
-    wrap.append(islandHost, menuHost, status);
-    menu = menuHost;
-    const island = createRoot(islandHost);
-    island.render(
-      createElement(AskAiButton, {
-        initial: view(),
-        handle,
-        onPrimaryClick: () => {
-          if (!canPrefill(preferred, prompt)) copyQuestion();
-        },
-        onToggle: () => {
-          const willOpen = !open;
-          closeAll();
-          setOpen(willOpen, menuHost);
-        },
-      }),
-    );
-    sync();
+    wrap.append(primary, toggle, menu, status);
     if (!practice) heading.classList.add('ask-ai-heading');
     heading.appendChild(wrap);
+    refresh();
     return {
       heading,
       wrap,
-      refresh: sync,
+      refresh,
       close,
       practiceData: heading.dataset.askAiPractice,
-      dispose: () => island.unmount(),
+      // 命令式 DOM：卸载时只要把节点摘掉，没有需要解绑的 React 根
+      dispose: () => {},
     };
   };
 

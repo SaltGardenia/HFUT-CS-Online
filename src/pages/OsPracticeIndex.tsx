@@ -75,7 +75,7 @@ export default function OsPracticeIndex() {
         ))}
       </nav>
 
-      {/* 全部习题报告：全部试卷合并口径，随作答实时更新（全未作答时不渲染） */}
+      {/* 全部习题报告：四份试卷合并口径，随作答实时更新（全未作答时不渲染） */}
       <PracticeReport
         title="全部习题报告"
         questions={osPapers.flatMap((p) => p.questions)}

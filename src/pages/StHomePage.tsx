@@ -10,7 +10,6 @@ import SectionCapsule from '../components/SectionCapsule';
 import { scrollToId } from '../lib/scroll';
 import { useScrollSpy } from '../lib/scrollspy';
 import { IconArrowRight, IconFileText } from '../components/icons';
-import { GlassCard } from '../components/liquid-glass';
 
 /** 总目录页的目录（自绘区块，非 Sections 数据驱动） */
 const HOME_TOC = [
@@ -79,20 +78,20 @@ export default function StHomePage() {
           <span className="h2-title">课程与资料概况</span>
         </h2>
         <div className="card-grid deck-map">
-          <GlassCard material="tinted" className="card p-5">
+          <div className="card">
             <h3>课程信息</h3>
             <p>
               课程代码 0529700X，2 学分必修。课件按章展开：绪论、软件测试策略、黑盒测试、白盒测试、集成测试、
               系统测试、测试组织和管理、软件评审、软件质量与软件质量管理（原课程无第 8 章文件）。
             </p>
-          </GlassCard>
-          <GlassCard material="tinted" className="card p-5">
+          </div>
+          <div className="card">
             <h3>资料构成</h3>
             <p>
               站点整理自 <strong>9 份课件</strong>（第 1～7、9、10 章按章 PPT）与 <strong>1 份试卷</strong>
               （2019～2020 学年第二学期合肥校区 A 卷，原卷附答案）；另附作业讲解、实验报告等附件资料。
             </p>
-          </GlassCard>
+          </div>
         </div>
       </section>
 
@@ -103,14 +102,12 @@ export default function StHomePage() {
         </h2>
         <div className="card-grid deck-map">
           {stChapters.map((c) => (
-            <GlassCard material="tinted" className="card p-5">
-              <Link className="card-link" key={c.id} to={`${ST_BASE}/deck/${c.id}`}>
-                <h3>
-                  {c.no} · {decodeEntities(c.title)}
-                </h3>
-                <p>{CH_BLURB[c.id]}</p>
-              </Link>
-            </GlassCard>
+            <Link key={c.id} className="card" to={`${ST_BASE}/deck/${c.id}`}>
+              <h3>
+                {c.no} · {decodeEntities(c.title)}
+              </h3>
+              <p>{CH_BLURB[c.id]}</p>
+            </Link>
           ))}
         </div>
       </section>
@@ -137,12 +134,10 @@ export default function StHomePage() {
           ))}
         </nav>
         <div className="card-grid deck-map">
-          <GlassCard material="tinted" className="card p-5">
-            <Link className="card-link" to={`${ST_BASE}/practice`}>
-              <h3>在线练习总览</h3>
-              <p>进入试卷列表页，逐卷作答：左侧题型热力图，右侧答题区，每题附知识点标签并可直接跳转课件对应位置。</p>
-            </Link>
-          </GlassCard>
+          <Link className="card" to={`${ST_BASE}/practice`}>
+            <h3>在线练习总览</h3>
+            <p>进入试卷列表页，逐卷作答：左侧题型热力图，右侧答题区，每题附知识点标签并可直接跳转课件对应位置。</p>
+          </Link>
         </div>
       </section>
 

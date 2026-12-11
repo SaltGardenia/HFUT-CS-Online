@@ -7,7 +7,6 @@ import TopBar, { type CourseTab } from '../components/TopBar';
 import Sidebar, { SidebarContent, type NavEntry } from '../components/Sidebar';
 import MobileDrawer from '../components/MobileDrawer';
 import type { SearchIndexItem } from '../components/SearchBox';
-import { SearchSourceProvider } from '../components/SearchBox';
 import { appendOutlineIndex } from '../lib/outlineSearch';
 import NluDeckPage from '../pages/NluDeckPage';
 import CourseAttachmentsPage from '../pages/CourseAttachmentsPage';
@@ -132,13 +131,14 @@ export default function NluCourse() {
   const searchLinkTo = (item: SearchIndexItem) => `${NLU_BASE}/deck/${item.unit}?s=${item.sectionId}`;
 
   return (
-    <SearchSourceProvider value={{ index: searchIndex, linkTo: searchLinkTo }}>
     <div className="shell">
       <TopBar
         courseName="自然语言理解"
         courseBase={NLU_BASE}
         courseTip="自然语言理解 · 分词系统讲解课件"
         tabs={tabs}
+        searchIndex={searchIndex}
+        searchLinkTo={searchLinkTo}
         onOpenSidebar={() => setDrawerOpen(true)}
       />
 
@@ -174,6 +174,5 @@ export default function NluCourse() {
         </MobileDrawer>
       </div>
     </div>
-    </SearchSourceProvider>
   );
 }

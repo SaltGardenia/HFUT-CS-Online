@@ -1,7 +1,6 @@
 /// <reference types="vitest/config" />
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import tailwindcss from '@tailwindcss/vite';
 
 /** 部署在 GitHub Pages 项目站点（https://saltgardenia.github.io/HFUT-CS-Online/）。 */
 const SITE_BASE = '/HFUT-CS-Online/';
@@ -16,11 +15,9 @@ const BUILD_ID = Date.now().toString(36);
 export default defineConfig({
   base: SITE_BASE,
   define: { __BUILD_ID__: JSON.stringify(BUILD_ID) },
-  plugins: [react(), tailwindcss()],
+  plugins: [react()],
   test: {
     environment: 'jsdom',
     include: ['src/**/*.test.{ts,tsx}'],
-    // jsdom 没有 Popover API，GlassDialog 的弹层因此在测试里不可见（见 setup.ts）
-    setupFiles: ['./src/__tests__/setup.ts'],
   },
 });

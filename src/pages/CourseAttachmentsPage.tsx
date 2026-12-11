@@ -2,7 +2,6 @@ import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { courses } from '../courses/registry';
 import { useToc } from '../lib/toc';
-import { GlassButton } from '../components/liquid-glass';
 
 /* ------------------------------------------------------------------ 类型 */
 interface AttNode {
@@ -223,13 +222,13 @@ export default function CourseAttachmentsPage() {
                 </span>
               </div>
               {node.r ? (
-                <GlassButton size="sm" className="att-dl" type="button" disabled={pending === node.p} onClick={() => download(node)}>
+                <button type="button" className="btn att-dl" disabled={pending === node.p} onClick={() => download(node)}>
                   {pending === node.p ? '下载中…' : '下载'}
-                </GlassButton>
+                </button>
               ) : (
-                <GlassButton size="sm" className="att-dl" type="button" disabled title="该文件未溯源到上游仓库">
+                <button type="button" className="btn att-dl" disabled title="该文件未溯源到上游仓库">
                   下载
-                </GlassButton>
+                </button>
               )}
             </div>
           );
@@ -251,7 +250,7 @@ export default function CourseAttachmentsPage() {
                 </span>
               </button>
               {node.r && (
-                <a className="att-dl att-jump" href={treeUrl(node)} target="_blank" rel="noreferrer" title="在上游仓库打开该目录">
+                <a className="btn att-dl att-jump" href={treeUrl(node)} target="_blank" rel="noreferrer" title="在上游仓库打开该目录">
                   仓库 ↗
                 </a>
               )}

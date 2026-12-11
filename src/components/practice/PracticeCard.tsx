@@ -8,7 +8,6 @@ import { setHistoryEntryTitle } from '../../lib/navigationHistory';
 import { MathBlock, MathInline } from './MathContent';
 import ProbabilityQuestionNotes from './ProbabilityQuestionNotes';
 import { IconArrowRight, IconCheck, IconChevronDown, IconReset, IconStar, IconX } from '../icons';
-import { GlassButton } from '../liquid-glass';
 
 interface EssayOptions {
   /** 章节页标题锚点；使用 h3 以保留目录高亮和滚动定位。 */
@@ -73,6 +72,7 @@ export default function PracticeCard({
   result,
   onResult,
   tagNav,
+  /** 点击知识点标签时，回填当前历史条目的来源题目标题。 */
   historyTitle,
   tagDeckKey,
   essayOptions,
@@ -326,21 +326,21 @@ export default function PracticeCard({
 
       {(quiz.kind === 'single' || quiz.kind === 'multi' || quiz.kind === 'judge') && !locked && (
         <div className="quiz-actions">
-          <GlassButton material="tinted" size="sm" type="button" disabled={picked.length === 0} onClick={submitAnswer}>
+          <button className="btn primary" disabled={picked.length === 0} onClick={submitAnswer}>
             {quiz.kind === 'multi' ? `提交答案（${picked.length} 项）` : '提交答案'}
-          </GlassButton>
-          <GlassButton size="sm" type="button" onClick={reveal}>
+          </button>
+          <button className="btn" onClick={reveal}>
             直接看答案
-          </GlassButton>
+          </button>
         </div>
       )}
 
       {quiz.kind === 'fill' && revealOnly && !locked && (
         <div className="quiz-actions">
-          <GlassButton size="sm" className="pq-disclose" type="button" onClick={reveal}>
+          <button className="btn pq-disclose" onClick={reveal}>
             查看参考答案与解题步骤
             <IconChevronDown size={14} />
-          </GlassButton>
+          </button>
         </div>
       )}
 
@@ -354,12 +354,12 @@ export default function PracticeCard({
               onKeyDown={(e) => e.key === 'Enter' && checkFill()}
               aria-label="填空答案"
             />
-            <GlassButton material="tinted" size="sm" type="button" onClick={checkFill}>
+            <button className="btn primary" onClick={checkFill}>
               检查
-            </GlassButton>
-            <GlassButton size="sm" type="button" onClick={reveal}>
+            </button>
+            <button className="btn" onClick={reveal}>
               显示答案
-            </GlassButton>
+            </button>
           </div>
           {fillWrong && <p className="quiz-note">不完全一致——术语与记号要写全，可对照下方答案核对。</p>}
         </>
@@ -367,19 +367,19 @@ export default function PracticeCard({
 
       {isEssay && !locked && (
         <div className="quiz-actions">
-          <GlassButton size="sm" className="pq-disclose" type="button" onClick={reveal}>
+          <button className="btn pq-disclose" onClick={reveal}>
             {essayOptions?.revealLabel ?? '查看参考答案与评分要点'}
             <IconChevronDown size={14} />
-          </GlassButton>
+          </button>
         </div>
       )}
 
       {(locked || (isEssay && revealed)) && (
         <div className="quiz-actions">
-          <GlassButton size="sm" type="button" onClick={reset}>
+          <button className="btn" onClick={reset}>
             <IconReset size={14} />
             重做
-          </GlassButton>
+          </button>
         </div>
       )}
 
@@ -435,12 +435,12 @@ export default function PracticeCard({
       {isEssay && essayOptions?.review && showExplanation && (
         <div className="pq-review" role="group" aria-label="掌握情况自评">
           <span>自评掌握情况</span>
-          <GlassButton size="sm" type="button" aria-pressed={result === 'right'} onClick={() => essayOptions.review?.onChange('right')}>
+          <button type="button" className="btn" aria-pressed={result === 'right'} onClick={() => essayOptions.review?.onChange('right')}>
             <IconCheck size={14} /> 已掌握
-          </GlassButton>
-          <GlassButton size="sm" type="button" aria-pressed={result === 'wrong'} onClick={() => essayOptions.review?.onChange('wrong')}>
+          </button>
+          <button type="button" className="btn" aria-pressed={result === 'wrong'} onClick={() => essayOptions.review?.onChange('wrong')}>
             <IconX size={14} /> 需复习
-          </GlassButton>
+          </button>
         </div>
       )}
 

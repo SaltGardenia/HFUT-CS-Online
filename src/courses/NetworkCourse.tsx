@@ -9,7 +9,6 @@ import TopBar, { type CourseTab } from '../components/TopBar';
 import Sidebar, { SidebarContent, type NavEntry } from '../components/Sidebar';
 import MobileDrawer from '../components/MobileDrawer';
 import type { SearchIndexItem } from '../components/SearchBox';
-import { SearchSourceProvider } from '../components/SearchBox';
 import { appendOutlineIndex, appendPaperIndex } from '../lib/outlineSearch';
 import NetHomePage from '../pages/NetHomePage';
 import NetUnitPage from '../pages/NetUnitPage';
@@ -21,8 +20,7 @@ import QuestionBookPage, { type BookEntry } from '../components/practice/books';
 import { NET_BASE, findCourseByBase } from './registry';
 import { recordCourseView } from '../lib/recentCourses';
 import { decodeEntities } from '../lib/text';
-import { refreshHistoryTitles, useReportHistoryTitle } from '../lib/navigationHistory';
-import { resolveNetworkHistoryTitle } from '../content/net/history';
+import { useReportHistoryTitle } from '../lib/navigationHistory';
 
 /** 计网课搜索索引：各章目录 + 试卷 + 全部试题 + 总目录 */
 function buildNetIndex(): SearchIndexItem[] {
@@ -74,11 +72,6 @@ export default function NetworkCourse() {
   const contentRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
   useReportHistoryTitle(contentRef, '计算机网络');
-
-  // 将旧版本只记录为 ch2 / 作业题号的历史条目，按当前课件目录补齐为真实章节与小节标题。
-  useEffect(() => {
-    refreshHistoryTitles(resolveNetworkHistoryTitle);
-  }, []);
 
   // 记录「最近查看」（本地 localStorage），供首页最近查看板块使用
   const course = findCourseByBase(NET_BASE);
@@ -205,13 +198,14 @@ export default function NetworkCourse() {
   };
 
   return (
-    <SearchSourceProvider value={{ index: searchIndex, linkTo: searchLinkTo }}>
     <div className="shell">
       <TopBar
         courseName="计算机网络"
         courseBase={NET_BASE}
         courseTip="计算机网络 · 课件讲义"
         tabs={tabs}
+        searchIndex={searchIndex}
+        searchLinkTo={searchLinkTo}
         onOpenSidebar={() => setDrawerOpen(true)}
       />
 
@@ -272,6 +266,5 @@ export default function NetworkCourse() {
         </MobileDrawer>
       </div>
     </div>
-    </SearchSourceProvider>
   );
 }

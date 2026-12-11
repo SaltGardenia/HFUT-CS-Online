@@ -9,7 +9,6 @@ import SectionCapsule from '../../components/SectionCapsule';
 import { scrollToId } from '../../lib/scroll';
 import { useScrollSpy } from '../../lib/scrollspy';
 import { IconArrowRight, IconFileText } from '../../components/icons';
-import { GlassCard } from '../../components/liquid-glass';
 
 /** 通用课程首页：课程与资料概况 / 章节目录 / 在线练习 / 附件资料（无该类资料则整节省略） */
 export default function GenHomePage({ spec }: { spec: CourseSpec }) {
@@ -76,10 +75,10 @@ export default function GenHomePage({ spec }: { spec: CourseSpec }) {
         </h2>
         <div className="card-grid deck-map">
           {home.cards.map((c) => (
-            <GlassCard material="tinted" className="card p-5">
+            <div key={c.title} className="card">
               <h3>{c.title}</h3>
               <HtmlContent html={c.html} />
-            </GlassCard>
+            </div>
           ))}
         </div>
       </section>
@@ -94,14 +93,12 @@ export default function GenHomePage({ spec }: { spec: CourseSpec }) {
           </h2>
           <div className="card-grid deck-map">
             {chapters.map((c) => (
-              <GlassCard material="tinted" className="card p-5">
-                <Link className="card-link" key={c.id} to={`${base}/deck/${c.id}`}>
-                  <h3>
-                    {c.no} · {decodeEntities(c.title)}
-                  </h3>
-                  <p>{home.blurbs[c.id]}</p>
-                </Link>
-              </GlassCard>
+              <Link key={c.id} className="card" to={`${base}/deck/${c.id}`}>
+                <h3>
+                  {c.no} · {decodeEntities(c.title)}
+                </h3>
+                <p>{home.blurbs[c.id]}</p>
+              </Link>
             ))}
           </div>
         </section>
@@ -132,14 +129,12 @@ export default function GenHomePage({ spec }: { spec: CourseSpec }) {
             ))}
           </nav>
           <div className="card-grid deck-map">
-            <GlassCard material="tinted" className="card p-5">
-              <Link className="card-link" to={`${base}/practice`}>
-                <h3>在线练习总览</h3>
-                <p>
-                  进入试卷列表页逐卷作答：左侧题型热力图，右侧答题区，每题附知识点标签并可直接跳转课件对应位置。
-                </p>
-              </Link>
-            </GlassCard>
+            <Link className="card" to={`${base}/practice`}>
+              <h3>在线练习总览</h3>
+              <p>
+                进入试卷列表页逐卷作答：左侧题型热力图，右侧答题区，每题附知识点标签并可直接跳转课件对应位置。
+              </p>
+            </Link>
           </div>
         </section>
       )}
@@ -152,14 +147,12 @@ export default function GenHomePage({ spec }: { spec: CourseSpec }) {
           <span className="h2-title">附件资料</span>
         </h2>
         <div className="card-grid deck-map">
-          <GlassCard material="tinted" className="card p-5">
-            <Link className="card-link" to={`${base}/attachments`}>
-              <h3>课件 / 试题 / 附件目录</h3>
-              <p>
-                按类别浏览本课整理的全部文件（课件、试题与实验/作业材料），可逐项展开目录并一键下载原件。
-              </p>
-            </Link>
-          </GlassCard>
+          <Link className="card" to={`${base}/attachments`}>
+            <h3>课件 / 试题 / 附件目录</h3>
+            <p>
+              按类别浏览本课整理的全部文件（课件、试题与实验/作业材料），可逐项展开目录并一键下载原件。
+            </p>
+          </Link>
         </div>
       </section>
 

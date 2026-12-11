@@ -6,7 +6,6 @@ import { useQuestionBooks } from '../../lib/questionBooks';
 import { IconArrowRight, IconStar, IconX } from '../icons';
 import PracticeCard from './PracticeCard';
 import PracticeExportActions from './PracticeExportActions';
-import { GlassButton } from '../liquid-glass';
 
 /**
  * 错题本 / 收藏本：一门课一份账，覆盖本课全部在线练习题集。
@@ -165,9 +164,9 @@ export default function QuestionBookPage({
       {notesCourse === 'prob' && list.length > 0 && (
         <div className="prob-book-tools">
           {list.length > 1 && (
-            <GlassButton size="sm" type="button" onClick={randomOrder ? () => setRandomOrder(null) : randomize}>
+            <button type="button" className="btn" onClick={randomOrder ? () => setRandomOrder(null) : randomize}>
               {randomOrder ? '恢复题集顺序' : '生成随机练习'}
-            </GlassButton>
+            </button>
           )}
           <PracticeExportActions
             title={'概率论与数理统计 · ' + title}

@@ -1,63 +1,56 @@
 import { AnimatePresence, motion } from 'motion/react';
 import type { ReactNode } from 'react';
-import { IconArrowUp } from './icons';
-import { GlassButton } from './liquid-glass';
+import { IconChevronUp } from './icons';
 
-/** 固定定位时的水平对齐：cx 居中、right 贴右缘；不给则由调用方用 className 定位 */
-type Align = 'cx' | 'right';
-
-const placement: Record<Align, string> = {
-  cx: 'left-1/2 -translate-x-1/2',
-  right: 'right-[var(--top-btn-right,24px)]',
-};
+/** 置顶按钮的出现阈值：刚下滑一屏就浮出，不必等到页面很深处 */
+export const TOP_BUTTON_SHOW_AT = 120;
 
 /**
- * 回到顶部按钮（全站唯一实现）：库的圆形 GlassButton，md 尺寸（宽高皆 40px），
- * 橙色实心玻璃 + 竖直上箭头。位置留给调用方——居中交 `align="cx"`，
- * 其余用 `className`（首页贴右侧进度轨、题库贴内容区右下角）。
+ * 回到顶部按钮（全站唯一实现）。
+ *
+ * 外观是白底圆形小钮（样式见 base.css 的 .pq-top / .mb-top），位置留给调用方：
+ * 首页与练习页贴右侧进度轨，题库速览贴内容区右下角。图标统一用向上箭头
+ * （chevron 是翻页/展开语义，回顶用向上箭头更准）。
  */
 export function TopButton({
   onClick,
   className = '',
-  align,
+  label = '回到顶部',
+  icon,
 }: {
   onClick: () => void;
   className?: string;
-  align?: Align;
+  /** 无障碍名与悬停提示 */
+  label?: string;
+  icon?: ReactNode;
 }) {
   return (
-    <GlassButton
-      type="button"
-      size="md"
-      material="tinted"
-      // 橙色实心玻璃（库里 tinted 取按钮自己的背景色），图标用深色字，在橙底上才读得清
-      className={`top-btn bg-amber-600 text-neutral-950 ${align ? placement[align] : ''} ${className}`}
-      aria-label="回到顶部"
-      onClick={onClick}
-    >
-      <IconArrowUp />
-    </GlassButton>
+    <button type="button" className={className} aria-label={label} title={label} onClick={onClick}>
+      {icon ?? <IconChevronUp size={16} />}
+    </button>
   );
 }
 
 /**
  * 置顶按钮的入场/退场：统一用 motion 的弹簧动画，`AnimatePresence` 由本组件自己管，
- * 调用方只给 `show`。外壳撑住布局，玻璃按钮在里面。
+ * 调用方只给 `show`。各页原来的手写 motion.button 一律换成它，避免 14 份参数各写一遍。
  */
 export function MotionTopButton({
   show,
   reduced,
   onClick,
   className = '',
-  align,
+  label,
+  icon,
   children,
 }: {
   show: boolean;
   reduced: boolean | null;
   onClick?: () => void;
   className?: string;
-  align?: Align;
-  /** 交给调用方的定位外壳（需要自定义位置时用），不给则由 className 决定 */
+  label?: string;
+  icon?: ReactNode;
+  /** 交给调用方的自定义按钮（如题库速览贴在滚动容器里的那颗），不给则用 TopButton */
   children?: ReactNode;
 }) {
   return (
@@ -70,9 +63,26 @@ export function MotionTopButton({
           exit={reduced ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.9 }}
           transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 480, damping: 30 }}
         >
-          {children ?? <TopButton onClick={onClick ?? (() => {})} className={className} align={align} />}
+          {children ?? (
+            <TopButton
+              onClick={onClick ?? (() => {})}
+              className={className}
+              label={label}
+              icon={icon}
+            />
+          )}
         </motion.div>
       )}
     </AnimatePresence>
   );
 }
+
+/**
+ * 主站「回到顶部」：读 prefers-reduced-motion 后决定平滑滚动还是瞬移。
+ * 练习页、首页共用同一套滚动语义。
+ */
+export const scrollToTop = () =>
+  window.scrollTo({
+    top: 0,
+    behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+  });

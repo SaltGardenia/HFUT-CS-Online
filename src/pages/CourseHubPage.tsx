@@ -10,10 +10,9 @@ import { contributors } from '../content/contributors';
 import ContactCard from '../components/ContactCard';
 import { IconArrowUpRight, IconGitHub, IconStar } from '../components/icons';
 import { toggleFavorite } from '../lib/favoriteCourses';
-import { GlassBadge, GlassButton } from '../components/liquid-glass';
 import { useToc } from '../lib/toc';
 import { QUIZ_COURSES, QUIZ_ROUTE_BY_ANY_NAME } from '../content/quizbank';
-import { MotionTopButton } from '../components/TopButton';
+import { MotionTopButton, scrollToTop, TOP_BUTTON_SHOW_AT } from '../components/TopButton';
 
 /** 学期分组顺序：8 个学期 */
 const SEMESTERS = ['大一上', '大一下', '大二上', '大二下', '大三上', '大三下', '大四上', '大四下'];
@@ -26,70 +25,6 @@ interface Card {
   name: string;
   href: string;
   ready: boolean;
-}
-
-/**
- * 首页课程卡：两个并排的独立按钮——
- * 左边圆形星标只管收藏，右边课程名按钮负责进入课程。
- * 拆成两个按钮（而不是一个大按钮里带星标）是为了让收藏与进入各自有独立的点击区、
- * 独立的可访问名与焦点位；外层只是布局容器。
- */
-function CourseTile({
-  name,
-  href,
-  ready,
-  favorite,
-  reduced,
-  delay,
-  badge,
-}: {
-  name: string;
-  href: string;
-  ready: boolean;
-  favorite: boolean;
-  reduced: boolean;
-  delay: number;
-  /** 卡角上的玻璃小牌（如「2026最新」），叠在右上角外侧，不吃点击 */
-  badge?: string;
-}) {
-  return (
-    <motion.div
-      className="course-cell"
-      initial={reduced ? undefined : { opacity: 0, y: 10 }}
-      animate={reduced ? undefined : { opacity: 1, y: 0 }}
-      transition={reduced ? { duration: 0 } : { duration: 0.24, delay, ease: [0.25, 0.1, 0.25, 1] }}
-    >
-      {/* 课程卡：普通实底卡片（--panel 铺底 + 细边框），整张卡是一个链接。
-          首页课程卡数量最多，玻璃材质在滚动时逐帧重算背景滤镜，是掉帧的主要来源，
-          所以这里退回不带任何 backdrop-filter 的实底样式；星标与卡角小牌不变。 */}
-      <Link
-        to={href}
-        className={`course-card${ready ? ' ready' : ''}`}
-        aria-label={ready ? `${name}，进入课程` : `${name}，查看资料统计`}
-      >
-        <span className="course-title">{name}</span>
-        {ready && (
-          <span className="course-go" aria-hidden="true">
-            →
-          </span>
-        )}
-      </Link>
-      {/* 收藏按钮：卡片 Link 的兄弟节点（按钮不能嵌套在链接里），靠 .course-cell 定位到左侧 */}
-      <button
-        type="button"
-        className={`course-fav${favorite ? ' on' : ''}`}
-        aria-pressed={favorite}
-        aria-label={favorite ? `取消收藏 ${name}` : `收藏 ${name}`}
-        title={favorite ? '取消收藏' : '收藏'}
-        onClick={() => {
-          toggleFavorite(name);
-        }}
-      >
-        <IconStar size={16} />
-      </button>
-      {badge && <GlassBadge className="course-badge">{badge}</GlassBadge>}
-    </motion.div>
-  );
 }
 
 const REPO_URL = 'https://github.com/SaltGardenia/HFUT-CS-Online';
@@ -119,7 +54,7 @@ export default function CourseHubPage() {
     let raf = 0;
     const measure = () => {
       raf = 0;
-      setShowTop(window.scrollY > 120);
+      setShowTop(window.scrollY > TOP_BUTTON_SHOW_AT);
     };
     const onScroll = () => {
       // 首页滚动位置就地记录：只在用户真的滚首页时写，不依赖卸载时机
@@ -208,19 +143,40 @@ export default function CourseHubPage() {
     return groups;
   }, []);
 
-  const card = (c: Card, i: number) => (
-    <CourseTile
-      key={c.name}
-      name={c.name}
-      href={c.href}
-      ready={c.ready}
-      favorite={favs.includes(c.name)}
-      reduced={!!reduced}
-      delay={Math.min(i * 0.03, 0.24)}
-      // 计算机网络：卡角挂一枚库的 GlassBadge，标明资料是 2026 最新版
-      badge={c.name === '计算机网络' ? '2026最新' : undefined}
-    />
-  );
+  const card = (c: Card, i: number) => {
+    const fav = favs.includes(c.name);
+    return (
+      <motion.div
+        key={c.name}
+        className="course-cell"
+        initial={reduced ? undefined : { opacity: 0, y: 10 }}
+        animate={reduced ? undefined : { opacity: 1, y: 0 }}
+        transition={reduced ? { duration: 0 } : { duration: 0.24, delay: Math.min(i * 0.03, 0.24), ease: [0.25, 0.1, 0.25, 1] }}
+      >
+        <Link
+          to={c.href}
+          className={`course-card${c.ready ? ' ready' : ''}`}
+          aria-label={c.ready ? `${c.name}，进入课程` : `${c.name}，查看资料统计`}
+        >
+          <span className="course-title">{c.name}</span>
+          {c.ready && <span className="course-go" aria-hidden="true">→</span>}
+        </Link>
+        {/* 收藏按钮：卡片 Link 的兄弟节点，避免嵌套可点击元素 */}
+        <button
+          type="button"
+          className={`course-fav${fav ? ' on' : ''}`}
+          aria-pressed={fav}
+          aria-label={fav ? `取消收藏 ${c.name}` : `收藏 ${c.name}`}
+          title={fav ? '取消收藏' : '收藏'}
+          onClick={() => {
+            toggleFavorite(c.name);
+          }}
+        >
+          <IconStar size={16} />
+        </button>
+      </motion.div>
+    );
+  };
 
   // 首屏 hero 的分节淡入（reduced-motion 下直接呈现）
   const rise = (delay: number) =>
@@ -276,28 +232,26 @@ export default function CourseHubPage() {
             <motion.p className="hub-hero-sub" {...rise(0.06)}>
               汇总合肥工业大学计算机与信息学院的在线课程资料
             </motion.p>
-            {/* 入口按钮：库的 GlassButton。GitHub 是主入口，给实底反白；
-                联系作者是次入口，用默认的 clear 玻璃。 */}
             <motion.div className="hub-hero-links" {...rise(0.12)}>
-              <GlassButton
-                asChild
-                material="tinted"
-                className="hub-cta-glass hub-cta-main"
-                icon={<IconGitHub size={16} />}
-                iconPosition="start"
-              >
-                <a href={REPO_URL} target="_blank" rel="noreferrer">
-                  Github
-                </a>
-              </GlassButton>
-              <GlassButton type="button" className="hub-cta-glass" onClick={() => setContactOpen(true)}>
+              <a className="hub-cta hub-cta-main" href={REPO_URL} target="_blank" rel="noreferrer">
+                <IconGitHub size={16} />
+                Github
+              </a>
+              <button type="button" className="hub-cta" onClick={() => setContactOpen(true)}>
                 联系作者
-              </GlassButton>
+              </button>
             </motion.div>
           </div>
         </div>
-        {/* 名册：贡献者在左，招呼在右 */}
+        {/* 名册：一条细线收住整页，贡献者在左，招呼在右 */}
         <motion.div className="hub-hero-foot" {...rise(0.24)}>
+          <motion.span
+            className="hub-hero-rule"
+            aria-hidden="true"
+            initial={reduced ? undefined : { scaleX: 0 }}
+            animate={reduced ? undefined : { scaleX: 1 }}
+            transition={reduced ? undefined : { duration: 0.7, delay: 0.32, ease: [0.22, 1, 0.36, 1] }}
+          />
           <div className="hub-hero-credits">
             {contributors.length > 0 && (
               <div className="contrib-avatars">
@@ -311,6 +265,7 @@ export default function CourseHubPage() {
                 ))}
               </div>
             )}
+            <p className="hub-hero-welcome">欢迎 Issue &amp; PR</p>
           </div>
         </motion.div>
       </section>
@@ -328,32 +283,48 @@ export default function CourseHubPage() {
         <section className="hub-sem" aria-label="学习通题库">
           <div className="hub-sem-h">
             <h2>学习通题库</h2>
-            {/* 题库共站入口：紧跟标题的「更多」，新标签页打开，不离开首页。
-                外观交给库的 GlassButton（asChild 落在 <a> 上，仍是真外链）。 */}
-            <GlassButton
-              asChild
-              size="sm"
+            {/* 题库共站入口：紧跟标题的「更多」，新标签页打开，不离开首页 */}
+            <a
               className="hub-sem-more"
-              icon={<IconArrowUpRight />}
+              href="https://qbank.junpgle.me/"
+              target="_blank"
+              rel="noreferrer"
             >
-              <a href="https://qbank.junpgle.me/" target="_blank" rel="noreferrer" draggable={false}>
-                更多
-              </a>
-            </GlassButton>
+              更多
+              <IconArrowUpRight size={14} />
+            </a>
           </div>
           <div className="hub-grid">
             {QUIZ_COURSES.map((qc, i) => (
-              <CourseTile
+              <motion.div
                 key={qc.slug}
-                name={qc.name}
-                href={`/quiz/${qc.slug}`}
-                ready
-                favorite={favs.includes(qc.name)}
-                reduced={!!reduced}
-                delay={Math.min(0.06 + i * 0.03, 0.24)}
-                // 学习通题库：同款卡角小牌，说明资料是 2026 最新版
-                badge="2026最新"
-              />
+                className="course-cell"
+                initial={reduced ? undefined : { opacity: 0, y: 10 }}
+                animate={reduced ? undefined : { opacity: 1, y: 0 }}
+                transition={reduced ? { duration: 0 } : { duration: 0.24, delay: Math.min(0.06 + i * 0.03, 0.24), ease: [0.25, 0.1, 0.25, 1] }}
+              >
+                <Link
+                  to={`/quiz/${qc.slug}`}
+                  className="course-card ready"
+                  aria-label={`${qc.name}，进入课程`}
+                >
+                  <span className="course-title">{qc.name}</span>
+                  <span className="course-go" aria-hidden="true">→</span>
+                </Link>
+                {/* 收藏按钮：卡片 Link 的兄弟节点，与学期课程卡同款 */}
+                <button
+                  type="button"
+                  className={`course-fav${favs.includes(qc.name) ? ' on' : ''}`}
+                  aria-pressed={favs.includes(qc.name)}
+                  aria-label={favs.includes(qc.name) ? `取消收藏 ${qc.name}` : `收藏 ${qc.name}`}
+                  title={favs.includes(qc.name) ? '取消收藏' : '收藏'}
+                  onClick={() => {
+                    toggleFavorite(qc.name);
+                  }}
+                >
+                  <IconStar size={16} />
+                </button>
+              </motion.div>
             ))}
           </div>
         </section>
@@ -368,12 +339,7 @@ export default function CourseHubPage() {
         ))}
       </main>
       {/* 置顶按钮 */}
-      <MotionTopButton
-        show={showTop}
-        reduced={reduced}
-        onClick={() => window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })}
-        className="pq-top"
-      />
+      <MotionTopButton show={showTop} reduced={reduced} className="pq-top" onClick={scrollToTop} />
       <ContactCard open={contactOpen} onClose={() => setContactOpen(false)} />
     </div>
   );

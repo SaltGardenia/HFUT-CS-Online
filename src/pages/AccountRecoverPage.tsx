@@ -7,7 +7,6 @@ import BackNav from '../components/BackNav';
 import { useReportHistoryTitle } from '../lib/navigationHistory';
 import GlobalFullscreenToggle from '../components/GlobalFullscreenToggle';
 import ThemeToggle from '../components/ThemeToggle';
-import { GlassButton } from '../components/liquid-glass';
 
 /** 找回密码：邮箱 → 密保答案 + 密语 → 新密码。全程不发邮件。 */
 type Step = 'email' | 'answer' | 'password' | 'done';
@@ -140,20 +139,19 @@ export default function AccountRecoverPage() {
     <div className="acct-shell" ref={contentRef}>
       <header className="hub-topbar">
         <div className="hub-topbar-left">
-          {/* 与账号设置页一致：页面名用 GlassButton（玻璃落在 Link 上），
-              不再套手写 .nav-pill 外壳，否则玻璃下面会露出第二重胶囊 */}
+          {/* 与课程页一致：层级返回（↰，回账号设置）+ 历史后退（←）+ 页面名，三枚同款胶囊 */}
           <BackNav />
-          <div className="topbar-glass topbar-title">
-            <GlassButton asChild size="sm" material="tinted" title="找回密码">
-              <Link to="/account" className="topbar-ctl" ref={titleRef} tabIndex={-1}>
-                找回密码
-              </Link>
-            </GlassButton>
-          </div>
+          <Link to="/account" className="topbar-ctl nav-pill topbar-title" title="找回密码" ref={titleRef} tabIndex={-1}>
+            找回密码
+          </Link>
         </div>
         <div className="hub-topbar-right">
-          <GlobalFullscreenToggle />
-          <ThemeToggle />
+          <div className="topbar-ctl nav-pill">
+            <GlobalFullscreenToggle />
+          </div>
+          <div className="topbar-ctl nav-pill">
+            <ThemeToggle />
+          </div>
         </div>
       </header>
 
@@ -184,7 +182,7 @@ export default function AccountRecoverPage() {
                 />
               </label>
               <div className="acct-actions">
-                <GlassButton size="sm" type="submit" disabled={busy}>{busy ? '查询中…' : '下一步'}</GlassButton>
+                <button type="submit" className="btn" disabled={busy}>{busy ? '查询中…' : '下一步'}</button>
               </div>
             </form>
           )}
@@ -202,7 +200,7 @@ export default function AccountRecoverPage() {
               </label>
               <div className="acct-actions">
                 <button type="button" className="auth-switch" onClick={() => { setStep('email'); setError(null); }}>换个邮箱</button>
-                <GlassButton size="sm" type="submit" disabled={busy}>{busy ? '校验中…' : '下一步'}</GlassButton>
+                <button type="submit" className="btn" disabled={busy}>{busy ? '校验中…' : '下一步'}</button>
               </div>
             </form>
           )}
@@ -232,7 +230,7 @@ export default function AccountRecoverPage() {
                 />
               </label>
               <div className="acct-actions">
-                <GlassButton size="sm" type="submit" disabled={busy}>{busy ? '请稍候…' : '重置密码'}</GlassButton>
+                <button type="submit" className="btn" disabled={busy}>{busy ? '请稍候…' : '重置密码'}</button>
               </div>
             </form>
           )}
@@ -241,7 +239,7 @@ export default function AccountRecoverPage() {
             <div className="auth-form">
               <p className="acct-done">密码已重置</p>
               <div className="acct-actions">
-                <GlassButton size="sm" type="button" onClick={() => navigate('/')}>回到首页</GlassButton>
+                <button type="button" className="btn" onClick={() => navigate('/')}>回到首页</button>
               </div>
             </div>
           )}

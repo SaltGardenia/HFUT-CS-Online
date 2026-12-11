@@ -9,7 +9,6 @@ import Sections from '../components/Sections';
 import SectionCapsule from '../components/SectionCapsule';
 import { scrollToId } from '../lib/scroll';
 import { useScrollSpy } from '../lib/scrollspy';
-import { GlassButton } from '../components/liquid-glass';
 
 /** 「软件体系结构」章节页：/sa/deck/chN 或 /sa/deck/rsa */
 export default function SaUnitPage() {
@@ -60,9 +59,9 @@ function SaUnitInner({ chapter }: { chapter: (typeof saChapters)[number] }) {
         <nav className="topic-map" aria-label="本章知识点导航">
           <span className="topic-map-label">本章脉络</span>
           {level2.map((e) => (
-            <GlassButton key={e.id} size="sm" className="topic-chip" onClick={() => jump(e.id)} pull={false}>
+            <button key={e.id} type="button" className="topic-chip" onClick={() => jump(e.id)}>
               {decodeEntities(e.text)}
-            </GlassButton>
+            </button>
           ))}
         </nav>
       )}

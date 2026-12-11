@@ -6,7 +6,6 @@ import { ST_BASE, findCourseByBase } from './registry';
 import { stChapters, stPapers, ST_KIND_LABEL } from '../content/st';
 import TopBar, { type CourseTab } from '../components/TopBar';
 import Sidebar, { SidebarContent, type NavEntry } from '../components/Sidebar';
-import { SearchSourceProvider } from '../components/SearchBox';
 import MobileDrawer from '../components/MobileDrawer';
 import { type SearchIndexItem } from '../components/SearchBox';
 import { appendOutlineIndex, appendPaperIndex } from '../lib/outlineSearch';
@@ -176,13 +175,14 @@ export default function StCourse() {
       : `${ST_BASE}/practice/${item.sectionId}${item.questionId ? `?s=${item.questionId}` : ''}`;
 
   return (
-    <SearchSourceProvider value={{ index: searchIndex, linkTo: searchLinkTo }}>
     <div className="shell">
       <TopBar
         courseName="软件测试"
         courseBase={ST_BASE}
         courseTip="软件测试 · 课程资料与在线练习"
         tabs={tabs}
+        searchIndex={searchIndex}
+        searchLinkTo={searchLinkTo}
         onOpenSidebar={() => setDrawerOpen(true)}
       />
 
@@ -243,6 +243,5 @@ export default function StCourse() {
         </MobileDrawer>
       </div>
     </div>
-    </SearchSourceProvider>
   );
 }

@@ -9,7 +9,7 @@ import { BookCards } from '../components/practice/books';
 import { IconChevronDown } from '../components/icons';
 import { clearProgressStore, useProgressStore } from '../lib/sync';
 import { useQuestionBooks } from '../lib/questionBooks';
-import { MotionTopButton } from '../components/TopButton';
+import { MotionTopButton, scrollToTop, TOP_BUTTON_SHOW_AT } from '../components/TopButton';
 
 /** 题型（固定顺序，与热力图分块一一对应） */
 const KINDS: PracticeKind[] = ['single', 'multi', 'judge', 'fill', 'essay'];
@@ -35,7 +35,7 @@ function useScrollProbe(visibleLength: number, listResetKey: string) {
         if (cards[i].getBoundingClientRect().top <= 140) idx = i;
         else break;
       }
-      const next = { idx: Math.min(idx, Math.max(0, visibleLength - 1)), showTop: window.scrollY > 120 };
+      const next = { idx: Math.min(idx, Math.max(0, visibleLength - 1)), showTop: window.scrollY > TOP_BUTTON_SHOW_AT };
       setState((s) => (s.idx === next.idx && s.showTop === next.showTop ? s : next));
     };
     const onScroll = () => {
@@ -351,12 +351,7 @@ export default function PracticePage() {
       </AnimatePresence>
 
       {/* 置顶按钮 */}
-      <MotionTopButton
-          show={showTop}
-          reduced={reduced}
-          onClick={() => window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })}
-          className="pq-top"
-        />
+      <MotionTopButton show={showTop} reduced={reduced} className="pq-top" onClick={scrollToTop} />
 
     </div>
   );

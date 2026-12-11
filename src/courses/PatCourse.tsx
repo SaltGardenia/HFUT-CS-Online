@@ -7,7 +7,6 @@ import TopBar, { type CourseTab } from '../components/TopBar';
 import Sidebar, { SidebarContent, type NavEntry } from '../components/Sidebar';
 import MobileDrawer from '../components/MobileDrawer';
 import type { SearchIndexItem } from '../components/SearchBox';
-import { SearchSourceProvider } from '../components/SearchBox';
 import { appendOutlineIndex, appendPaperIndex } from '../lib/outlineSearch';
 import PatHome from '../pages/pat/Home';
 import PatDeck from '../pages/pat/Deck';
@@ -187,13 +186,14 @@ export default function PatCourse() {
   };
 
   return (
-    <SearchSourceProvider value={{ index: searchIndex, linkTo: searchLinkTo }}>
     <div className="shell pat-scope">
       <TopBar
         courseName="程序设计艺术与方法"
         courseBase={PAT_BASE}
         courseTip="程序设计艺术与方法 · ICPC 竞赛基础课"
         tabs={tabs}
+        searchIndex={searchIndex}
+        searchLinkTo={searchLinkTo}
         onOpenSidebar={() => setDrawerOpen(true)}
       />
 
@@ -250,6 +250,5 @@ export default function PatCourse() {
         </MobileDrawer>
       </div>
     </div>
-    </SearchSourceProvider>
   );
 }

@@ -1,11 +1,11 @@
 /**
  * 「清空进度」统一设计的行为测试：
  * 1) 存储层只清给定 id，其余试卷的作答原样保留，并给清掉的题留同步墓碑；
- * 2) 共用控件：无进度时禁用；点按钮后原位换成滑块，滑到底才调用清空回调，点外面/ Esc 收回；
+ * 2) 共用按钮/确认层：无进度时禁用，取消不清，确认才调用清空回调；
  * 3) 答题页只清本卷——同一门课其它试卷的进度不受影响。
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import ClearProgress from '../components/practice/ClearProgress';
 import OsPaperPage from '../pages/OsPaperPage';
@@ -58,52 +58,32 @@ describe('clearProgress：按 id 精确清空', () => {
   });
 });
 
-describe('ClearProgress：按钮换成滑块', () => {
+describe('ClearProgress：统一按钮与确认层', () => {
   it('没有作答时按钮禁用', () => {
     render(<ClearProgress done={0} onClear={() => {}} tip="清空测试进度？" />);
     expect(screen.getByRole('button', { name: '清空进度' })).toHaveProperty('disabled', true);
   });
 
-  it('点按钮后按钮消失、原位出现滑块，作用范围仍可被读到', () => {
+  it('取消不清空，确认才回调并关闭确认层', async () => {
     const onClear = vi.fn();
     render(<ClearProgress done={3} onClear={onClear} tip="清空测试进度？" />);
 
     fireEvent.click(screen.getByRole('button', { name: '清空进度' }));
+    expect(screen.getByRole('dialog').textContent).toContain('清空测试进度？');
 
-    // 不再是弹窗，而是在原地换成一个滑块
-    expect(screen.queryByRole('alertdialog')).toBeNull();
-    expect(screen.queryByRole('button', { name: '清空进度' })).toBeNull();
-    const slider = screen.getByRole('slider');
-    expect(slider.getAttribute('aria-label')).toBe('滑动以清空进度');
-    // 没有弹窗可用时，作用范围仍要能被读到
-    expect(document.body.textContent).toContain('清空测试进度？');
-    // 只是打开滑块，还没清
+    fireEvent.click(screen.getByRole('button', { name: '取消' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(onClear).not.toHaveBeenCalled();
-  });
-
-  it('点滑块外面收回，不清空', () => {
-    const onClear = vi.fn();
-    render(<ClearProgress done={3} onClear={onClear} tip="清空测试进度？" />);
 
     fireEvent.click(screen.getByRole('button', { name: '清空进度' }));
-    fireEvent.pointerDown(document.body);
-
-    expect(screen.queryByRole('slider')).toBeNull();
-    expect(screen.getByRole('button', { name: '清空进度' })).toBeTruthy();
-    expect(onClear).not.toHaveBeenCalled();
-  });
-
-  it('Esc 收回滑块', () => {
-    render(<ClearProgress done={3} onClear={() => {}} tip="清空测试进度？" />);
-    fireEvent.click(screen.getByRole('button', { name: '清空进度' }));
-    expect(screen.getByRole('slider')).toBeTruthy();
-    fireEvent.keyDown(document.body, { key: 'Escape' });
-    expect(screen.queryByRole('slider')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '清空' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(onClear).toHaveBeenCalledTimes(1);
   });
 });
 
 describe('答题页清空：只影响本卷', () => {
-  it('答题页的滑块清空只动本卷', () => {
+  it('OS 试卷 A 清空后，试卷 B（p2-*）的进度仍在', async () => {
     localStorage.setItem(
       'os-practice-progress-v1',
       JSON.stringify({ 'p1-f1': 'right', 'p1-f2': 'wrong', 'p2-s1': 'right' }),
@@ -125,14 +105,13 @@ describe('答题页清空：只影响本卷', () => {
       </MemoryRouter>,
     );
 
-    // 页面上确实换成了滑块（作用域由页面注入的 onClear 决定）
     fireEvent.click(screen.getByRole('button', { name: '清空进度' }));
-    expect(screen.getByRole('slider')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '清空' }));
 
-    // 清空作用域本身：与页面同一条调用
-    const changed = clearProgress('os-practice-progress-v1', ['p1-f1', 'p1-f2']);
-    expect(changed.sort()).toEqual(['p1-f1', 'p1-f2']);
-    expect(readProgress('os-practice-progress-v1')).toEqual({ 'p2-s1': 'right' });
+    await waitFor(() => {
+      expect(readProgress('os-practice-progress-v1')).toEqual({ 'p2-s1': 'right' });
+    });
+    // 卷 B 的时间戳不被本卷清空改写
     expect(readProgressMeta('os-practice-progress-v1')['p2-s1']?.r).toBe('right');
   });
 });

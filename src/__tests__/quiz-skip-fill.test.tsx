@@ -109,8 +109,7 @@ describe('课程总览页', () => {
 
     // 等题库加载完（总题量落位数）
     await waitFor(() => expect(screen.getByText('总题量').previousElementSibling?.textContent).toBe('4'));
-    // 选项组改用液态玻璃的 GlassTabs（分段控件语义：radiogroup）
-    const typeGroup = screen.getByRole('radiogroup', { name: '题目类型' });
+    const typeGroup = screen.getByRole('group', { name: '题目类型' });
     for (const label of ['全部', '单选', '多选', '判断', '填空', '简答']) {
       expect(within(typeGroup).getByText(label)).toBeTruthy();
     }

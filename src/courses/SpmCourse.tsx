@@ -4,7 +4,6 @@ import { Navigate, Route, Routes, useLocation, useNavigationType } from 'react-r
 import { useScrollMemory } from '../lib/scrollMemory';
 import TopBar, { type CourseTab } from '../components/TopBar';
 import Sidebar, { SidebarContent, type NavEntry } from '../components/Sidebar';
-import { SearchSourceProvider, type SearchIndexItem } from '../components/SearchBox';
 import MobileDrawer from '../components/MobileDrawer';
 import { useAttachmentSearchIndex } from '../lib/attachmentSearch';
 import CourseAttachmentsPage from '../pages/CourseAttachmentsPage';
@@ -88,18 +87,17 @@ export default function SpmCourse() {
   );
 
   // 纯附件课：课程内容即附件清单，异步拉取后按目录/文件名检索
-  const searchIndex = useAttachmentSearchIndex(SPM_BASE)
-  // 纯附件课：命中项跳到附件页并定位到该文件
-  const searchLinkTo = (item: SearchIndexItem) => `${SPM_BASE}/attachments?f=${encodeURIComponent(item.sectionId)}`;;
+  const searchIndex = useAttachmentSearchIndex(SPM_BASE);
 
   return (
-    <SearchSourceProvider value={{ index: searchIndex, linkTo: searchLinkTo }}>
     <div className="shell">
       <TopBar
         courseName="软件项目管理"
         courseBase={SPM_BASE}
         courseTip="软件项目管理 · 结课论文"
         tabs={tabs}
+        searchIndex={searchIndex}
+        searchLinkTo={(item) => `${SPM_BASE}/attachments?f=${encodeURIComponent(item.sectionId)}`}
         onOpenSidebar={() => setDrawerOpen(true)}
       />
 
@@ -135,6 +133,5 @@ export default function SpmCourse() {
         </MobileDrawer>
       </div>
     </div>
-    </SearchSourceProvider>
   );
 }

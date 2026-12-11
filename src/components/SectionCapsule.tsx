@@ -1,14 +1,18 @@
-import { TopButton } from './TopButton';
+import { IconChevronUp } from './icons';
 
-/**
- * 课程页 / 章节页右下角的置顶按钮。
- * 外观直接复用全站唯一的 TopButton（橙色实心玻璃圆 + 上箭头），
- * 这里只负责定位容器；不要再另写一套 GlassButton，否则会漏掉配色。
- */
+/** 右下角悬浮胶囊：只保留回到本页顶部 */
 export default function SectionCapsule() {
   return (
     <div className="section-capsule" role="navigation" aria-label="页面工具">
-      <TopButton className="cap-btn" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} />
+      <button
+        type="button"
+        className="cap-btn"
+        aria-label="回到本页顶部"
+        title="回到顶部"
+        onClick={() => window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })}
+      >
+        <IconChevronUp size={16} />
+      </button>
     </div>
   );
 }

@@ -7,7 +7,6 @@ import TopBar, { type CourseTab } from '../components/TopBar';
 import Sidebar, { SidebarContent, type NavEntry } from '../components/Sidebar';
 import MobileDrawer from '../components/MobileDrawer';
 import type { SearchIndexItem } from '../components/SearchBox';
-import { SearchSourceProvider } from '../components/SearchBox';
 import { appendOutlineIndex } from '../lib/outlineSearch';
 import PdHomePage from '../pages/PdHomePage';
 import PdChapterPage from '../pages/PdChapterPage';
@@ -150,13 +149,14 @@ export default function PdCourse() {
     item.unit ? `${PD_BASE}/deck/${item.unit}?s=${item.sectionId}` : `${PD_BASE}/?s=${item.sectionId}`;
 
   return (
-    <SearchSourceProvider value={{ index: searchIndex, linkTo: searchLinkTo }}>
     <div className="shell">
       <TopBar
         courseName="程序设计基础"
         courseBase={PD_BASE}
         courseTip="程序设计基础 · C 语言与 C++ 基础课件精讲"
         tabs={tabs}
+        searchIndex={searchIndex}
+        searchLinkTo={searchLinkTo}
         onOpenSidebar={() => setDrawerOpen(true)}
       />
 
@@ -192,6 +192,5 @@ export default function PdCourse() {
         </MobileDrawer>
       </div>
     </div>
-    </SearchSourceProvider>
   );
 }

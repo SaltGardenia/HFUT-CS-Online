@@ -10,7 +10,6 @@ import Sections from '../components/Sections';
 import SectionCapsule from '../components/SectionCapsule';
 import { scrollToId } from '../lib/scroll';
 import { useScrollSpy } from '../lib/scrollspy';
-import { GlassButton } from '../components/liquid-glass';
 
 export default function DbChapterPage() {
   const { chapterId } = useParams();
@@ -64,9 +63,9 @@ function ChapterInner({ chapter }: { chapter: DbChapter }) {
         <nav className="topic-map" aria-label="本章知识点导航">
           <span className="topic-map-label">本章脉络</span>
           {level2.map((e) => (
-            <GlassButton key={e.id} size="sm" className="topic-chip" onClick={() => jump(e.id)} pull={false}>
+            <button key={e.id} type="button" className="topic-chip" onClick={() => jump(e.id)}>
               {decodeEntities(e.text)}
-            </GlassButton>
+            </button>
           ))}
         </nav>
       )}

@@ -122,13 +122,6 @@ export const IconArrowUpLeft = (p: P) => (
   </svg>
 );
 
-/** 回到顶部：竖直上箭头 + 顶端横杠（chevron 是翻页/展开语义，回顶用这个更准） */
-export const IconArrowUp = (p: P) => (
-  <svg {...base(p)}>
-    <path d="M12 20V5m-6 6 6-6 6 6" />
-  </svg>
-);
-
 /** 返回：先折回的左弯箭头（与「历史列表」并列时用它表示返回上一级） */
 export const IconArrowCornerUpLeft = (p: P) => (
   <svg {...base(p)}>

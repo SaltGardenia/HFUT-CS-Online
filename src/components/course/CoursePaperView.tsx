@@ -15,7 +15,7 @@ import ClearProgress from '../practice/ClearProgress';
 import { clearProgress, useProgressStore } from '../../lib/sync';
 import { useQuestionBooks } from '../../lib/questionBooks';
 import PracticeExportActions from '../practice/PracticeExportActions';
-import { MotionTopButton } from '../TopButton';
+import { MotionTopButton, scrollToTop, TOP_BUTTON_SHOW_AT } from '../../components/TopButton';
 
 type Result = 'right' | 'wrong' | 'revealed';
 
@@ -149,7 +149,7 @@ export default function CoursePaperView({
         if (cards[i].getBoundingClientRect().top <= 140) idx = i;
         else break;
       }
-      const next = { idx: Math.min(idx, Math.max(0, visible.length - 1)), showTop: window.scrollY > 120 };
+      const next = { idx: Math.min(idx, Math.max(0, visible.length - 1)), showTop: window.scrollY > TOP_BUTTON_SHOW_AT };
       setProbe((s) => (s.idx === next.idx && s.showTop === next.showTop ? s : next));
     };
     const onScroll = () => {
@@ -350,12 +350,7 @@ export default function CoursePaperView({
         )}
       </AnimatePresence>
 
-      <MotionTopButton
-          show={showTop}
-          reduced={reduced}
-          onClick={() => window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })}
-          className="pq-top"
-        />
+      <MotionTopButton show={showTop} reduced={reduced} className="pq-top" onClick={scrollToTop} />
 
     </div>
   );

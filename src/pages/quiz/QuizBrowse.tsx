@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useReducedMotion } from 'motion/react';
 import { QUIZ_KINDS, quizKindLabel, optionsOf } from '../../content/quizbank/consts';
 import { loadQuizBank, type QuizCourse } from '../../content/quizbank';
 import type { QuizQuestion } from '../../content/quizbank/types';
@@ -23,11 +24,8 @@ import {
   MASTERED_KIND,
   type BrowseSetting,
 } from '../../lib/quizPractice';
-import { IconCheck, IconSearch, IconStar, IconX } from '../../components/icons';
-import { TopButton } from '../../components/TopButton';
-import { GlassSelect, Switch, GlassButton } from '../../components/liquid-glass';
-import { useAccentHex } from '../../lib/useAccentHex';
-
+import { IconCheck, IconChevronUp, IconSearch, IconStar, IconX } from '../../components/icons';
+import { MotionTopButton, TopButton } from '../../components/TopButton';
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 
@@ -69,6 +67,9 @@ export default function QuizBrowse({ course }: Props) {
   const [current, setCurrent] = useState(1);
   const posRef = useRef(1);
   const rafRef = useRef(0);
+  const reduced = useReducedMotion();
+  /** 置顶按钮：越过首屏卡片后浮出（滚动容器不是 window，按容器 scrollTop 判断） */
+  const [showTop, setShowTop] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -93,7 +94,6 @@ export default function QuizBrowse({ course }: Props) {
     return (bank ?? []).map((q) => ({ q, number: num.get(q.id) ?? 0 }));
   }, [bank]);
   const chapters = useMemo(() => chapterListOf(bank ?? []), [bank]);
-  const deckAccentHex = useAccentHex();
 
   const unbrowsed = setting.order === 'original' && !setting.keyword.trim() && setting.type === 'all' && setting.chapter === 'all' && setting.status === 'all';
   const filtered = useMemo(
@@ -193,6 +193,7 @@ export default function QuizBrowse({ course }: Props) {
   }, []);
 
   const onScroll = () => {
+    setShowTop((scrollRef.current?.scrollTop ?? 0) > 120);
     if (restorePending.current) return;
     cancelAnimationFrame(rafRef.current);
     rafRef.current = requestAnimationFrame(() => {
@@ -462,36 +463,38 @@ export default function QuizBrowse({ course }: Props) {
                 </button>
               )}
             </label>
-            <GlassSelect
-              label="题型"
-              className="mb-glass-field"
-              value={setting.type}
-              onValueChange={(v) => update({ type: (v ?? 'all') as BrowseSetting['type'] })}
-              options={[
-                { value: 'all', label: '全部题型' },
-                ...QUIZ_KINDS.map((k) => ({ value: k.kind, label: k.label })),
-              ]}
-            />
-            <GlassSelect
-              label="章节"
-              className="mb-glass-field"
-              value={setting.chapter}
-              onValueChange={(v) => update({ chapter: v ?? 'all' })}
-              options={[{ value: 'all', label: '全部章节' }, ...chapters.map((c) => ({ value: c, label: c }))]}
-            />
-            <GlassSelect
-              label="学习状态"
-              className="mb-glass-field"
-              value={setting.status}
-              onValueChange={(v) => update({ status: (v ?? 'all') as BrowseSetting['status'] })}
-              options={[
-                { value: 'all', label: '全部状态' },
-                { value: 'favorite', label: '收藏' },
-                { value: 'wrong', label: '错题' },
-                { value: 'unmastered', label: '未掌握' },
-                { value: 'mastered', label: '已掌握' },
-              ]}
-            />
+            <label className="mb-field">
+              题型
+              <select value={setting.type} aria-label="筛选题型" onChange={(e) => update({ type: e.target.value as BrowseSetting['type'] })}>
+                <option value="all">全部题型</option>
+                {QUIZ_KINDS.map((k) => (
+                  <option key={k.kind} value={k.kind}>
+                    {k.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="mb-field">
+              章节
+              <select value={setting.chapter} aria-label="筛选章节" onChange={(e) => update({ chapter: e.target.value })}>
+                <option value="all">全部章节</option>
+                {chapters.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="mb-field">
+              学习状态
+              <select value={setting.status} aria-label="筛选学习状态" onChange={(e) => update({ status: e.target.value as BrowseSetting['status'] })}>
+                <option value="all">全部状态</option>
+                <option value="favorite">收藏</option>
+                <option value="wrong">错题</option>
+                <option value="unmastered">未掌握</option>
+                <option value="mastered">已掌握</option>
+              </select>
+            </label>
           </div>
           <div className="mb-side-sec">
             <h2>显示内容</h2>
@@ -502,15 +505,19 @@ export default function QuizBrowse({ course }: Props) {
                 ['showAnalysis', '显示解析'],
               ] as const
             ).map(([key, label]) => (
-              <Switch
+              <button
                 key={key}
-                label={label}
-                labelSide="left"
-                size="sm"
-                checked={setting[key]}
-                onChange={(next) => update({ [key]: next })}
-                color={deckAccentHex}
-              />
+                type="button"
+                role="switch"
+                aria-checked={setting[key]}
+                className="mq-setting-row mb-switch"
+                onClick={() => update({ [key]: !setting[key] })}
+              >
+                {label}
+                <span className="mq-switch" aria-hidden="true">
+                  <i />
+                </span>
+              </button>
             ))}
           </div>
           <div className="mb-side-sec mb-legend">
@@ -530,7 +537,16 @@ export default function QuizBrowse({ course }: Props) {
           </div>
         </aside>
       </div>
-      <TopButton className="mb-top" onClick={() => scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' })} />
+      {/* 置顶按钮：滚动容器不是 window，所以交给共用组件的自定义按钮 slot */}
+      <MotionTopButton show={showTop} reduced={reduced}>
+        <TopButton
+          className="mb-top"
+          icon={<IconChevronUp size={16} />}
+          onClick={() =>
+            scrollRef.current?.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })
+          }
+        />
+      </MotionTopButton>
     </main>
   );
 }
@@ -620,9 +636,9 @@ function BrowseCard({
           )}
         </div>
       ) : (
-        <GlassButton size="sm" className="mb-reveal" type="button" onClick={() => setRevealed(true)}>
+        <button type="button" className="btn mb-reveal" onClick={() => setRevealed(true)}>
           揭晓答案
-        </GlassButton>
+        </button>
       )}
       {visible && showAnalysis && (
         <div className="mb-analysis">

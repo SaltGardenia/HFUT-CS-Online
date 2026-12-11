@@ -53,12 +53,12 @@ describe('计算机网络讲义复习模式的浏览器后退', () => {
 
     expect(screen.getByTestId('location').textContent).toBe('/net/deck/ch1|POP');
 
-    // 复习模式是库的 GlassTabs（radiogroup），不是普通按钮
-    fireEvent.click(screen.getByRole('radio', { name: '历史原讲义' }));
+    // 复习模式是三枚 .topic-chip 按钮，选中态由 aria-pressed 表达
+    fireEvent.click(screen.getByRole('button', { name: '历史原讲义' }));
     expect(screen.getByTestId('location').textContent).toBe('/net/deck/ch1?view=extra|PUSH');
 
     fireEvent.click(screen.getByRole('button', { name: '测试后退' }));
     expect(screen.getByTestId('location').textContent).toBe('/net/deck/ch1|POP');
-    expect(screen.getByRole('radio', { name: '课件主线' }).getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByRole('button', { name: '课件主线' }).getAttribute('aria-pressed')).toBe('true');
   });
 });

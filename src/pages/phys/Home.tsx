@@ -10,7 +10,6 @@ import Sections from '../../components/Sections';
 import SectionCapsule from '../../components/SectionCapsule';
 import { scrollToId } from '../../lib/scroll';
 import { useScrollSpy } from '../../lib/scrollspy';
-import { GlassCard } from '../../components/liquid-glass';
 
 /** 各章卡片的一句话导读（取自各章实际小节主题） */
 const DECK_BLURB: Record<string, string> = {
@@ -80,12 +79,12 @@ export default function PhysHome() {
         <h2 id="sec-map">内容地图</h2>
         <div className="card-grid">
           {physDecks.map((d) => (
-            <GlassCard material="tinted" className="card p-5"><Link key={d.id} to={`${PHYS_BASE}/deck/${d.id}`} className="card-link">
+            <Link key={d.id} className="card" to={`${PHYS_BASE}/deck/${d.id}`}>
               <h3>
                 {d.no} {decodeEntities(d.title)}
               </h3>
               <p>{DECK_BLURB[d.id]}</p>
-            </Link></GlassCard>
+            </Link>
           ))}
         </div>
         {mapSec && <HtmlContent html={mapSec.blocks.map((b) => (b.type === 'html' ? b.html : '')).join('')} />}

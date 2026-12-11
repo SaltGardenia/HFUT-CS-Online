@@ -6,7 +6,6 @@ import { OS_BASE, courses } from './registry';
 import { osChapters, osPapers, OS_KIND_LABEL } from '../content/os';
 import TopBar, { type CourseTab } from '../components/TopBar';
 import Sidebar, { SidebarContent, type NavEntry } from '../components/Sidebar';
-import { SearchSourceProvider } from '../components/SearchBox';
 import MobileDrawer from '../components/MobileDrawer';
 import { type SearchIndexItem } from '../components/SearchBox';
 import { appendOutlineIndex, appendPaperIndex } from '../lib/outlineSearch';
@@ -171,13 +170,14 @@ export default function OsCourse() {
       : `${OS_BASE}/practice/${item.sectionId}${item.questionId ? `?s=${item.questionId}` : ''}`;
 
   return (
-    <SearchSourceProvider value={{ index: searchIndex, linkTo: searchLinkTo }}>
     <div className="shell">
       <TopBar
         courseName="操作系统"
         courseBase={OS_BASE}
         courseTip="操作系统 · 课程资料与在线练习"
         tabs={tabs}
+        searchIndex={searchIndex}
+        searchLinkTo={searchLinkTo}
         onOpenSidebar={() => setDrawerOpen(true)}
       />
 
@@ -238,6 +238,5 @@ export default function OsCourse() {
         </MobileDrawer>
       </div>
     </div>
-    </SearchSourceProvider>
   );
 }

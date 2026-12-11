@@ -3,7 +3,6 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { SimulatorCanvas } from '../components/DataStructureSimulator';
 import { SIMULATOR_CATALOG, type SimulatorCatalogEntry } from '../components/data-structure/catalog';
 import { useToc } from '../lib/toc';
-import { GlassButton } from '../components/liquid-glass';
 
 const GUIDE = `${import.meta.env.BASE_URL}guides/data-structure/数据结构可视化模拟器使用指南.pdf`;
 const SOURCE = 'https://softer-16.github.io/data-structure-simulator/';
@@ -31,16 +30,12 @@ function groupCatalog(catalog: SimulatorCatalogEntry[], query: string): CatalogG
 function VisualActions({ className = '' }: { className?: string }) {
   return (
     <div className={`visual-actions${className ? ' ' + className : ''}`}>
-      <GlassButton asChild size="sm">
-        <a href={SOURCE} target="_blank" rel="noreferrer">
-          原始网页
-        </a>
-      </GlassButton>
-      <GlassButton asChild size="sm" material="tinted">
-        <a href={GUIDE} target="_blank" rel="noreferrer">
-          使用指南（PDF）
-        </a>
-      </GlassButton>
+      <a className="btn" href={SOURCE} target="_blank" rel="noreferrer">
+        原始网页
+      </a>
+      <a className="btn primary" href={GUIDE} target="_blank" rel="noreferrer">
+        使用指南（PDF）
+      </a>
     </div>
   );
 }

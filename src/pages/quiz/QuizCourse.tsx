@@ -3,7 +3,6 @@ import { Link, Navigate, Route, Routes, useLocation, useNavigationType, useParam
 import BackNav from '../../components/BackNav';
 import ThemeToggle from '../../components/ThemeToggle';
 import AccountButton from '../../components/AccountButton';
-import { GlassButton } from '../../components/liquid-glass';
 import GlobalFullscreenToggle from '../../components/GlobalFullscreenToggle';
 import { recordCourseView } from '../../lib/recentCourses';
 import { useScrollMemory } from '../../lib/scrollMemory';
@@ -51,21 +50,20 @@ export default function QuizCourse() {
   return (
     <div className="hub-shell mq-shell" ref={contentRef}>
       <header className="hub-topbar">
-        {/* 与课程页顶栏一致：两枚返回胶囊 + 课程名胶囊（玻璃按钮落在 Link 上）。
-            不要再套手写 .nav-pill 外壳，否则玻璃下面会露出第二重胶囊 */}
+        {/* 与课程页顶栏一致：两枚返回胶囊 + 课程名胶囊 */}
         <div className="hub-nav-left">
           <BackNav />
-          <div className="topbar-glass topbar-title">
-            <GlassButton asChild size="sm" material="tinted" title={`${course.name} · 学习通题库`}>
-              <Link to={`/quiz/${slug}`} className="topbar-ctl">
-                {course.name}
-              </Link>
-            </GlassButton>
-          </div>
+          <Link to={`/quiz/${slug}`} className="topbar-ctl nav-pill topbar-title" title={`${course.name} · 学习通题库`}>
+            {course.name}
+          </Link>
         </div>
         <div className="hub-topbar-right">
-          <GlobalFullscreenToggle />
-          <ThemeToggle />
+          <div className="topbar-ctl nav-pill">
+            <GlobalFullscreenToggle />
+          </div>
+          <div className="topbar-ctl nav-pill">
+            <ThemeToggle />
+          </div>
           <AccountButton />
         </div>
       </header>

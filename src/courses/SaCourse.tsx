@@ -7,7 +7,6 @@ import TopBar, { type CourseTab } from '../components/TopBar';
 import Sidebar, { SidebarContent, type NavEntry } from '../components/Sidebar';
 import MobileDrawer from '../components/MobileDrawer';
 import type { SearchIndexItem } from '../components/SearchBox';
-import { SearchSourceProvider } from '../components/SearchBox';
 import { appendOutlineIndex } from '../lib/outlineSearch';
 import SaHomePage from '../pages/SaHomePage';
 import SaUnitPage from '../pages/SaUnitPage';
@@ -152,13 +151,14 @@ export default function SaCourse() {
     item.unit ? `${SA_BASE}/deck/${item.unit}?s=${item.sectionId}` : `${SA_BASE}/?s=${item.sectionId}`;
 
   return (
-    <SearchSourceProvider value={{ index: searchIndex, linkTo: searchLinkTo }}>
     <div className="shell">
       <TopBar
         courseName="软件体系结构"
         courseBase={SA_BASE}
         courseTip="软件体系结构 · 课件讲义"
         tabs={tabs}
+        searchIndex={searchIndex}
+        searchLinkTo={searchLinkTo}
         onOpenSidebar={() => setDrawerOpen(true)}
       />
 
@@ -194,6 +194,5 @@ export default function SaCourse() {
         </MobileDrawer>
       </div>
     </div>
-    </SearchSourceProvider>
   );
 }

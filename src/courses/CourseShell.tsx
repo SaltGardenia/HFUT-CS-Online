@@ -6,7 +6,7 @@ import type { CourseSpec } from '../content/courses/types';
 import TopBar, { type CourseTab } from '../components/TopBar';
 import Sidebar, { SidebarContent, type NavEntry } from '../components/Sidebar';
 import MobileDrawer from '../components/MobileDrawer';
-import { SearchSourceProvider, type SearchIndexItem } from '../components/SearchBox';
+import type { SearchIndexItem } from '../components/SearchBox';
 import { appendOutlineIndex, appendPaperIndex } from '../lib/outlineSearch';
 import { useAttachmentSearchIndex } from '../lib/attachmentSearch';
 import CourseAttachmentsPage from '../pages/CourseAttachmentsPage';
@@ -196,13 +196,14 @@ export default function CourseShell({ spec }: { spec: CourseSpec }) {
   const fullBleed = onPractice || onAtt;
 
   return (
-    <SearchSourceProvider value={{ index: fullIndex, linkTo: searchLinkTo }}>
     <div className="shell">
       <TopBar
         courseName={spec.name}
         courseBase={base}
         courseTip={spec.tip}
         tabs={tabs}
+        searchIndex={fullIndex}
+        searchLinkTo={searchLinkTo}
         onOpenSidebar={() => setDrawerOpen(true)}
       />
 
@@ -283,6 +284,5 @@ export default function CourseShell({ spec }: { spec: CourseSpec }) {
         </MobileDrawer>
       </div>
     </div>
-    </SearchSourceProvider>
   );
 }

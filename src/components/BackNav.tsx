@@ -3,7 +3,6 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { IconArrowCornerUpLeft, IconHistory } from './icons';
 import { backTargetFor } from '../lib/routeHierarchy';
 import { recentHistoryEntries, type HistoryEntry } from '../lib/navigationHistory';
-import { GlassButton } from './liquid-glass';
 
 /**
  * 顶栏左侧并列的两枚按钮（同款胶囊，图标区分）：
@@ -12,8 +11,8 @@ import { GlassButton } from './liquid-glass';
  *   可视化…）一律回到站点首页，与进来时的顺序无关；站点首页没有可退之处，按钮置灰。
  * - 历史（时钟 + 列表）：点一下展开最近停留过的页面，选一条即回去。
  *
- * 两枚都是普通 GlassButton，历史的下拉是自绘面板：库的 GlassMenu 打开时会把触发按钮
- * 「变成」菜单（按钮本身隐藏），而这里要按钮常驻、面板在下方展开，两者共存。
+ * 两枚都是普通图标胶囊按钮（.topbar-icon-btn），历史的下拉是自绘面板：
+ * 按钮常驻、面板在下方展开，两者共存。
  * 点按钮开合，点外面 / Esc / 选中条目都收起。
  *
  * 路由一变就收起：列表里的条目已经不一样了。
@@ -65,27 +64,28 @@ export default function BackNav() {
 
   return (
     <div className="back-nav" ref={wrapRef}>
-      <GlassButton
-        size="sm"
+      <button
+        type="button"
         className="topbar-icon-btn topbar-up"
         onClick={() => target && navigate(target.path)}
         disabled={!target}
         aria-label={target ? `返回：${target.label}` : '已在站点首页'}
         title={target ? `返回：${target.label}` : '已在站点首页'}
-        icon={<IconArrowCornerUpLeft size={18} />}
-      />
+      >
+        <IconArrowCornerUpLeft size={18} />
+      </button>
 
-      <GlassButton
+      <button
         type="button"
-        size="sm"
         className="topbar-icon-btn topbar-history"
         aria-label="最近查看"
         title="最近查看"
         aria-haspopup="true"
         aria-expanded={open}
         onClick={toggleHistory}
-        icon={<IconHistory size={18} />}
-      />
+      >
+        <IconHistory size={18} />
+      </button>
 
       {open && (
         <div className="history-menu" role="menu" aria-label="最近查看">

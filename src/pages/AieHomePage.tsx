@@ -9,7 +9,6 @@ import HtmlContent from '../components/HtmlContent';
 import SectionCapsule from '../components/SectionCapsule';
 import { scrollToId } from '../lib/scroll';
 import { useScrollSpy } from '../lib/scrollspy';
-import { GlassCard } from '../components/liquid-glass';
 
 /** 总目录页的目录（自绘区块，非 Sections 数据驱动） */
 const HOME_TOC = [
@@ -77,20 +76,20 @@ export default function AieHomePage() {
           <span className="h2-title">课程与资料概况</span>
         </h2>
         <div className="card-grid deck-map">
-          <GlassCard material="tinted" className="card p-5">
+          <div className="card">
             <h3>课程信息</h3>
             <p>
               以经济学视角审视人工智能：从技术要素到消费者/企业/市场/就业，再到经济增长与国际经济关系。
               课件按章展开：导论、人工智能技术、消费者行为、企业行为与组织变革、市场结构、就业与收入分配、经济增长、国际贸易投资与合作。
             </p>
-          </GlassCard>
-          <GlassCard material="tinted" className="card p-5">
+          </div>
+          <div className="card">
             <h3>资料构成</h3>
             <p>
               站点整理自 <strong>8 份课件</strong>（第 1～8 章按章 PPT）；课件内嵌单选/判断题共 45 道
               以随堂练习形式嵌入各章页面。另附作业等附件资料；试题未收录，无在线练习。
             </p>
-          </GlassCard>
+          </div>
         </div>
       </section>
 
@@ -101,14 +100,12 @@ export default function AieHomePage() {
         </h2>
         <div className="card-grid deck-map">
           {aieChapters.map((c) => (
-            <GlassCard material="tinted" className="card p-5">
-              <Link className="card-link" key={c.id} to={`${AIE_BASE}/deck/${c.id}`}>
-                <h3>
-                  {c.no} · {decodeEntities(c.title)}
-                </h3>
-                <p>{CH_BLURB[c.id]}</p>
-              </Link>
-            </GlassCard>
+            <Link key={c.id} className="card" to={`${AIE_BASE}/deck/${c.id}`}>
+              <h3>
+                {c.no} · {decodeEntities(c.title)}
+              </h3>
+              <p>{CH_BLURB[c.id]}</p>
+            </Link>
           ))}
         </div>
       </section>
@@ -119,12 +116,10 @@ export default function AieHomePage() {
           <span className="h2-title">附件资料</span>
         </h2>
         <div className="card-grid deck-map">
-          <GlassCard material="tinted" className="card p-5">
-            <Link className="card-link" to={`${AIE_BASE}/attachments`}>
-              <h3>附件页</h3>
-              <p>课件原文件、作业等资料的目录与下载。</p>
-            </Link>
-          </GlassCard>
+          <Link className="card" to={`${AIE_BASE}/attachments`}>
+            <h3>附件页</h3>
+            <p>课件原文件、作业等资料的目录与下载。</p>
+          </Link>
         </div>
       </section>
 

@@ -5,7 +5,6 @@ import { useScrollMemory } from '../lib/scrollMemory';
 import { decks } from '../content';
 import TopBar, { type CourseTab } from '../components/TopBar';
 import Sidebar, { SidebarContent, type NavEntry } from '../components/Sidebar';
-import { SearchSourceProvider } from '../components/SearchBox';
 import MobileDrawer from '../components/MobileDrawer';
 import { buildAlgoIndex, type SearchIndexItem } from '../components/SearchBox';
 import HomePage from '../pages/HomePage';
@@ -140,13 +139,14 @@ export default function AlgorithmCourse() {
         : `${ALGO_BASE}/?s=${item.sectionId}`;
 
   return (
-    <SearchSourceProvider value={{ index: searchIndex, linkTo: searchLinkTo }}>
     <div className="shell">
       <TopBar
         courseName="算法设计与分析"
         courseBase={ALGO_BASE}
         courseTip="算法设计与分析 · 复习手册"
         tabs={tabs}
+        searchIndex={searchIndex}
+        searchLinkTo={searchLinkTo}
         onOpenSidebar={() => setDrawerOpen(true)}
       />
 
@@ -198,6 +198,5 @@ export default function AlgorithmCourse() {
         </MobileDrawer>
       </div>
     </div>
-    </SearchSourceProvider>
   );
 }

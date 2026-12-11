@@ -3,7 +3,6 @@ import { AnimatePresence, motion } from 'motion/react';
 import type { QuizData } from '../content/types';
 import { decodeEntities } from '../lib/text';
 import { IconCheck, IconReset, IconX } from './icons';
-import { GlassButton } from './liquid-glass';
 
 interface Props {
   quiz: QuizData;
@@ -170,12 +169,12 @@ export default function QuizCard({ quiz, onResult }: Props) {
         submitted === null &&
         !revealed && (
           <div className="quiz-actions">
-            <GlassButton material="tinted" size="sm" type="button" disabled={picked.length === 0} onClick={submitAnswer}>
+            <button className="btn primary" disabled={picked.length === 0} onClick={submitAnswer}>
               {quiz.kind === 'multi' ? `提交答案（${picked.length} 项）` : '提交答案'}
-            </GlassButton>
-            <GlassButton size="sm" type="button" onClick={() => setRevealed(true)}>
+            </button>
+            <button className="btn" onClick={() => setRevealed(true)}>
               直接看答案
-            </GlassButton>
+            </button>
           </div>
         )}
 
@@ -189,12 +188,12 @@ export default function QuizCard({ quiz, onResult }: Props) {
               onKeyDown={(e) => e.key === 'Enter' && checkFill()}
               aria-label="填空答案"
             />
-            <GlassButton material="tinted" size="sm" type="button" onClick={checkFill}>
+            <button className="btn primary" onClick={checkFill}>
               检查
-            </GlassButton>
-            <GlassButton size="sm" type="button" onClick={() => setRevealed(true)}>
+            </button>
+            <button className="btn" onClick={() => setRevealed(true)}>
               显示答案
-            </GlassButton>
+            </button>
           </div>
           {fillWrong && <p className="quiz-note">不完全一致——填空题术语要写全，可对照答案核对（见下方解析）。</p>}
         </>
@@ -202,10 +201,10 @@ export default function QuizCard({ quiz, onResult }: Props) {
 
       {(submitted !== null || revealed) && (
         <div className="quiz-actions">
-          <GlassButton size="sm" type="button" onClick={reset}>
+          <button className="btn" onClick={reset}>
             <IconReset size={14} />
             重做
-          </GlassButton>
+          </button>
         </div>
       )}
 

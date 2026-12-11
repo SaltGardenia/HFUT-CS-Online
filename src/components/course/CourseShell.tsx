@@ -8,7 +8,6 @@ import TopBar, { type CourseTab, type CourseTabMenuItem } from '../TopBar';
 import Sidebar, { SidebarContent, type NavEntry } from '../Sidebar';
 import MobileDrawer from '../MobileDrawer';
 import type { SearchIndexItem } from '../SearchBox';
-import { SearchSourceProvider } from '../SearchBox';
 import { appendOutlineIndex, appendPaperIndex } from '../../lib/outlineSearch';
 import { useAttachmentSearchIndex } from '../../lib/attachmentSearch';
 import CourseHomeView from './CourseHomeView';
@@ -263,16 +262,15 @@ export default function CourseShell({ config, extras = [] }: { config: CourseCon
     return config.singlePaperDirect ? `${config.base}/practice` : `${config.base}/practice/${item.sectionId}`;
   };
 
-  const searchSource = useMemo(() => ({ index: fullIndex, linkTo: searchLinkTo }), [fullIndex]);
-
   return (
-    <SearchSourceProvider value={searchSource}>
     <div className="shell">
       <TopBar
         courseName={config.name}
         courseBase={config.base}
         courseTip={config.tip}
         tabs={tabs}
+        searchIndex={fullIndex}
+        searchLinkTo={searchLinkTo}
         onOpenSidebar={() => setDrawerOpen(true)}
       />
 
@@ -356,7 +354,6 @@ export default function CourseShell({ config, extras = [] }: { config: CourseCon
         </MobileDrawer>
       </div>
     </div>
-    </SearchSourceProvider>
   );
 }
 

@@ -10,7 +10,7 @@ import { shellDeckMeta } from '../components/practice/report/aggregates';
 import ClearProgress from '../components/practice/ClearProgress';
 import { clearProgress, useProgressStore } from '../lib/sync';
 import { useQuestionBooks } from '../lib/questionBooks';
-import { MotionTopButton } from '../components/TopButton';
+import { MotionTopButton, scrollToTop, TOP_BUTTON_SHOW_AT } from '../components/TopButton';
 
 /** 作答结果的持久化 key（数据库系统课程独立于算法课/OS 课的进度存储） */
 const STORE_KEY = 'db-practice-progress-v1';
@@ -159,7 +159,7 @@ function PaperInner({ paper }: { paper: DbPaper }) {
         if (cards[i].getBoundingClientRect().top <= 140) idx = i;
         else break;
       }
-      const next = { idx: Math.min(idx, Math.max(0, visible.length - 1)), showTop: window.scrollY > 120 };
+      const next = { idx: Math.min(idx, Math.max(0, visible.length - 1)), showTop: window.scrollY > TOP_BUTTON_SHOW_AT };
       setProbe((s) => (s.idx === next.idx && s.showTop === next.showTop ? s : next));
     };
     const onScroll = () => {
@@ -352,12 +352,7 @@ function PaperInner({ paper }: { paper: DbPaper }) {
       </AnimatePresence>
 
       {/* 置顶按钮 */}
-      <MotionTopButton
-          show={showTop}
-          reduced={reduced}
-          onClick={() => window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })}
-          className="pq-top"
-        />
+      <MotionTopButton show={showTop} reduced={reduced} className="pq-top" onClick={scrollToTop} />
 
     </div>
   );

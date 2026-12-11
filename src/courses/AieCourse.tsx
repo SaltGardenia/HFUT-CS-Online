@@ -6,7 +6,6 @@ import { AIE_BASE, findCourseByBase } from './registry';
 import { aieChapters } from '../content/aie';
 import TopBar, { type CourseTab } from '../components/TopBar';
 import Sidebar, { SidebarContent, type NavEntry } from '../components/Sidebar';
-import { SearchSourceProvider } from '../components/SearchBox';
 import MobileDrawer from '../components/MobileDrawer';
 import { type SearchIndexItem } from '../components/SearchBox';
 import { appendOutlineIndex } from '../lib/outlineSearch';
@@ -133,13 +132,14 @@ export default function AieCourse() {
   const searchLinkTo = (item: SearchIndexItem) => `${AIE_BASE}/deck/${item.unit}?s=${item.sectionId}`;
 
   return (
-    <SearchSourceProvider value={{ index: searchIndex, linkTo: searchLinkTo }}>
     <div className="shell">
       <TopBar
         courseName="人工智能经济学"
         courseBase={AIE_BASE}
         courseTip="人工智能经济学 · 课程资料"
         tabs={tabs}
+        searchIndex={searchIndex}
+        searchLinkTo={searchLinkTo}
         onOpenSidebar={() => setDrawerOpen(true)}
       />
 
@@ -178,6 +178,5 @@ export default function AieCourse() {
         </MobileDrawer>
       </div>
     </div>
-    </SearchSourceProvider>
   );
 }
