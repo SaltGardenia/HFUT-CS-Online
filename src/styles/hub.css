@@ -531,6 +531,54 @@
 .course-fav.on svg {
   fill: currentColor;
 }
+/* 卡角「NEW」标签：学习通题库目录下新增的课程。
+   一枚小胶囊骑在卡片右上角——一半压在卡边、一半探进页面的留白里，
+   与「更多」外链的胶囊同一套圆角语言，但更小、带一点主题色底，
+   一眼能看出是新加的课程卡；不参与点击（卡片整体仍是链接）。 */
+.course-new {
+  position: absolute;
+  top: -9px;
+  right: 12px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px 1px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--panel));
+  background: color-mix(in srgb, var(--accent) 92%, var(--panel));
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+  pointer-events: none;
+  transition: transform 0.18s var(--press-ease), box-shadow 0.18s var(--press-ease);
+}
+/* 悬停时与卡片一起「浮起来」一点点，跟随卡片的位移 */
+.course-card:hover .course-new {
+  transform: translateY(-1px);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+}
+/* 角标上探 9px：带角标的那一组网格把行距从 14 放到 24，
+   免得它贴到上一行卡片的下沿（与第 466518d 号提交的做法一致） */
+.hub-grid:has(.course-new) {
+  row-gap: 24px;
+}
+/* 暗色：主题红在深底上偏亮，压成柔和的深红底，白字仍清晰 */
+[data-theme='dark'] .course-new {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--panel));
+  background: color-mix(in srgb, var(--accent) 78%, #1c1c1e);
+}
+@media (prefers-reduced-motion: reduce) {
+  .course-new,
+  .course-card:hover .course-new {
+    transition: none;
+    transform: none;
+  }
+}
+
 /* 未上线卡片弱化：鼠标悬停仍是链接反馈，但视觉重量低于已上线课程 */
 .course-card:not(.ready) .course-title {
   font-weight: 500;

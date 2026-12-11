@@ -305,9 +305,13 @@ export default function CourseHubPage() {
               >
                 <Link
                   to={`/quiz/${qc.slug}`}
-                  className="course-card ready"
-                  aria-label={`${qc.name}，进入课程`}
+                  className="course-card ready has-new"
+                  aria-label={`${qc.name}，进入课程（新）`}
                 >
+                  {/* 卡角「NEW」：模块标题已说明是学习通题库，这里只做版本角标，读屏靠卡片名里的「新」 */}
+                  <span className="course-new" aria-hidden="true">
+                    NEW
+                  </span>
                   <span className="course-title">{qc.name}</span>
                   <span className="course-go" aria-hidden="true">→</span>
                 </Link>
