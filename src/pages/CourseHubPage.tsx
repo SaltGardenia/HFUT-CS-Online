@@ -27,6 +27,9 @@ interface Card {
   ready: boolean;
 }
 
+/** 首页卡片右上角挂「NEW」角标的课程：学习通题库整组在下方单独渲染，这里只列学期课程 */
+const NEW_COURSES = new Set(['操作系统', '计算机网络']);
+
 const REPO_URL = 'https://github.com/SaltGardenia/HFUT-CS-Online';
 /** 首页滚动位置（sessionStorage）：滚动即更新，回首页时据此恢复 */
 const HOME_SCROLL_KEY = 'home-scroll-y';
@@ -155,9 +158,20 @@ export default function CourseHubPage() {
       >
         <Link
           to={c.href}
-          className={`course-card${c.ready ? ' ready' : ''}`}
-          aria-label={c.ready ? `${c.name}，进入课程` : `${c.name}，查看资料统计`}
+          className={`course-card${c.ready ? ' ready' : ''}${NEW_COURSES.has(c.name) ? ' has-new' : ''}`}
+          aria-label={
+            NEW_COURSES.has(c.name)
+              ? `${c.name}，进入课程（新）`
+              : c.ready
+                ? `${c.name}，进入课程`
+                : `${c.name}，查看资料统计`
+          }
         >
+          {NEW_COURSES.has(c.name) && (
+            <span className="course-new" aria-hidden="true">
+              NEW
+            </span>
+          )}
           <span className="course-title">{c.name}</span>
           {c.ready && <span className="course-go" aria-hidden="true">→</span>}
         </Link>
