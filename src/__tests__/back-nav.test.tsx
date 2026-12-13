@@ -85,6 +85,49 @@ describe('顶栏：返回 + 历史', () => {
     }
   });
 
+  it('在线练习子页面：试卷、错题本、收藏本先回练习总览', () => {
+    for (const page of ['/net/practice/net-2022a', '/net/practice/wrongbook', '/net/practice/favorites']) {
+      const { up, where, view } = show(['/', '/net', page]);
+      expect(up().getAttribute('aria-label')).toBe('返回：在线练习');
+      fireEvent.click(up());
+      expect(where()).toBe('/net/practice|PUSH');
+      view.unmount();
+    }
+  });
+
+  it('redirectsTo 课程（首页就是练习页）：试卷仍回该课的练习总览', () => {
+    const { up, where } = show(['/ai/practice/ai-2022a']);
+    expect(up().getAttribute('aria-label')).toBe('返回：在线练习');
+    fireEvent.click(up());
+    expect(where()).toBe('/ai/practice|PUSH');
+  });
+
+  it('各课程层级矩阵：章节/练习总览/附件 → 首页，练习子页面 → 练习总览', () => {
+    const cases: Array<[string, string]> = [
+      ['/net/deck/ch1', '/'],
+      ['/os/chapter/ch3', '/'],
+      ['/ca/chapter/ch1', '/'],
+      ['/net/attachments', '/'],
+      ['/ai/attachments', '/'],
+      ['/ds/visual', '/'],
+      ['/ds/simulator', '/'],
+      ['/os/practice', '/'],
+      ['/os/practice/os-2022a', '/os/practice'],
+      ['/ca/practice/wrongbook', '/ca/practice'],
+      ['/math/practice/favorites', '/math/practice'],
+      ['/phys/practice/phys-1', '/phys/practice'],
+      ['/db/practice/db-1', '/db/practice'],
+      ['/st/practice/st-1', '/st/practice'],
+      ['/se/practice/se-1', '/se/practice'],
+    ];
+    for (const [from, to] of cases) {
+      const { up, where, view } = show([from]);
+      fireEvent.click(up());
+      expect(where(), from).toBe(`${to}|PUSH`);
+      view.unmount();
+    }
+  });
+
   it('账号子页面退回账号设置，不在课程内不落到首页', () => {
     const { up, where } = show(['/account/recover']);
     expect(up().getAttribute('aria-label')).toBe('返回：账号设置');

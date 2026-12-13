@@ -10,10 +10,12 @@ export interface BackTarget {
 /**
  * 顶栏「返回」（折回箭头）的目标。
  *
- * 课程内的任何页面都回到站点首页：课程是一个整体入口，章节 / 练习 / 附件之间没有
+ * 课程内的章节 / 练习总览 / 附件都回到站点首页：课程是一个整体入口，它们之间没有
  * 「上一层」的阅读顺序，按浏览记录退会把人带到与意图无关的地方。
+ * 但课程内仍有两层子页面：练习试卷、错题本、收藏本都是从「在线练习」总览点进去的，
+ * 返回应先回总览，而不是一步跳到首页。
  * 学习通题库同理（总览与背题、复习、错题本之间平级）。
- * 账号设置与找回密码是唯一分层的流程，仍逐层退回。
+ * 账号设置与找回密码也是逐层退回的流程。
  */
 export function backTargetFor(pathname: string): BackTarget | null {
   const segments = pathname.split(/[?#]/, 1)[0].split('/').filter(Boolean);
@@ -22,7 +24,13 @@ export function backTargetFor(pathname: string): BackTarget | null {
   if (segments[0] === 'account' && segments.length > 1) return { path: '/account', label: '账号设置' };
   if (segments[0] === 'quiz') return { path: '/', label: '首页' };
   if (segments[0] === 'course') return { path: '/', label: '首页' };
-  if (findCourseByBase('/' + segments[0])) return { path: '/', label: '首页' };
+  const course = findCourseByBase('/' + segments[0]);
+  if (course) {
+    const practiceIndex = `${course.base}/practice`;
+    // 试卷 / 错题本 / 收藏本：回到课程的「在线练习」总览（redirectsTo 课程同理，练习页就是它的首页）
+    if (segments[1] === 'practice' && segments.length > 2) return { path: practiceIndex, label: '在线练习' };
+    return { path: '/', label: '首页' };
+  }
 
   // 其余站点层页面沿用层级判定
   const parent = getHierarchicalParentPath(pathname);
