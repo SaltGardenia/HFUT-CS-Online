@@ -207,7 +207,7 @@ describe('操作系统试卷题库', () => {
 
   it('歧义题在答题前有提示并关闭自动判分，确定答案已纠正', () => {
     const byId = (id: string) => osAllQuestions.find((q) => q.id === id);
-    const ungradedIds = ['p1-s1', 'p4-s10', 'p3-j10', 'p5-1-s2', 'p5-3-s11', 'p5-5-j14'];
+    const ungradedIds = ['p1-s1', 'p2-s1', 'p4-s10', 'p3-j10', 'p5-1-s2', 'p5-3-s11', 'p5-5-j14'];
     for (const id of ungradedIds) {
       const q = byId(id);
       expect(q, id).toBeDefined();
@@ -237,6 +237,16 @@ describe('操作系统试卷题库', () => {
     expect(html).toContain('本题不参与自动判分');
     expect(html).toContain('查看原卷答案（不计分）');
     expect(html).not.toContain('提交答案');
+  });
+
+  it('四份历年试卷的解析均包含实质性推理，而非只有一句答案提示', () => {
+    const papers = osPapers.filter((paper) => paper.id !== 'course-exercise-collection');
+    expect(papers.map((paper) => paper.id).sort()).toEqual(['ac-2022a', 'b-2021', 'b-2022', 'xc-2022a']);
+    for (const paper of papers) {
+      for (const question of paper.questions) {
+        expect(question.explanation.trim().length, `${paper.id}/${question.id}`).toBeGreaterThan(120);
+      }
+    }
   });
 
   it('答案格式符合题型约定', () => {
