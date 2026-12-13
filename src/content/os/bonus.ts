@@ -41,6 +41,12 @@ const ch: OsChapter = {
           </div>
           <p><strong>解</strong>：由题目所给条件可知，硬盘大小为 540M，磁盘块的大小为 1K，所以该硬盘共有盘块 540M/1K = 540K（个）。又 512K &lt; 540K &lt; 1024K，故 540K 个盘块号要用 20 位二进制表示，即文件分配表的每个表目为 2.5 个字节。FAT 要占用的存储空间总数为：2.5 × 540K = 1350K。</p>
           <p>当硬盘大小为 1.2G，硬盘共有盘块 1.2G/1K = 1.2M（个）。又 1M &lt; 1.2M &lt; 2M，故 1.2M 个盘块号要用 21 位二进制表示。为方便文件分配表的存取，每个表目用 24 位二进制表示，即文件分配表的每个表目大小为 3 个字节。FAT 要占用的存储空间总数为：3 × 1.2M = 3.6M。</p>
+          
+          <p class="fig-cap">图示：1 KB 与 4 KB 页面大小下的逻辑地址 134D 变换</p>
+          ${paperDiagrams.bonusAddressTranslation}
+          
+          <p class="fig-cap">图示：磁盘块数与 FAT 表项宽度决定 FAT 表大小</p>
+          ${paperDiagrams.fatTableSizing}
           `,
         },
       ],
@@ -72,6 +78,9 @@ const ch: OsChapter = {
               <tr><td>最佳适应</td><td>850K</td><td>1050K</td><td>10K</td><td>320K</td><td>200K</td></tr>
             </tbody>
           </table>
+          
+          <p class="fig-cap">图示：首次适应与最佳适应的空闲分区选择原则</p>
+          ${paperDiagrams.partitionAllocation}
           `,
         },
       ],
@@ -117,6 +126,9 @@ const ch: OsChapter = {
             </tbody>
           </table>
           <p>缺页中断次数 = <strong>6</strong>。</p>
+          
+          <p class="fig-cap">图示：FIFO、LRU 与 OPT 的页面置换依据</p>
+          ${paperDiagrams.pageReplacementPrinciples}
           `,
         },
       ],
@@ -141,6 +153,9 @@ const ch: OsChapter = {
           <p><strong>(3) SCAN</strong>（模仿电梯动作规律——由于磁头从 1250 到达 3500，因此先向大磁道号方向处理，再向小磁道号方向处理）：</p>
           <p>3500→4000 移动 500；4000→5600 移动 1600；5600→6000 移动 400；6000→3300 移动 2700；3300→2500 移动 800；2500→1300 移动 1200；1300→1200 移动 100；1200→1000 移动 200。</p>
           <div class="formula">平均寻道长度 =（500 + 1600 + 400 + 2700 + 800 + 1200 + 100 + 200）／8 = <span class="m">937.5</span></div>
+          
+          <p class="fig-cap">图示：磁头从 3500 磁道出发的请求顺序及 LOOK/SCAN 口径差异</p>
+          ${paperDiagrams.bonusDiskScan}
           `,
         },
       ],
