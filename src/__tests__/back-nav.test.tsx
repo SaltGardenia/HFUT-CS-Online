@@ -28,17 +28,18 @@ afterEach(() => {
   resetHistoryPathMemory();
 });
 
-/** 把当前 pathname 与这一跳的导航类型（PUSH / POP）渲染出来，便于区分「压栈」与「退历史」 */
+/** 把当前 pathname、这一跳的导航类型（PUSH / POP）与 state 渲染出来，便于断言「压栈」/「退历史」/「返回原位」 */
 function Probe() {
   const location = useLocation();
   const type = useNavigationType();
+  const state = location.state as { restoreScroll?: { restore?: boolean } } | null;
   return (
     <span data-testid="where">
-      {location.pathname}|{type}
+      {location.pathname}|{type}|{state?.restoreScroll?.restore === true ? 'restore' : 'none'}
     </span>
   );
 }
-
+/** 顶栏返回 + 历史记录面板；initialEntries 模拟历史栈，需要时用 recordHistoryEntry 补齐 idx */
 function show(entries: string[], index = entries.length - 1) {
   const view = render(
     <MemoryRouter initialEntries={entries} initialIndex={index}>
@@ -49,10 +50,14 @@ function show(entries: string[], index = entries.length - 1) {
       </Routes>
     </MemoryRouter>,
   );
-  const where = () => view.getByTestId('where').textContent;
+  const raw = () => view.getByTestId('where').textContent ?? '';
+  /** 断言用：只保留「路径|导航类型」，不含 state */
+  const where = () => raw().split('|').slice(0, 2).join('|');
+  /** 这一跳携带的返回原位信号 */
+  const whereState = () => raw().split('|')[2] ?? '';
   const up = () => view.container.querySelector<HTMLButtonElement>('.topbar-up')!;
   const history = () => view.container.querySelector<HTMLButtonElement>('.topbar-history')!;
-  return { view, where, up, history };
+  return { view, where, whereState, up, history };
 }
 
 describe('顶栏：返回 + 历史', () => {
@@ -126,6 +131,41 @@ describe('顶栏：返回 + 历史', () => {
       expect(where(), from).toBe(`${to}|PUSH`);
       view.unmount();
     }
+  });
+
+  it('上一页就是返回目标时：带回原位信号，让目标页恢复离开时的位置', () => {
+    // 历史栈：0 首页 → 1 在线练习 → 2 试卷（当前）；返回目标正是上一页
+    for (const [idx, pathname] of [
+      [0, '/'],
+      [1, '/net/practice'],
+      [2, '/net/practice/paper-2024'],
+    ] as const) {
+      window.history.replaceState({ idx }, '');
+      recordHistoryEntry({ pathname });
+    }
+    const { up, where, whereState } = show(['/', '/net/practice', '/net/practice/paper-2024']);
+    expect(whereState()).toBe('none');
+    fireEvent.click(up());
+    expect(where()).toBe('/net/practice|PUSH');
+    // 只发信号，不带坐标：恢复值由练习总览按自己的路径取
+    expect(whereState()).toBe('restore');
+  });
+
+  it('上一页不是返回目标时（来路不同）：按普通导航回顶部，不带原位信号', () => {
+    // 历史栈：0 首页 → 1 在线练习 → 2 附件（当前）；返回目标是课程首页，不是上一页
+    for (const [idx, pathname] of [
+      [0, '/'],
+      [1, '/net/practice'],
+      [2, '/net/attachments'],
+    ] as const) {
+      window.history.replaceState({ idx }, '');
+      recordHistoryEntry({ pathname });
+    }
+    const { up, where, whereState } = show(['/', '/net/practice', '/net/attachments']);
+    expect(up().getAttribute('aria-label')).toBe('返回：首页');
+    fireEvent.click(up());
+    expect(where()).toBe('/|PUSH');
+    expect(whereState()).toBe('none');
   });
 
   it('账号子页面退回账号设置，不在课程内不落到首页', () => {

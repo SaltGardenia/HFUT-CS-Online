@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { IconBackArrow, IconHistory } from './icons';
 import { backTargetFor } from '../lib/routeHierarchy';
-import { recentHistoryEntries, type HistoryEntry } from '../lib/navigationHistory';
+import { makeRestoreScroll } from '../lib/scrollMemory';
+import { previousHistoryIs, recentHistoryEntries, type HistoryEntry } from '../lib/navigationHistory';
 
 /**
  * 顶栏左侧并列的两枚按钮（同款胶囊，图标区分）：
@@ -63,12 +64,25 @@ export default function BackNav() {
     if (steps > 0) navigate(-steps);
   };
 
+  /**
+   * 返回上级。若这一级是刚离开的页面（练习总览里点进某份试卷后返回），回到它离开时
+   * 停留的位置，而不是跳回列表顶部；其它情况按普通导航回顶部（由 useScrollMemory 决定）。
+   */
+  const goUp = () => {
+    if (!target) return;
+    if (previousHistoryIs(target.path)) {
+      navigate(target.path, { state: makeRestoreScroll() });
+      return;
+    }
+    navigate(target.path);
+  };
+
   return (
     <div className="back-nav" ref={wrapRef}>
       <button
         type="button"
         className="topbar-icon-btn topbar-up"
-        onClick={() => target && navigate(target.path)}
+        onClick={goUp}
         disabled={!target}
         aria-label={target ? `返回：${target.label}` : '已在站点首页'}
         title={target ? `返回：${target.label}` : '已在站点首页'}

@@ -32,6 +32,34 @@ function persist(key: string, y: number) {
 }
 
 /**
+ * 顶栏「返回」的信号：目标页正是刚离开的那一页时，恢复**目标页自己**离开时的滚动位置，
+ * 而不是像普通导航那样回顶部。
+ *
+ * 信号本身不携带坐标：恢复值由目标页按「路径 + 查询」从它自己的滚动记录里取。
+ * 这是因为点击返回时读到的 window.scrollY 是当前页（详情页）的位置，
+ * 拿它去恢复上一级只会把人送回顶部。
+ *
+ * 走 route state 而不是全局开关：state 跟着这一条历史记录走，刷新或再前进都不会误恢复。
+ */
+const RESTORE_KEY = 'restoreScroll';
+
+export interface RestoreScrollState {
+  /** 占位：恢复值在目标页现取，这里只表达「这是一次原位返回」 */
+  restore: true;
+}
+
+export function makeRestoreScroll(): Record<typeof RESTORE_KEY, RestoreScrollState> {
+  return { [RESTORE_KEY]: { restore: true } };
+}
+
+export function getRestoreScroll(state: unknown): RestoreScrollState | null {
+  if (!state || typeof state !== 'object') return null;
+  const restore = (state as Record<string, unknown>)[RESTORE_KEY];
+  if (!restore || typeof restore !== 'object') return null;
+  return (restore as RestoreScrollState).restore === true ? { restore: true } : null;
+}
+
+/**
  * 课程外壳的滚动记忆。
  *
  * - 滚动时就地记录（内存按 location.key、sessionStorage 按路径），不依赖卸载时机：
@@ -64,13 +92,17 @@ export function useScrollMemory(location: Location, navType: NavigationType) {
 
   useEffect(() => {
     const resume = navType === 'PUSH' ? getResumeReading(location.state, pathname) : null;
-    if (navType !== 'POP' && !resume) {
+    // 顶栏「返回」：目标页是刚离开的上级页，恢复**它自己**离开时的位置
+    // （带 ?s= 的段落锚点仍交给章节页定位）
+    const restore = navType === 'PUSH' && !search ? getRestoreScroll(location.state) : null;
+    if (navType !== 'POP' && !resume && !restore) {
       if (!search) window.scrollTo({ top: 0, behavior: 'auto' });
       return;
     }
-    const searchReturnY = resume ? undefined : takeSearchScroll(location);
-    if (!resume && search && searchReturnY === undefined) return; // 普通深链仍由章节页定位
+    const searchReturnY = resume || restore ? undefined : takeSearchScroll(location);
+    if (!resume && !restore && search && searchReturnY === undefined) return; // 普通深链仍由章节页定位
     // 没有记录也回顶部：SPA 换页时 window 会沿用上一页的滚动值（可能被新页高度截断）
+    // 原位返回取目标页按路径持久化的记录：点击返回时读到的 scrollY 是详情页的，不能用。
     const saved = searchReturnY ?? positions.get(key) ?? readPersisted(path);
     if (!resume && (saved == null || (saved === 0 && searchReturnY === undefined))) {
       window.scrollTo({ top: 0, behavior: 'auto' });
