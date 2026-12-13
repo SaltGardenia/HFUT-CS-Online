@@ -258,8 +258,8 @@ const ch: OsChapter = {
             <p><a class="btn primary" href="#/os/chapter/ch3?s=sec-ch3-avoid-h2">查看第 3 章银行家算法完整讲解 <span aria-hidden="true">→</span></a></p>
           </div>
           
-          <p class="fig-cap">图示：Work、Need 与 Allocation 构造安全序列</p>
-          ${paperDiagrams.deadlockSafetyFlow}
+          <p class="fig-cap">图示：课件算例安全序列 P1、P3、P4、P0、P2 及 Work 变化</p>
+          ${paperDiagrams.bankerExampleSequence}
           `,
         },
       ],
