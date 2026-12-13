@@ -63,8 +63,8 @@ const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 const normalize = (s: string) => s.replace(/\s+/g, '').replace(/　/g, '');
 
 /** 展示层排版：把纯文本写法的 ^上标 / _下标 转成 sup/sub（不改题库源文本） */
-function prettyMath(html: string): string {
-  return html
+function prettyMath(html: string | null | undefined): string {
+  return (html ?? '')
     .replace(/\^\(([^()<>]+)\)/g, '<sup>$1</sup>')
     .replace(/\^(-?[0-9]+(?:\.[0-9]+)?|[a-z])(?![a-zA-Z0-9])/g, '<sup>$1</sup>')
     .replace(/([a-zA-Z0-9）)])_([a-zA-Z0-9]+)(?![a-zA-Z0-9])/g, '$1<sub>$2</sub>');
@@ -95,24 +95,24 @@ export default function PracticeCard({
   const [pulse, setPulse] = useState(false);
 
   const correctLetters = useMemo<string[]>(() => {
-    if (quiz.kind === 'single' || quiz.kind === 'multi') return quiz.answer.split('、');
+    if (quiz.kind === 'single' || quiz.kind === 'multi') return (quiz.answer ?? '').split('、');
     if (quiz.kind === 'judge') {
-      const idx = (quiz.options ?? []).findIndex((o) => decodeEntities(o).trim() === quiz.answer);
+      const idx = (quiz.options ?? []).findIndex((o) => decodeEntities(o).trim() === (quiz.answer ?? ''));
       return idx >= 0 ? [LETTERS[idx]] : [];
     }
     return [];
   }, [quiz]);
 
   const fillVariants = useMemo(
-    () => (quiz.kind === 'fill' ? quiz.answer.split('｜').map((v) => normalize(decodeEntities(v))) : []),
+    () => (quiz.kind === 'fill' ? (quiz.answer ?? '').split('｜').map((v) => normalize(decodeEntities(v))) : []),
     [quiz],
   );
 
   // KaTeX 定界符内的 ^ / _ 属于公式语法，不能再经过普通文本上标/下标替换。
-  const questionHtml = useMemo(() => math ? quiz.question : prettyMath(quiz.question), [quiz, math]);
-  const optionsHtml = useMemo(() => (quiz.options ?? []).map((value) => math ? value : prettyMath(value)), [quiz, math]);
-  const answerHtml = useMemo(() => math ? quiz.answer : prettyMath(quiz.answer), [quiz, math]);
-  const explanationHtml = useMemo(() => math ? quiz.explanation : prettyMath(quiz.explanation), [quiz, math]);
+  const questionHtml = useMemo(() => math ? (quiz.question ?? '') : prettyMath(quiz.question), [quiz, math]);
+  const optionsHtml = useMemo(() => (quiz.options ?? []).map((value) => math ? (value ?? '') : prettyMath(value)), [quiz, math]);
+  const answerHtml = useMemo(() => math ? (quiz.answer ?? '') : prettyMath(quiz.answer), [quiz, math]);
+  const explanationHtml = useMemo(() => math ? (quiz.explanation ?? '') : prettyMath(quiz.explanation), [quiz, math]);
 
   // 挂载时从已保存结果恢复判分态：状态点与卡片内容同源，不出现「红点 + 未作答」的矛盾
   // （上次具体选了什么没有存，答错的卡片恢复为展示正确答案 + 红色状态点）
