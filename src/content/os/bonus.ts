@@ -1,6 +1,7 @@
 /* 期末大题精讲 —— 依据「课件/复习资料/操作系统原理课件.pptx」（操作系统原理大题讲解）整理；
  * 银行家算法一题与第 3 章课件算例同源（T0 时刻数据一致），表数据取自第 3 章课件。 */
 import type { OsChapter } from './types';
+import { paperDiagrams } from './paper-diagrams';
 
 const ch: OsChapter = {
   id: 'ch8',
@@ -186,6 +187,9 @@ const ch: OsChapter = {
             </tbody>
           </table>
           <div class="formula">平均周转时间 =（4 + 8 + 16 + 3 + 9）／5 = <span class="m">8</span>　　平均带权周转时间 =（1 + 2.67 + 3.2 + 1.5 + 2.25）／5 = <span class="m">2.124</span></div>
+          
+          <p class="fig-cap">图示：FCFS 与非抢占 SJF 的甘特图对比</p>
+          ${paperDiagrams.schedulerGantt}
           `,
         },
       ],
@@ -238,6 +242,9 @@ const ch: OsChapter = {
             <p>第 3 章原课件例题已补全四问安全性分析表、试分配与回滚过程，以及独立请求的变式。安全性检查中的 Work 变化不代表真实 Available 变化。</p>
             <p><a class="btn primary" href="#/os/chapter/ch3?s=sec-ch3-avoid-h2">查看第 3 章银行家算法完整讲解 <span aria-hidden="true">→</span></a></p>
           </div>
+          
+          <p class="fig-cap">图示：Work、Need 与 Allocation 构造安全序列</p>
+          ${paperDiagrams.deadlockSafetyFlow}
           `,
         },
       ],
@@ -300,6 +307,9 @@ void OutP()                         // 打印进程
     start printer;
   }
 }</code></pre>
+          
+          <p class="fig-cap">图示：输入、计算、打印三个进程的双缓冲同步关系</p>
+          ${paperDiagrams.threeStagePipeline}
           `,
         },
       ],
