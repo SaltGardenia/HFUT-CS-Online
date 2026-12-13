@@ -113,7 +113,12 @@ export function recordHistoryEntry(location: PathLocation) {
   if (idx === null) return;
   const path = fullPath(location);
   // 标题为空的刷新（旧条目没有标题）不覆盖已有标题
-  const title = pageTitleOf(location.state) || titles.get(idx) || readTitle(idx);
+  // 没上报标题的页面（只有部分课程接了 useReportHistoryTitle）按路径推出可读标题，
+  // 否则「最近查看」只能显示 /se/practice 这样的裸路径。
+  const title = pageTitleOf(location.state)
+    || titles.get(idx)
+    || readTitle(idx)
+    || describeHistoryPath(path);
   paths.set(idx, path);
   writeStored(idx, path);
   if (title) {
@@ -373,11 +378,15 @@ export function describeHistoryPath(path: string, contentRoot?: Element | null, 
     const anchorLabel = targetAnchorId ? anchorHistoryLabel(contentRoot, targetAnchorId) : null;
     return anchorLabel ? `${name} · ${pageTitle} · ${anchorLabel}` : `${name} · ${pageTitle}`;
   }
-  if (fromContent && !fromContent.startsWith(name)) return `${name} · ${fromContent}`;
-  if (segments.length === 1) return fromContent && fromContent !== name ? `${name} · ${fromContent}` : `${name} · 总目录`;
+  // 课程根页：主标题本身可能已经带着课程名（如「计算机网络 · 2025 课件复习手册」），
+  // 只在标题里还没有课程名时才补前缀，避免拼成「计算机网络 · 计算机网络 · …」
+  if (segments.length === 1) {
+    if (!fromContent || fromContent === name) return `${name} · 总目录`;
+    return fromContent.includes(name) ? fromContent : `${name} · ${fromContent}`;
+  }
   if (section === 'attachments') return `${name} · 附件`;
-  // 内容首标题已经以课程名开头时直接用它，避免拼成「计算机网络 · 计算机网络 · …」
-  if (fromContent) return fromContent.startsWith(name) ? fromContent : `${name} · ${fromContent}`;
+  // 内容首标题已经包含课程名时直接用它，避免重复前缀
+  if (fromContent) return fromContent.includes(name) ? fromContent : `${name} · ${fromContent}`;
   return `${name} · ${segmentLabel(segments.slice(1), path)}`;
 }
 

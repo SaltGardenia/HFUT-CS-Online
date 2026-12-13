@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { IconBackArrow, IconHistory } from './icons';
 import { backTargetFor } from '../lib/routeHierarchy';
 import { makeRestoreScroll } from '../lib/scrollMemory';
-import { previousHistoryIs, recentHistoryEntries, type HistoryEntry } from '../lib/navigationHistory';
+import { describeHistoryPath, previousHistoryIs, recentHistoryEntries, type HistoryEntry } from '../lib/navigationHistory';
 
 /**
  * 顶栏左侧并列的两枚按钮（同款胶囊，图标区分）：
@@ -105,19 +105,23 @@ export default function BackNav() {
       {open && (
         <div className="history-menu" role="menu" aria-label="最近查看">
           {entries.length === 0 && <p className="history-empty">还没有浏览记录</p>}
-          {entries.map((entry, i) => (
-            <button
-              key={`${entry.idx}-${entry.path}`}
-              type="button"
-              role="menuitem"
-              title={entry.title || entry.path}
-              className={`history-item${i === 0 ? ' nearest' : ''}`}
-              onClick={() => jumpBack(entry)}
-            >
-              <span className="history-item-title">{entry.title || entry.path}</span>
-              {i === 0 && <span className="history-item-tag">上一步</span>}
-            </button>
-          ))}
+          {entries.map((entry, i) => {
+            // 旧记录（此前没上报标题的页面）存的是空标题，按路径现推一个可读名字，不再显示裸路径
+            const title = entry.title || describeHistoryPath(entry.path);
+            return (
+              <button
+                key={`${entry.idx}-${entry.path}`}
+                type="button"
+                role="menuitem"
+                title={title}
+                className={`history-item${i === 0 ? ' nearest' : ''}`}
+                onClick={() => jumpBack(entry)}
+              >
+                <span className="history-item-title">{title}</span>
+                {i === 0 && <span className="history-item-tag">上一步</span>}
+              </button>
+            );
+          })}
           <div className="history-sep" role="separator" />
           <button
             type="button"

@@ -105,6 +105,30 @@ describe('后退键长按的最近记录', () => {
     });
   });
 
+  it('没上报标题的页面按路径推出可读标题，不显示裸路径', () => {
+    // 只有部分课程接了 useReportHistoryTitle；软件工程这类页面此前标题为空，
+    // 「最近查看」里就显示成 /se/practice 这样的裸路径
+    setHistoryIndex(0);
+    recordHistoryEntry(at('/se'));
+    setHistoryIndex(1);
+    recordHistoryEntry(at('/se/practice'));
+    setHistoryIndex(2);
+    recordHistoryEntry(at('/se/practice/se-2019a'));
+    setHistoryIndex(3);
+
+    const entries = recentHistoryEntries();
+    expect(entries[0].title).toBe('软件工程 · 在线练习 · 试卷');
+    expect(entries[1].title).toBe('软件工程 · 在线练习首页');
+    expect(entries[2].title).toBe('软件工程 · 总目录');
+  });
+
+  it('上报过标题的页面仍以页面标题为准', () => {
+    setHistoryIndex(0);
+    recordHistoryEntry({ ...at('/se/practice/se-2019a'), state: '软件工程 · 2018-2019 学年 A 卷' });
+    setHistoryIndex(1);
+    expect(recentHistoryEntries()[0].title).toBe('软件工程 · 2018-2019 学年 A 卷');
+  });
+
   it('由近及远列出已访问的页面，带标题；最多 3 条', () => {
     for (let i = 0; i <= 10; i += 1) {
       setHistoryIndex(i);
@@ -254,5 +278,14 @@ describe('历史记录里的页面标题', () => {
 
   it('未上线的课程页用调用方给的课程名拼标题', () => {
     expect(describeHistoryPath('/course/数据结构', page(''), '数据结构')).toBe('数据结构 · 数据结构');
+  });
+
+  it('课程根页的标题已含课程名时不再重复加前缀', () => {
+    // 计网总目录的主标题本身就带课程名，曾拼成「计算机网络 · 计算机网络 · 2025 课件复习手册」
+    expect(describeHistoryPath('/net', page('<h1>计算机网络 · 2025 课件复习手册</h1>')))
+      .toBe('计算机网络 · 2025 课件复习手册');
+    expect(describeHistoryPath('/net', page('<h1>课件复习手册</h1>')))
+      .toBe('计算机网络 · 课件复习手册');
+    expect(describeHistoryPath('/net', page(''))).toBe('计算机网络 · 总目录');
   });
 });
