@@ -4,8 +4,8 @@ name: pr-labels
 #   1. 校验 PR 标题符合 Conventional Commits（feat / fix / chore ...）；校验不过直接变红。
 #   2. 按标题类型给 PR 打标签（feat / fix / ...，不加 `type: ` 前缀），并把过期的同类标签摘掉。
 #
-# 打标签放在校验步骤之后：同一运行的 PR head 版本里没有打标签这一步，fork PR
-# 只拿到只读 token 也不会在这里 403。fork PR 由 pr-labels-apply.yml（workflow_run）
+# 打标签放在校验步骤之后，但只对同仓库 PR 执行：同仓库 PR 可使用可写 token；
+# fork PR 的 token 只读，会跳过此步骤，由 pr-labels-apply.yml（workflow_run）
 # 在默认分支上下文里补标签，那里才有写权限。
 #
 # 不用 pull_request_target：2026-12-02 起公开仓库上该事件的运行在创建阶段即被丢弃
@@ -52,6 +52,8 @@ jobs:
       # 只有标题校验通过才走到这里；标题被编辑（edited）时会重新跑一遍，
       # 把旧的类型标签换成新的。
       - name: Apply type label
+        # Fork PR 的 pull_request token 只读；改由默认分支上的 workflow_run 工作流补标签。
+        if: github.event.pull_request.head.repo.full_name == github.repository
         uses: actions/github-script@v9
         with:
           # 显式钉死 GITHUB_TOKEN，避免将来谁加了 secrets: inherit 就让脚本拿到更大的 token。
