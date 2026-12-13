@@ -4720,6 +4720,143 @@ pre.code .cl-code:empty + .cl-com {
   color: var(--ink-3);
   text-align: center;
 }
+
+/* ---------------- 附件批量选择与打包下载 ---------------- */
+/* 复选框：外观自绘，尺寸与行内文字同一节奏；原生 input 只负责键盘与读屏 */
+.att-check {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  cursor: pointer;
+}
+.att-check input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.att-check-box {
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--hairline);
+  border-radius: 4px;
+  background: var(--panel-solid);
+  transition: background 120ms var(--press-ease), border-color 120ms var(--press-ease);
+}
+.att-check input:checked + .att-check-box,
+.att-check input:indeterminate + .att-check-box {
+  border-color: var(--deck-accent, var(--accent));
+  background: var(--deck-accent, var(--accent));
+}
+/* 勾：用两条边框拼出的对勾，不额外依赖图标字体 */
+.att-check input:checked + .att-check-box::after {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 1.5px;
+  width: 4px;
+  height: 8px;
+  border: solid #fff;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+.att-check input:indeterminate + .att-check-box::after {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 7px;
+  width: 8px;
+  height: 1.5px;
+  background: #fff;
+}
+.att-check input:focus-visible + .att-check-box {
+  outline: 2px solid var(--deck-accent, var(--accent));
+  outline-offset: 2px;
+}
+.att-check input:disabled + .att-check-box {
+  opacity: 0.35;
+  cursor: default;
+}
+.att-check input:disabled {
+  cursor: default;
+}
+.att-check-box::after {
+  position: absolute;
+}
+/* 选中行给一点底色，扫一眼就知道哪些会被打包 */
+.att-row.is-selected {
+  background: color-mix(in srgb, var(--deck-accent, var(--accent)) 6%, transparent);
+}
+.att-row.is-selected .att-row-name {
+  color: var(--deck-accent, var(--accent));
+}
+/* 批量操作栏：吸在列表下方，滚动到任意位置都能一键下载 */
+.att-bulk {
+  position: sticky;
+  bottom: 12px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+  padding: 10px 14px;
+  border: 1px solid var(--hairline-soft);
+  border-radius: var(--r-l);
+  background: var(--panel-strong);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  backdrop-filter: blur(14px) saturate(1.2);
+  box-shadow: var(--shadow-2);
+}
+.att-bulk-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+  white-space: nowrap;
+}
+/* 全选框复用行内那套自绘复选框，视觉完全一致 */
+.att-bulk-all .att-check {
+  width: 18px;
+  height: 18px;
+}
+.att-bulk-count {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.75rem;
+  color: var(--ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.att-bulk-btn {
+  flex: none;
+}
+.att-bulk-warn {
+  margin-top: 12px;
+}
+@media (max-width: 640px) {
+  .att-bulk {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+  .att-bulk-count {
+    order: 3;
+    flex: 1 1 100%;
+    white-space: normal;
+  }
+  .att-bulk-btn {
+    margin-left: auto;
+  }
+}
 @media (max-width: 640px) {
   /* 手机一栏：文件行单列，目录分组头行为不变 */
   .att-rows {
