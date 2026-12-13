@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { motion, useReducedMotion, AnimatePresence } from 'motion/react';
 import { useSearchParams } from 'react-router-dom';
 import { practiceQuestions, KIND_META, type PracticeKind } from '../content/practice';
@@ -22,7 +22,7 @@ type Result = 'right' | 'wrong' | 'revealed';
 const SEGMENT = 10;
 
 /** 滚动监听：rAF 节流，返回「视口顶部最近的题目序号」与「是否该出现置顶按钮」 */
-function useScrollProbe(visibleLength: number, listResetKey: string) {
+function useScrollProbe(visibleLength: number) {
   const reduced = useReducedMotion();
   const [state, setState] = useState({ idx: 0, showTop: false });
   useEffect(() => {
@@ -50,16 +50,14 @@ function useScrollProbe(visibleLength: number, listResetKey: string) {
       if (raf) cancelAnimationFrame(raf);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visibleLength, listResetKey, reduced]);
+  }, [visibleLength, reduced]);
   return state;
 }
 
 export default function PracticePage() {
   const reduced = useReducedMotion();
-  const [kind, setKind] = useState<PracticeKind>('single');
   const [results, setResults] = useProgressStore<Result>(STORE_KEY);
   const books = useQuestionBooks('algo');
-  const firstKindRun = useRef(true);
   // 手机竖屏：420 格会占掉一屏半、把第一题推到第二屏——默认收起，按需展开
   const [heatOpen, setHeatOpen] = useState(
     () => typeof window === 'undefined' || !window.matchMedia('(max-width: 720px)').matches,
@@ -79,73 +77,31 @@ export default function PracticePage() {
     return { done, right };
   };
 
-  // 题型选择融在热力图分块标题上：可见列表只由题型决定
-  const visible = useMemo(() => bankOf(kind), [kind]);
+  // 整卷铺开：列表是全库题目（按题库原顺序），左侧热力图只做跳转
+  const visible = practiceQuestions;
 
-  // 热力图点击 → 跨题型时先切题型再跳（声明在锚定 effect 之前）
-  const pendingJump = useRef<string | null>(null);
 
-  // 题型切换：把列表锚到吸顶条之下，避免深滚位置出现「莫名的半张卡」。
-  // 热力图跳转会先切题型再落到具体题，此时跳过锚定，由 pendingJump 接管滚动。
-  useEffect(() => {
-    if (firstKindRun.current) {
-      firstKindRun.current = false;
-      return;
-    }
-    if (pendingJump.current) return;
-    const main = document.querySelector('.pq-main');
-    if (!main) return;
-    const top = main.getBoundingClientRect().top + window.scrollY - 108;
+  // 热力图点击 → 跳到具体题目（全部题目已渲染，直接滚动即可）
+  const jumpToQuestion = (qid: string) => {
+    const el = document.querySelector(`.practice-q[data-qid="${qid}"]`);
+    if (!el) return;
+    const top = el.getBoundingClientRect().top + window.scrollY - 108;
     window.scrollTo({ top: Math.max(0, top), behavior: reduced ? 'auto' : 'smooth' });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kind]);
-
-  // 热力图点击 → 跳到具体题目
-  const jumpToQuestion = (qid: string, k: PracticeKind) => {
-    pendingJump.current = qid;
-    if (kind === k) {
-      // 题型不变时 visible 不重算，直接滚
-      window.setTimeout(() => {
-        const el = document.querySelector(`.practice-q[data-qid="${qid}"]`);
-        if (el) {
-          const top = el.getBoundingClientRect().top + window.scrollY - 108;
-          window.scrollTo({ top: Math.max(0, top), behavior: reduced ? 'auto' : 'smooth' });
-          pendingJump.current = null;
-        }
-      }, 30);
-      return;
-    }
-    setKind(k);
   };
 
-  // visible 更新后执行未完成的跳转
-  useEffect(() => {
-    if (!pendingJump.current) return;
-    const t = window.setTimeout(() => {
-      const id = pendingJump.current;
-      pendingJump.current = null;
-      if (!id) return;
-      const el = document.querySelector(`.practice-q[data-qid="${id}"]`);
-      if (!el) return;
-      const top = el.getBoundingClientRect().top + window.scrollY - 108;
-      window.scrollTo({ top: Math.max(0, top), behavior: reduced ? 'auto' : 'smooth' });
-    }, 80);
-    return () => window.clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visible]);
-
-  // ?s=<题目id> 深链（搜索试题命中跳转）：跨题型先切题型，滚动交给 pendingJump
+  // ?s=<题目id> 深链（搜索试题命中跳转）：题目都在页面上，等排版稳一点再定位
   const [params] = useSearchParams();
   const deepLink = params.get('s');
   useEffect(() => {
     if (!deepLink) return;
-    const q = practiceQuestions.find((x) => x.id === deepLink);
-    if (!q) return;
-    jumpToQuestion(q.id, q.kind);
+    const t = window.setTimeout(() => jumpToQuestion(deepLink), 120);
+    return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [deepLink]);
 
-  const { idx, showTop } = useScrollProbe(visible.length, kind);
+  const { idx, showTop } = useScrollProbe(visible.length);
+  // 滚动到哪一题型，左侧对应分块高亮（点击只是跳转，不切换内容）
+  const activeKind: PracticeKind | null = visible[idx]?.kind ?? null;
 
   const totalDone = practiceQuestions.filter((q) => results[q.id]).length;
   const totalRight = practiceQuestions.filter((q) => results[q.id] === 'right').length;
@@ -256,15 +212,17 @@ export default function PracticePage() {
               </span>
             </p>
             {KINDS.map((k) => {
+              const bank = bankOf(k);
               const c = countFor(k);
               const short = KIND_META[k].label.replace('题', '');
               return (
-                <div key={k} className="pq-heat" data-active={kind === k}>
+                <div key={k} className="pq-heat" data-active={activeKind === k}>
                   <button
                     type="button"
                     className="pq-heat-label"
-                    onClick={() => setKind(k)}
-                    aria-pressed={kind === k}
+                    onClick={() => bank[0] && jumpToQuestion(bank[0].id)}
+                    aria-label={`跳到${short}第 1 题`}
+                    title={`跳到${short}第 1 题`}
                   >
                     <span className="pq-heat-kind">{short}</span>
                     <span>
@@ -285,7 +243,7 @@ export default function PracticePage() {
                           data-state={state}
                           title={`${short} ${Number(q.id.slice(1))} · ${stateText}`}
                           aria-label={`${short} ${Number(q.id.slice(1))} ${stateText}`}
-                          onClick={() => jumpToQuestion(q.id, k)}
+                          onClick={() => jumpToQuestion(q.id)}
                         />
                       );
                     })}
@@ -298,7 +256,7 @@ export default function PracticePage() {
 
         {/* 主列：题目列表 */}
         <div className="pq-main">
-          <div className="pq-list" key={kind}>
+          <div className="pq-list">
             {visible.map((q) => {
               // 讲次分组分隔：按各题主讲次（tag 里最小的讲号）给长列表一个定位锚点
               const d = Math.min(...q.tags.map((t) => t.deck));

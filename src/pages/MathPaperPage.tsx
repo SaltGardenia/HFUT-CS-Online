@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { motion, useReducedMotion, AnimatePresence } from 'motion/react';
 import { Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { MATH_BASE } from '../courses/registry';
@@ -32,12 +32,6 @@ function PaperInner({ paper }: { paper: MathPaper }) {
   const reduced = useReducedMotion();
   const [results, setResults] = useProgressStore<Result>(STORE_KEY);
   const books = useQuestionBooks('math');
-  const [kind, setKind] = useState<MathQuizKind>(
-    () => KINDS.find((k) => paper.questions.some((q) => q.kind === k)) ?? 'fill',
-  );
-  const firstKindRun = useRef(true);
-  const pendingJump = useRef<string | null>(null);
-
   const onResult = (qid: string, r: Result) => {
     setResults((s) => ({ ...s, [qid]: r }));
     books.trackResult(qid, r);
@@ -64,15 +58,17 @@ function PaperInner({ paper }: { paper: MathPaper }) {
     return map;
   }, [paper]);
 
+  // 整卷按原卷大题顺序铺开：左侧热力图只负责跳转，不再按题型裁剪右侧内容
   const visible = useMemo(
     () =>
       paper.sections
         .flatMap((s) => s.questionIds)
-        .map((id) => paper.questions.find((q) => q.id === id)!)
-        .filter((q) => q && q.kind === kind),
-    [paper, kind],
+        .map((id) => paper.questions.find((q) => q.id === id))
+        .filter((q): q is MathPaper['questions'][number] => Boolean(q)),
+    [paper],
   );
 
+  // 每题 → 所在大题的映射（分组渲染与右轨 tooltip 用）
   const sectionOf = useMemo(() => {
     const map = new Map<string, { title: string; no: number }>();
     paper.sections.forEach((s, i) => {
@@ -81,6 +77,7 @@ function PaperInner({ paper }: { paper: MathPaper }) {
     return map;
   }, [paper]);
 
+  // 各大题的题数（分组标题展示用）
   const sectionCounts = useMemo(() => {
     const counts = new Map<number, number>();
     for (const q of visible) {
@@ -90,58 +87,21 @@ function PaperInner({ paper }: { paper: MathPaper }) {
     return counts;
   }, [visible, sectionOf]);
 
-  useEffect(() => {
-    if (firstKindRun.current) {
-      firstKindRun.current = false;
-      return;
-    }
-    if (pendingJump.current) return;
-    const main = document.querySelector('.pq-main');
-    if (!main) return;
-    const top = main.getBoundingClientRect().top + window.scrollY - 108;
+  // 热力图点击 → 跳到具体题目（整卷已全部渲染，直接滚动即可）
+  const jumpToQuestion = (qid: string) => {
+    const el = document.querySelector(`.practice-q[data-qid="${qid}"]`);
+    if (!el) return;
+    const top = el.getBoundingClientRect().top + window.scrollY - 108;
     window.scrollTo({ top: Math.max(0, top), behavior: reduced ? 'auto' : 'smooth' });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kind]);
-
-  const jumpToQuestion = (qid: string, k: MathQuizKind) => {
-    pendingJump.current = qid;
-    if (kind === k) {
-      window.setTimeout(() => {
-        const el = document.querySelector(`.practice-q[data-qid="${qid}"]`);
-        if (el) {
-          const top = el.getBoundingClientRect().top + window.scrollY - 108;
-          window.scrollTo({ top: Math.max(0, top), behavior: reduced ? 'auto' : 'smooth' });
-          pendingJump.current = null;
-        }
-      }, 30);
-      return;
-    }
-    setKind(k);
   };
 
-  useEffect(() => {
-    if (!pendingJump.current) return;
-    const t = window.setTimeout(() => {
-      const id = pendingJump.current;
-      pendingJump.current = null;
-      if (!id) return;
-      const el = document.querySelector(`.practice-q[data-qid="${id}"]`);
-      if (!el) return;
-      const top = el.getBoundingClientRect().top + window.scrollY - 108;
-      window.scrollTo({ top: Math.max(0, top), behavior: reduced ? 'auto' : 'smooth' });
-    }, 80);
-    return () => window.clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visible]);
-
-  // ?s=<题目id> 深链（搜索试题命中跳转）：跨题型先切题型，滚动交给 pendingJump
+  // ?s=<题目id> 深链（搜索试题命中跳转）：题目都在页面上，等排版稳一点再定位
   const [params] = useSearchParams();
   const deepLink = params.get('s');
   useEffect(() => {
     if (!deepLink) return;
-    const q = paper.questions.find((x) => x.id === deepLink);
-    if (!q) return;
-    jumpToQuestion(q.id, q.kind);
+    const t = window.setTimeout(() => jumpToQuestion(deepLink), 120);
+    return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [deepLink, paper.id]);
 
@@ -195,6 +155,8 @@ function PaperInner({ paper }: { paper: MathPaper }) {
   const activeSeg = Math.min(Math.floor(idx / SEGMENT), Math.max(0, segmentCount - 1));
   const segSection = (k: number) => sectionOf.get(visible[k * SEGMENT]?.id ?? '')?.no ?? 0;
   const heatKinds = KINDS.filter((k) => bankOf(k).length > 0);
+  // 滚动到哪一题型，左侧对应分块高亮（点击只是跳转，不切换内容）
+  const activeKind: MathQuizKind | null = visible[idx]?.kind ?? null;
 
   // 知识点标签跳转：章号 → /math/chapter/chN?s=sec；标签沿用课程主题色
   const tagNav = (t: MathTag) => ({
@@ -207,7 +169,7 @@ function PaperInner({ paper }: { paper: MathPaper }) {
       <h1>{paper.title}</h1>
       <div className="lede">
         <p>
-          {paper.source} · 共 {total} 题 · 参考答案：{paper.answerSource}。左侧热力图可切换题型、点击格子跳到具体题；
+          {paper.source} · 共 {total} 题 · 参考答案：{paper.answerSource}。左侧热力图只做跳转、点击格子跳到具体题，整卷题目全部铺开；
           每题附知识点标签，点击跳转课件对应位置。
         </p>
       </div>
@@ -242,15 +204,18 @@ function PaperInner({ paper }: { paper: MathPaper }) {
       </div>
 
       <div className="pq-layout">
-        {/* 左栏：热力图即总览+导航——分块标题就是题型切换，格子里是每一题 */}
+        {/* 左栏：热力图即总览+导航——分块按题型，格子里是每一题；点击只跳转，右侧始终整卷铺开 */}
         <aside className="pq-rail" aria-label="题型与进度热力图">
           <div className="pq-heatblock">
             {heatKinds.map((k) => {
+              const bank = bankOf(k);
               const c = countFor(k);
               const short = MATH_KIND_LABEL[k];
               return (
-                <div key={k} className="pq-heat" data-active={kind === k}>
-                  <button type="button" className="pq-heat-label" onClick={() => setKind(k)} aria-pressed={kind === k}>
+                <div key={k} className="pq-heat" data-active={activeKind === k}>
+                  <button type="button" className="pq-heat-label" onClick={() => bank[0] && jumpToQuestion(bank[0].id)}
+                    aria-label={`跳到${short}第 1 题`}
+                    title={`跳到${short}第 1 题`}>
                     <span className="pq-heat-kind">{short}</span>
                     <span>
                       {c.done}/{bankOf(k).length}
@@ -270,7 +235,7 @@ function PaperInner({ paper }: { paper: MathPaper }) {
                           data-state={state}
                           title={`${labelOf.get(q.id) ?? ''} · ${stateText}`}
                           aria-label={`${labelOf.get(q.id) ?? ''} ${stateText}`}
-                          onClick={() => jumpToQuestion(q.id, k)}
+                          onClick={() => jumpToQuestion(q.id)}
                         />
                       );
                     })}
@@ -283,7 +248,7 @@ function PaperInner({ paper }: { paper: MathPaper }) {
 
         {/* 主列：题目列表（按原卷大题分组） */}
         <div className="pq-main">
-          <div className="pq-list" key={kind}>
+          <div className="pq-list">
             {visible.map((q) => {
               const sec = sectionOf.get(q.id);
               const showHead = sec !== undefined && sec.no !== lastSection;
@@ -292,7 +257,7 @@ function PaperInner({ paper }: { paper: MathPaper }) {
                 <Fragment key={q.id}>
                   {showHead && sec && (
                     <p className="pq-group-h" data-deck="math">
-                      <b className="pq-group-no">{MATH_KIND_LABEL[kind]}</b>
+                      <b className="pq-group-no">{MATH_KIND_LABEL[q.kind]}</b>
                       {sec.title} · {sectionCounts.get(sec.no) ?? 0} 题
                     </p>
                   )}

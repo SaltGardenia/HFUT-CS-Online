@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { motion, useReducedMotion, AnimatePresence } from 'motion/react';
 import type {
   CourseConfig,
@@ -36,11 +36,6 @@ export default function CoursePaperView({
   const reduced = useReducedMotion();
   const [results, setResults] = useProgressStore<Result>(config.storeKey);
   const books = useQuestionBooks(config.base.replace(/^\//, ''));
-  const [kind, setKind] = useState<CourseQuizKind>(
-    () => KINDS.find((k) => paper.questions.some((q) => q.kind === k)) ?? 'fill',
-  );
-  const firstKindRun = useRef(true);
-  const pendingJump = useRef<string | null>(null);
 
   const onResult = (qid: string, r: Result) => {
     setResults((s) => ({ ...s, [qid]: r }));
@@ -68,13 +63,14 @@ export default function CoursePaperView({
     return map;
   }, [paper, config]);
 
+  // 整卷按原卷大题顺序铺开：左侧热力图只负责跳转，不再按题型裁剪右侧内容
   const visible = useMemo(
     () =>
       paper.sections
         .flatMap((s) => s.questionIds)
-        .map((id) => paper.questions.find((q) => q.id === id)!)
-        .filter((q) => q && q.kind === kind),
-    [paper, kind],
+        .map((id) => paper.questions.find((q) => q.id === id))
+        .filter((q): q is CourseQuestion => Boolean(q)),
+    [paper],
   );
 
   const sectionOf = useMemo(() => {
@@ -94,49 +90,13 @@ export default function CoursePaperView({
     return counts;
   }, [visible, sectionOf]);
 
-  useEffect(() => {
-    if (firstKindRun.current) {
-      firstKindRun.current = false;
-      return;
-    }
-    if (pendingJump.current) return;
-    const main = document.querySelector('.pq-main');
-    if (!main) return;
-    const top = main.getBoundingClientRect().top + window.scrollY - 108;
+  // 热力图点击 → 跳到具体题目（整卷已全部渲染，直接滚动即可）
+  const jumpToQuestion = (qid: string) => {
+    const el = document.querySelector(`.practice-q[data-qid="${qid}"]`);
+    if (!el) return;
+    const top = el.getBoundingClientRect().top + window.scrollY - 108;
     window.scrollTo({ top: Math.max(0, top), behavior: reduced ? 'auto' : 'smooth' });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kind]);
-
-  const jumpToQuestion = (qid: string, k: CourseQuizKind) => {
-    pendingJump.current = qid;
-    if (kind === k) {
-      window.setTimeout(() => {
-        const el = document.querySelector(`.practice-q[data-qid="${qid}"]`);
-        if (el) {
-          const top = el.getBoundingClientRect().top + window.scrollY - 108;
-          window.scrollTo({ top: Math.max(0, top), behavior: reduced ? 'auto' : 'smooth' });
-          pendingJump.current = null;
-        }
-      }, 30);
-      return;
-    }
-    setKind(k);
   };
-
-  useEffect(() => {
-    if (!pendingJump.current) return;
-    const t = window.setTimeout(() => {
-      const id = pendingJump.current;
-      pendingJump.current = null;
-      if (!id) return;
-      const el = document.querySelector(`.practice-q[data-qid="${id}"]`);
-      if (!el) return;
-      const top = el.getBoundingClientRect().top + window.scrollY - 108;
-      window.scrollTo({ top: Math.max(0, top), behavior: reduced ? 'auto' : 'smooth' });
-    }, 80);
-    return () => window.clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visible]);
 
   const [probe, setProbe] = useState({ idx: 0, showTop: false });
   useEffect(() => {
@@ -188,6 +148,8 @@ export default function CoursePaperView({
   const activeSeg = Math.min(Math.floor(idx / SEGMENT), Math.max(0, segmentCount - 1));
   const segSection = (k: number) => sectionOf.get(visible[k * SEGMENT]?.id ?? '')?.no ?? 0;
   const heatKinds = KINDS.filter((k) => bankOf(k).length > 0);
+  // 滚动到哪一题型，左侧对应分块高亮（点击只是跳转，不切换内容）
+  const activeKind: CourseQuizKind | null = visible[idx]?.kind ?? null;
 
   // 知识点标签跳转：章序号 → /base/chapter/{chapterId}?s=sec
   const tagNav = (t: PracticeTag) => {
@@ -206,7 +168,7 @@ export default function CoursePaperView({
       {config.singlePaperDirect && <BookCards base={config.base} course={config.base.replace(/^\/+/, '')} />}
       <div className="lede">
         <p>
-          {paper.source} · 共 {total} 题 · 参考答案：{paper.answerSource}。左侧热力图可切换题型、点击格子跳到具体题；
+          {paper.source} · 共 {total} 题 · 参考答案：{paper.answerSource}。左侧热力图只做跳转、点击格子跳到具体题，整卷题目全部铺开；
           每题附知识点标签，点击跳转课件对应位置。
         </p>
       </div>
@@ -249,14 +211,17 @@ export default function CoursePaperView({
       </div>
 
       <div className="pq-layout">
-        {/* 左栏：热力图即总览+导航——分块标题就是题型切换，格子里是每一题 */}
+        {/* 左栏：热力图即总览+导航——分块按题型，格子里是每一题；点击只跳转，右侧始终整卷铺开 */}
         <aside className="pq-rail" aria-label="题型与进度热力图">
           <div className="pq-heatblock">
             {heatKinds.map((k) => {
+              const bank = bankOf(k);
               const c = countFor(k);
               return (
-                <div key={k} className="pq-heat" data-active={kind === k}>
-                  <button type="button" className="pq-heat-label" onClick={() => setKind(k)} aria-pressed={kind === k}>
+                <div key={k} className="pq-heat" data-active={activeKind === k}>
+                  <button type="button" className="pq-heat-label" onClick={() => bank[0] && jumpToQuestion(bank[0].id)}
+                    aria-label={`跳到${config.kindLabel[k]}第 1 题`}
+                    title={`跳到${config.kindLabel[k]}第 1 题`}>
                     <span className="pq-heat-kind">{config.kindLabel[k]}</span>
                     <span>
                       {c.done}/{bankOf(k).length}
@@ -276,7 +241,7 @@ export default function CoursePaperView({
                           data-state={state}
                           title={`${labelOf.get(q.id) ?? ''} · ${stateText}`}
                           aria-label={`${labelOf.get(q.id) ?? ''} ${stateText}`}
-                          onClick={() => jumpToQuestion(q.id, k)}
+                          onClick={() => jumpToQuestion(q.id)}
                         />
                       );
                     })}
@@ -289,7 +254,7 @@ export default function CoursePaperView({
 
         {/* 主列：题目列表（按原卷大题分组） */}
         <div className="pq-main">
-          <div className="pq-list" key={kind}>
+          <div className="pq-list">
             {visible.map((q: CourseQuestion) => {
               const sec = sectionOf.get(q.id);
               const showHead = sec !== undefined && sec.no !== lastSection;
@@ -298,7 +263,7 @@ export default function CoursePaperView({
                 <Fragment key={q.id}>
                   {showHead && sec && (
                     <p className="pq-group-h" data-deck={config.deckKey}>
-                      <b className="pq-group-no">{config.kindLabel[kind]}</b>
+                      <b className="pq-group-no">{config.kindLabel[q.kind]}</b>
                       {sec.title} · {sectionCounts.get(sec.no) ?? 0} 题
                     </p>
                   )}
