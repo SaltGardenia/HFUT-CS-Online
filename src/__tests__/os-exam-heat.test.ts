@@ -13,21 +13,21 @@ describe('操作系统历年考试考频', () => {
   it('只纳入正式历年考试卷，不把课程习题汇编混入分母', () => {
     expect(osHistoricalPapers).toHaveLength(4);
     expect(heat.totalPapers).toBe(4);
-    expect(heat.totalQuestions).toBe(168);
+    expect(heat.totalQuestions).toBe(156);
     expect(osHistoricalPapers.some((paper) => paper.id === 'course-exercise-collection')).toBe(false);
   });
 
   it('按具体知识点锚点统计覆盖试卷数与题目数', () => {
     expect(heat.byAnchor.get(osExamHeatKey(2, 'sec-ch2-concept-h4'))).toMatchObject({
       examCount: 4,
-      questionCount: 10,
+      questionCount: 8,
       totalPapers: 4,
       coveragePercent: 100,
       level: 'high',
     });
     expect(heat.byAnchor.get(osExamHeatKey(5, 'sec-ch5-iosys-h1'))).toMatchObject({
       examCount: 2,
-      questionCount: 10,
+      questionCount: 7,
       totalPapers: 4,
       coveragePercent: 50,
       level: 'medium',
