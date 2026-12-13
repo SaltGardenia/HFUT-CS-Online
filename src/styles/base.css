@@ -3381,17 +3381,11 @@ pre.code .cl-code:empty + .cl-com {
 .pq-heat-label:hover {
   color: var(--ink);
 }
+/* 当前题型只用加粗与深色文字标出，不给下划线：
+   计网等按大题分块的页面没有「当前题型」，带下划线会和它们不一致 */
 .pq-heat[data-active='true'] .pq-heat-label {
   color: var(--ink);
   font-weight: 700;
-}
-/* 当前题型：标题下加短下划线 */
-.pq-heat-kind {
-  border-bottom: 1.5px solid transparent;
-  padding-bottom: 1px;
-}
-.pq-heat[data-active='true'] .pq-heat-kind {
-  border-bottom-color: var(--ink);
 }
 .pq-heat-grid {
   display: flex;

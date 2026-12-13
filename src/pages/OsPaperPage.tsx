@@ -262,8 +262,8 @@ function PaperInner({ paper }: { paper: OsPaper }) {
       <h1>{paper.title}</h1>
       <div className="lede">
         <p>
-          {paper.source} · 共 {total} 题 · 参考答案：{paper.answerSource}。左侧热力图可切换题型、点击格子跳到具体题；
-          每题附知识点标签，点击跳转课件对应位置；整卷题目全部铺开，左侧只做跳转。
+          {paper.source} · 共 {total} 题 · 参考答案：{paper.answerSource}。左侧热力图只做跳转、点击格子跳到具体题，整卷题目全部铺开；
+          每题附知识点标签，点击跳转课件对应位置。
         </p>
       </div>
 
