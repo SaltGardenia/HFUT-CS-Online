@@ -8,6 +8,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import Sections from '../components/Sections';
 import PracticeCard from '../components/practice/PracticeCard';
+import { parseFillAnswer } from '../lib/quizFill';
 import { osChapters, osPapers, osAllQuestions } from '../content/os';
 
 const ENTITY_RE = /&(#x?[0-9a-fA-F]+|[a-zA-Z][a-zA-Z0-9]*);/;
@@ -24,11 +25,11 @@ const EXPECT_SECTIONS: Record<string, number> = {
   ch8: 7,
 };
 
-/** 试卷题量契约（与原始卷对齐；填空按空拆分计；精品课程习题卷已去重） */
+/** 试卷题量契约（与原卷题号对齐；多空填空合并为一题；精品课程习题卷已去重） */
 const EXPECT_PAPER_COUNT: Record<string, number> = {
   'ac-2022a': 33,
-  'b-2022': 50,
-  'xc-2022a': 52,
+  'b-2022': 45,
+  'xc-2022a': 45,
   'b-2021': 33,
   'course-exercise-collection': 75,
 };
@@ -174,6 +175,37 @@ describe('操作系统试卷题库', () => {
     }
     expect(ids.has('p5-1-s2')).toBe(true);
     expect(course?.questions.length).toBe(75);
+  });
+
+  it('原卷中的多空填空题合并为一张题卡，答案按空位顺序分组', () => {
+    const cases = [
+      { paper: 'b-2022', id: 'p2-f14', answers: [['块号', '磁盘块号'], ['空闲块数', '空闲盘块数']], oldIds: ['p2-f14-1', 'p2-f14-2'] },
+      { paper: 'b-2022', id: 'p2-f16', answers: [['通道'], ['输入输出处理机']], oldIds: ['p2-f16-1', 'p2-f16-2'] },
+      { paper: 'b-2022', id: 'p2-f17', answers: [['数据块'], ['进程控制块', 'PCB']], oldIds: ['p2-f17-1', 'p2-f17-2'] },
+      { paper: 'b-2022', id: 'p2-f20', answers: [['文件'], ['控制'], ['管理']], oldIds: ['p2-f20-1', 'p2-f20-2', 'p2-f20-3'] },
+      { paper: 'xc-2022a', id: 'p3-f13', answers: [['通道'], ['输入输出处理机']], oldIds: ['p3-f13-1', 'p3-f13-2'] },
+      { paper: 'xc-2022a', id: 'p3-f14', answers: [['设备'], ['特殊事件']], oldIds: ['p3-f14-1', 'p3-f14-2'] },
+      { paper: 'xc-2022a', id: 'p3-f15', answers: [['在有限时间内得到所需全部资源', '按某种进程顺序执行并满足各自最大需求'], ['死锁']], oldIds: ['p3-f15-1', 'p3-f15-2'] },
+      { paper: 'xc-2022a', id: 'p3-f16', answers: [['磁盘的输入井'], ['磁盘的输出井']], oldIds: ['p3-f16-1', 'p3-f16-2'] },
+      { paper: 'xc-2022a', id: 'p3-f17', answers: [['建立文件', '创建文件'], ['关闭文件']], oldIds: ['p3-f17-1', 'p3-f17-2'] },
+      { paper: 'xc-2022a', id: 'p3-f18', answers: [['系统进程'], ['用户进程']], oldIds: ['p3-f18-1', 'p3-f18-2'] },
+      { paper: 'xc-2022a', id: 'p3-f20', answers: [['信箱说明'], ['信箱体']], oldIds: ['p3-f20-1', 'p3-f20-2'] },
+    ];
+
+    for (const item of cases) {
+      const paper = osPapers.find((entry) => entry.id === item.paper);
+      const question = paper?.questions.find((entry) => entry.id === item.id);
+      expect(question, item.id).toBeDefined();
+      if (!paper || !question) continue;
+
+      expect(question.kind, item.id).toBe('fill');
+      expect(question.question.match(/_{3,}/g) ?? [], item.id).toHaveLength(item.answers.length);
+      expect(parseFillAnswer(question.answer, question.question), item.id).toEqual(item.answers);
+      for (const oldId of item.oldIds) {
+        expect(paper.questions.some((entry) => entry.id === oldId), oldId).toBe(false);
+        expect(paper.sections.flatMap((section) => section.questionIds), oldId).not.toContain(oldId);
+      }
+    }
   });
 
   it('题目 id 全库唯一；新习题资料卷的编号包含习题组序号', () => {

@@ -24,7 +24,7 @@ export interface OsQuestion {
   options?: string[];
   /**
    * 答案原文：single 'A'；multi 'A、C'；judge '对'/'错'；
-   * fill 文本（可用全角「｜」分隔多个可接受写法）；essay 参考答案（HTML，不判分）
+   * fill 文本：单空等价写法用「｜」分隔；多空按题干顺序用「；」分隔各空，每空内部可用「｜」分隔等价写法；essay 参考答案（HTML，不判分）
    */
   answer: string;
   /** 解析 HTML */

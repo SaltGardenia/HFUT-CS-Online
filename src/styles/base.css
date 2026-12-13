@@ -2724,6 +2724,17 @@ pre.code .cl-code:empty + .cl-com {
   gap: 8px;
   margin: 4px 0 8px;
 }
+.quiz-fill-fields {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+.quiz-fill-fields input {
+  flex: 1 1 180px;
+  max-width: 320px;
+}
 /* 窄屏：输入框可收缩、按钮不压缩，避免「检查 / 显示答案」被挤成竖排 */
 .quiz-fill input { min-width: 0; }
 .quiz-fill .btn { flex: none; white-space: nowrap; }
