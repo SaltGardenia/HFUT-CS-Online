@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import OsPaperPage from '../pages/OsPaperPage';
-import { osPapers, OS_KIND_LABEL } from '../content/os';
+import { osPapers } from '../content/os';
 
 const paper = osPapers.find((p) => p.id === 'ac-2022a')!;
 
@@ -46,14 +46,10 @@ const show = () => {
     </MemoryRouter>,
   );
   const cards = () => [...view.container.querySelectorAll<HTMLElement>('.practice-q[data-qid]')];
-  const heat = (kind: keyof typeof OS_KIND_LABEL) => {
-    const label = OS_KIND_LABEL[kind];
-    const block = [...view.container.querySelectorAll<HTMLElement>('.pq-heat')].find(
-      (el) => el.querySelector('.pq-heat-kind')?.textContent === label,
-    );
-    return block!;
-  };
-  return { view, cards, heat };
+  const blocks = () => [...view.container.querySelectorAll<HTMLElement>('.pq-heat')];
+  /** 按分块下标取：左侧现在按原卷大题分块，不再按题型名找 */
+  const heat = (i: number) => blocks()[i]!;
+  return { view, cards, heat, blocks };
 };
 
 describe('操作系统试卷页：整卷铺开，左侧只做跳转', () => {
@@ -64,11 +60,11 @@ describe('操作系统试卷页：整卷铺开，左侧只做跳转', () => {
   });
 
   it('点击左侧题型标题只滚动，右侧题目集合保持不变', () => {
-    const { cards, heat } = show();
+    const { cards, heat, blocks } = show();
     const before = cards().map((c) => c.dataset.qid);
 
-    // 点「简答题」分块标题：以前会把右侧换成只剩简答题
-    const label = heat('essay').querySelector<HTMLButtonElement>('.pq-heat-label')!;
+    // 点最后一个分块（问答题）：以前会把右侧换成只剩那一类
+    const label = heat(blocks().length - 1).querySelector<HTMLButtonElement>('.pq-heat-label')!;
     fireEvent.click(label);
 
     const after = cards().map((c) => c.dataset.qid);
@@ -77,9 +73,9 @@ describe('操作系统试卷页：整卷铺开，左侧只做跳转', () => {
   });
 
   it('点击左侧格子也不裁剪右侧，只定位到该题', () => {
-    const { cards, heat } = show();
+    const { cards, heat, blocks } = show();
     const before = cards().length;
-    const cell = heat('essay').querySelector<HTMLButtonElement>('.pq-heat-cell')!;
+    const cell = heat(blocks().length - 1).querySelector<HTMLButtonElement>('.pq-heat-cell')!;
     fireEvent.click(cell);
     expect(cards()).toHaveLength(before);
   });

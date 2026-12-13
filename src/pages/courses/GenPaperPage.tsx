@@ -8,6 +8,7 @@ import ClearProgress from '../../components/practice/ClearProgress';
 import { clearProgress, useProgressStore } from '../../lib/sync';
 import { useQuestionBooks } from '../../lib/questionBooks';
 import { MotionTopButton, scrollToTop, TOP_BUTTON_SHOW_AT } from '../../components/TopButton';
+import { blockStats, buildHeatBlocks } from '../../lib/paperHeatBlocks';
 
 /** 作答结果的持久化 key（每门课独立，避免跨课串数据） */
 interface Props {
@@ -19,9 +20,6 @@ type Result = 'right' | 'wrong' | 'revealed';
 
 /** 右侧进度轨 / 吸顶摘要的分段大小（与算法课练习页一致） */
 const SEGMENT = 10;
-
-/** 题型固定顺序（与热力图分块一一对应） */
-const KINDS: GenQuizKind[] = ['single', 'multi', 'judge', 'fill', 'essay'];
 
 export default function GenPaperPage({ spec, storeKey }: Props) {
   const { paperId } = useParams();
@@ -37,15 +35,6 @@ function PaperInner({ paper, spec, storeKey }: { paper: GenPaper; spec: CourseSp
   const onResult = (qid: string, r: Result) => {
     setResults((s) => ({ ...s, [qid]: r }));
     books.trackResult(qid, r);
-  };
-
-  const bankOf = (k: GenQuizKind) => paper.questions.filter((q) => q.kind === k);
-
-  const countFor = (k: GenQuizKind) => {
-    const bank = bankOf(k);
-    const done = bank.filter((q) => results[q.id]).length;
-    const right = bank.filter((q) => results[q.id] === 'right').length;
-    return { done, right };
   };
 
   // 整卷按原卷大题顺序铺开：左侧热力图只负责跳转，不再按题型裁剪右侧内容
@@ -139,14 +128,24 @@ function PaperInner({ paper, spec, storeKey }: { paper: GenPaper; spec: CourseSp
     const top = el.getBoundingClientRect().top + window.scrollY - 108;
     window.scrollTo({ top: Math.max(0, top), behavior: reduced ? 'auto' : 'smooth' });
   };
-
   const segmentCount = Math.ceil(visible.length / SEGMENT);
   const activeSeg = Math.min(Math.floor(idx / SEGMENT), Math.max(0, segmentCount - 1));
   const segSection = (k: number) => sectionOf.get(visible[k * SEGMENT]?.id ?? '')?.no ?? 0;
 
-  const heatKinds = KINDS.filter((k) => bankOf(k).length > 0);
-  // 滚动到哪一题型，左侧对应分块高亮（点击只是跳转，不切换内容）
-  const activeKind: GenQuizKind | null = visible[idx]?.kind ?? null;
+  // 左侧按原卷大题分块，与右侧分组逐块对应（顺序、名称都跟着原卷走）
+  const heatBlocks = useMemo(
+    () =>
+      buildHeatBlocks(
+        paper.sections,
+        (qid) => paper.questions.find((q) => q.id === qid),
+        (q) => q.kind,
+        (k) => GEN_KIND_LABEL[k as GenQuizKind],
+      ),
+    [paper],
+  );
+  // 滚动到哪一大题，左侧对应分块高亮（点击只是跳转，不切换内容）
+  const currentQid = visible[idx]?.id ?? null;
+  const activeBlockKey = heatBlocks.find((b) => b.questions.some((q) => q.id === currentQid))?.key ?? null;
 
   // 知识点标签跳转：章号 → <base>/deck/deckN?s=secId
   const tagNav = (t: GenTag) => ({
@@ -194,29 +193,27 @@ function PaperInner({ paper, spec, storeKey }: { paper: GenPaper; spec: CourseSp
       </div>
 
       <div className="pq-layout">
-        <aside className="pq-rail" aria-label="题型与进度热力图">
+        <aside className="pq-rail" aria-label="大题与进度热力图">
           <div className="pq-heatblock">
-            {heatKinds.map((k) => {
-              const bank = bankOf(k);
-              const c = countFor(k);
-              const short = GEN_KIND_LABEL[k];
+            {heatBlocks.map((block) => {
+              const { done: bDone, total: bTotal } = blockStats(block.questions, (q) => results[q.id]);
               return (
-                <div key={k} className="pq-heat" data-active={activeKind === k}>
-                  <button type="button" className="pq-heat-label" onClick={() => bank[0] && jumpToQuestion(bank[0].id)}
-                    aria-label={`跳到${short}第 1 题`}
-                    title={`跳到${short}第 1 题`}>
-                    <span className="pq-heat-kind">{short}</span>
+                <div key={block.key} className="pq-heat" data-active={activeBlockKey === block.key}>
+                  <button type="button" className="pq-heat-label" onClick={() => block.questions[0] && jumpToQuestion(block.questions[0].id)}
+                    aria-label={`跳到${block.label}第 1 题`}
+                    title={block.tip}>
+                    <span className="pq-heat-kind">{block.label}</span>
                     <span>
-                      {c.done}/{bankOf(k).length}
+                      {bDone}/{bTotal}
                     </span>
                   </button>
                   <div className="pq-heat-grid">
-                    {bankOf(k).map((q, qi) => {
+                    {block.questions.map((q, qi) => {
                       const r = results[q.id];
                       const state = r ?? 'none';
                       const stateText =
                         r === 'right' ? '已答对' : r === 'wrong' ? '已答错' : r === 'revealed' ? '已看答案' : '未作答';
-                      const label = q.label ?? `${short} ${qi + 1}`;
+                      const label = q.label ?? `${block.label} ${qi + 1}`;
                       return (
                         <button
                           key={q.id}

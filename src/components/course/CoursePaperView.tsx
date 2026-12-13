@@ -16,14 +16,12 @@ import { clearProgress, useProgressStore } from '../../lib/sync';
 import { useQuestionBooks } from '../../lib/questionBooks';
 import PracticeExportActions from '../practice/PracticeExportActions';
 import { MotionTopButton, scrollToTop, TOP_BUTTON_SHOW_AT } from '../../components/TopButton';
+import { blockStats, buildHeatBlocks } from '../../lib/paperHeatBlocks';
 
 type Result = 'right' | 'wrong' | 'revealed';
 
 /** 右侧进度轨 / 吸顶摘要的分段大小（与其它课程练习页一致） */
 const SEGMENT = 10;
-
-/** 题型固定顺序（与热力图分块一一对应） */
-const KINDS: CourseQuizKind[] = ['single', 'multi', 'judge', 'fill', 'essay'];
 
 /** 通用答题页：左侧题型热力图 + 右侧答题区，每题带可跳转的知识点标签 */
 export default function CoursePaperView({
@@ -40,15 +38,6 @@ export default function CoursePaperView({
   const onResult = (qid: string, r: Result) => {
     setResults((s) => ({ ...s, [qid]: r }));
     books.trackResult(qid, r);
-  };
-
-  const bankOf = (k: CourseQuizKind) => paper.questions.filter((q) => q.kind === k);
-
-  const countFor = (k: CourseQuizKind) => {
-    const bank = bankOf(k);
-    const done = bank.filter((q) => results[q.id]).length;
-    const right = bank.filter((q) => results[q.id] === 'right').length;
-    return { done, right };
   };
 
   /** 题卡序号：按同题型内的原卷顺序 */
@@ -97,7 +86,6 @@ export default function CoursePaperView({
     const top = el.getBoundingClientRect().top + window.scrollY - 108;
     window.scrollTo({ top: Math.max(0, top), behavior: reduced ? 'auto' : 'smooth' });
   };
-
   const [probe, setProbe] = useState({ idx: 0, showTop: false });
   useEffect(() => {
     let raf = 0;
@@ -143,13 +131,23 @@ export default function CoursePaperView({
     const top = el.getBoundingClientRect().top + window.scrollY - 108;
     window.scrollTo({ top: Math.max(0, top), behavior: reduced ? 'auto' : 'smooth' });
   };
-
   const segmentCount = Math.ceil(visible.length / SEGMENT);
   const activeSeg = Math.min(Math.floor(idx / SEGMENT), Math.max(0, segmentCount - 1));
   const segSection = (k: number) => sectionOf.get(visible[k * SEGMENT]?.id ?? '')?.no ?? 0;
-  const heatKinds = KINDS.filter((k) => bankOf(k).length > 0);
-  // 滚动到哪一题型，左侧对应分块高亮（点击只是跳转，不切换内容）
-  const activeKind: CourseQuizKind | null = visible[idx]?.kind ?? null;
+  // 左侧按原卷大题分块，与右侧分组逐块对应（顺序、名称都跟着原卷走）
+  const heatBlocks = useMemo(
+    () =>
+      buildHeatBlocks(
+        paper.sections,
+        (qid) => paper.questions.find((q) => q.id === qid),
+        (q) => q.kind,
+        (k) => config.kindLabel[k as CourseQuizKind],
+      ),
+    [paper],
+  );
+  // 滚动到哪一大题，左侧对应分块高亮（点击只是跳转，不切换内容）
+  const currentQid = visible[idx]?.id ?? null;
+  const activeBlockKey = heatBlocks.find((b) => b.questions.some((q) => q.id === currentQid))?.key ?? null;
 
   // 知识点标签跳转：章序号 → /base/chapter/{chapterId}?s=sec
   const tagNav = (t: PracticeTag) => {
@@ -159,7 +157,6 @@ export default function CoursePaperView({
       tip: `跳转到 ${target?.no ?? `第 ${t.deck} 章`} · ${config.tagSections[t.deck]?.[t.sec] ?? t.text}`,
     };
   };
-
   const deckMeta = useMemo(() => shellDeckMeta(config), [config]);
 
   return (
@@ -211,24 +208,23 @@ export default function CoursePaperView({
       </div>
 
       <div className="pq-layout">
-        {/* 左栏：热力图即总览+导航——分块按题型，格子里是每一题；点击只跳转，右侧始终整卷铺开 */}
-        <aside className="pq-rail" aria-label="题型与进度热力图">
+        {/* 左栏：热力图即总览+导航——按原卷大题分块，与右侧分组逐块对应；点击只跳转 */}
+        <aside className="pq-rail" aria-label="大题与进度热力图">
           <div className="pq-heatblock">
-            {heatKinds.map((k) => {
-              const bank = bankOf(k);
-              const c = countFor(k);
+            {heatBlocks.map((block) => {
+              const { done: bDone, total: bTotal } = blockStats(block.questions, (q) => results[q.id]);
               return (
-                <div key={k} className="pq-heat" data-active={activeKind === k}>
-                  <button type="button" className="pq-heat-label" onClick={() => bank[0] && jumpToQuestion(bank[0].id)}
-                    aria-label={`跳到${config.kindLabel[k]}第 1 题`}
-                    title={`跳到${config.kindLabel[k]}第 1 题`}>
-                    <span className="pq-heat-kind">{config.kindLabel[k]}</span>
+                <div key={block.key} className="pq-heat" data-active={activeBlockKey === block.key}>
+                  <button type="button" className="pq-heat-label" onClick={() => block.questions[0] && jumpToQuestion(block.questions[0].id)}
+                    aria-label={`跳到${block.label}第 1 题`}
+                    title={block.tip}>
+                    <span className="pq-heat-kind">{block.label}</span>
                     <span>
-                      {c.done}/{bankOf(k).length}
+                      {bDone}/{bTotal}
                     </span>
                   </button>
                   <div className="pq-heat-grid">
-                    {bankOf(k).map((q) => {
+                    {block.questions.map((q) => {
                       const r = results[q.id];
                       const state = r ?? 'none';
                       const stateText =

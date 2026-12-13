@@ -12,6 +12,7 @@ import { clearProgress, useProgressStore } from '../lib/sync';
 import { setQMark } from '../lib/sync/local';
 import { useQuestionBooks } from '../lib/questionBooks';
 import { MotionTopButton, scrollToTop, TOP_BUTTON_SHOW_AT } from '../components/TopButton';
+import { blockStats, buildHeatBlocks } from '../lib/paperHeatBlocks';
 
 /** 作答结果的持久化 key（OS 课程独立于算法课的进度存储） */
 const STORE_KEY = 'os-practice-progress-v1';
@@ -34,9 +35,6 @@ const LEGACY_FILL_MERGES = [
 
 /** 右侧进度轨 / 吸顶摘要的分段大小（与算法课练习页一致） */
 const SEGMENT = 10;
-
-/** 题型固定顺序（与热力图分块一一对应） */
-const KINDS: OsQuizKind[] = ['single', 'multi', 'judge', 'fill', 'essay'];
 
 /** 题卡序号文案：从题目 id 解出原卷编号（p2-f14-1 → 填空 14-1） */
 function questionHistoryTitle(paperTitle: string, qid: string, kind: OsQuizKind): string {
@@ -125,19 +123,10 @@ function PaperInner({ paper }: { paper: OsPaper }) {
     books.trackResult(qid, r);
   };
 
-  const bankOf = (k: OsQuizKind) => paper.questions.filter((q) => q.kind === k);
-
   // 旧版曾将部分有争议题目计入正误；改为不计分后，只保留其「已看原卷答案」状态。
   const resultFor = (q: OsPaper['questions'][number]): Result | undefined => {
     const value = results[q.id];
     return q.ungraded && value !== 'revealed' ? undefined : value;
-  };
-
-  const countFor = (k: OsQuizKind) => {
-    const bank = bankOf(k);
-    const done = bank.filter((q) => resultFor(q)).length;
-    const right = bank.filter((q) => !q.ungraded && resultFor(q) === 'right').length;
-    return { done, right };
   };
 
   // 整卷按原卷大题顺序铺开：左侧热力图只负责跳转，不再按题型裁剪右侧内容
@@ -234,14 +223,24 @@ function PaperInner({ paper }: { paper: OsPaper }) {
     const top = el.getBoundingClientRect().top + window.scrollY - 108;
     window.scrollTo({ top: Math.max(0, top), behavior: reduced ? 'auto' : 'smooth' });
   };
-
   const segmentCount = Math.ceil(visible.length / SEGMENT);
   const activeSeg = Math.min(Math.floor(idx / SEGMENT), Math.max(0, segmentCount - 1));
   const segSection = (k: number) => sectionOf.get(visible[k * SEGMENT]?.id ?? '')?.no ?? 0;
 
-  const heatKinds = KINDS.filter((k) => bankOf(k).length > 0);
-  // 滚动到哪一题型，左侧对应分块高亮（点击只是跳转，不切换内容）
-  const activeKind: OsQuizKind | null = visible[idx]?.kind ?? null;
+  // 左侧按原卷大题分块，与右侧分组逐块对应（顺序、名称都跟着原卷走）
+  const heatBlocks = useMemo(
+    () =>
+      buildHeatBlocks(
+        paper.sections,
+        (qid) => paper.questions.find((q) => q.id === qid),
+        (q) => q.kind,
+        (k) => OS_KIND_LABEL[k as OsQuizKind],
+      ),
+    [paper],
+  );
+  // 滚动到哪一大题，左侧对应分块高亮（点击只是跳转，不切换内容）
+  const currentQid = visible[idx]?.id ?? null;
+  const activeBlockKey = heatBlocks.find((b) => b.questions.some((q) => q.id === currentQid))?.key ?? null;
 
   // 知识点标签跳转：章号 → /os/chapter/chN?s=secId
   const tagNav = (t: OsTag) => ({
@@ -298,29 +297,27 @@ function PaperInner({ paper }: { paper: OsPaper }) {
       </div>
 
       <div className="pq-layout">
-        {/* 左栏：热力图即总览+导航——分块按题型，格子里是每一题；点击只跳转，右侧始终整卷铺开 */}
-        <aside className="pq-rail" aria-label="题型与进度热力图">
+        {/* 左栏：热力图即总览+导航——按原卷大题分块，与右侧分组逐块对应；点击只跳转 */}
+        <aside className="pq-rail" aria-label="大题与进度热力图">
           <div className="pq-heatblock">
-            {heatKinds.map((k) => {
-              const c = countFor(k);
-              const short = OS_KIND_LABEL[k];
-              const bank = bankOf(k);
+            {heatBlocks.map((block) => {
+              const { done: bDone, total: bTotal } = blockStats(block.questions, resultFor);
               return (
-                <div key={k} className="pq-heat" data-active={activeKind === k}>
+                <div key={block.key} className="pq-heat" data-active={activeBlockKey === block.key}>
                   <button
                     type="button"
                     className="pq-heat-label"
-                    onClick={() => bank[0] && jumpToQuestion(bank[0].id)}
-                    aria-label={`跳到${short}第 1 题`}
-                    title={`跳到${short}第 1 题`}
+                    onClick={() => block.questions[0] && jumpToQuestion(block.questions[0].id)}
+                    aria-label={`跳到${block.label}第 1 题`}
+                    title={block.tip}
                   >
-                    <span className="pq-heat-kind">{short}</span>
+                    <span className="pq-heat-kind">{block.label}</span>
                     <span>
-                      {c.done}/{bank.length}
+                      {bDone}/{bTotal}
                     </span>
                   </button>
                   <div className="pq-heat-grid">
-                    {bank.map((q) => {
+                    {block.questions.map((q) => {
                       const r = resultFor(q);
                       const state = r ?? 'none';
                       const stateText =
@@ -331,8 +328,8 @@ function PaperInner({ paper }: { paper: OsPaper }) {
                           type="button"
                           className="pq-heat-cell"
                           data-state={state}
-                          title={`${questionLabel(q.id, k)} · ${stateText}`}
-                          aria-label={`${questionLabel(q.id, k)} ${stateText}`}
+                          title={`${questionLabel(q.id, q.kind)} · ${stateText}`}
+                          aria-label={`${questionLabel(q.id, q.kind)} ${stateText}`}
                           onClick={() => jumpToQuestion(q.id)}
                         />
                       );
