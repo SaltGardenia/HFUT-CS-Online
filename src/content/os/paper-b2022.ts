@@ -47,7 +47,7 @@ const qs: OsQuestion[] = [
     question: '一个进程被唤醒意味着（　）。',
     options: ['该进程可以重新占用 CPU', '优先级变为最大', 'PCB 移到就绪队列之首', '进程变为运行态'],
     answer: 'A',
-    explanation: (<p><strong>答案：A。</strong>进程被唤醒表示它等待的事件已经发生，操作系统把它从阻塞队列移到就绪队列，使它重新具备竞争 CPU 的资格。因此它“可以重新占用 CPU”，但并不意味着立即获得 CPU。</p><p>B 错在唤醒不会自动把优先级设为最高；C 错在通常只是进入就绪队列，未必排在队首；D 错在就绪态与运行态不同，只有调度程序选中它后才进入运行态。</p><p><strong>记忆：</strong>唤醒只完成“阻塞→就绪”，调度再完成“就绪→运行”。</p>") + "<p><strong>图示：</strong>进程被唤醒后先进入就绪态，之后等待调度</p>" + paperDiagrams.processStateTransitions,
+    explanation: ("<p><strong>答案：A。</strong>进程被唤醒表示它等待的事件已经发生，操作系统把它从阻塞队列移到就绪队列，使它重新具备竞争 CPU 的资格。因此它“可以重新占用 CPU”，但并不意味着立即获得 CPU。</p><p>B 错在唤醒不会自动把优先级设为最高；C 错在通常只是进入就绪队列，未必排在队首；D 错在就绪态与运行态不同，只有调度程序选中它后才进入运行态。</p><p><strong>记忆：</strong>唤醒只完成“阻塞→就绪”，调度再完成“就绪→运行”。</p>") + "<p><strong>图示：</strong>进程被唤醒后先进入就绪态，之后等待调度</p>" + paperDiagrams.processStateTransitions,
     tags: [{ deck: 2, sec: 'sec-ch2-control', text: '进程的阻塞与唤醒' }],
   },
   {
@@ -97,7 +97,7 @@ const qs: OsQuestion[] = [
       </table>`,
     options: ['P0, P2, P4, P1, P3', 'P1, P0, P3, P4, P2', 'P2, P1, P0, P3, P4', 'P3, P4, P2, P1, P0'],
     answer: 'D',
-    explanation: (<p><strong>答案：D。</strong>银行家算法的安全性检查从 <code>Work=Available</code> 开始，反复寻找一个尚未完成且满足 <code>Needᵢ≤Work</code> 的进程。假设该进程能完成，就把它占有的 Allocation 加回 Work，再检查下一个进程。</p><p>本题总资源为 (18,6,22)，已分配总量为 (16,3,19)，所以初始可用资源为 <code>(2,3,3)</code>。按 D 的顺序检查：P3 需要 (2,2,1)，满足后释放资源，Work 变为 (4,3,7)；P4 完成后变为 (7,4,11)；P2 完成后变为 (11,4,16)；P1 完成后变为 (15,4,19)；最后 P0 也能满足其需求并完成。</p><p>因此 D 给出一个包含全部进程的安全序列。其余选项只要在某一步出现 Need 超过当前 Work，就不能按该顺序继续。注意安全序列不唯一，题目只要求找出一个即可。</p>") + "<p><strong>图示：</strong>根据 Need、Work 和 Allocation 构造安全序列</p>" + paperDiagrams.deadlockSafetyFlow,
+    explanation: ("<p><strong>答案：D。</strong>银行家算法的安全性检查从 <code>Work=Available</code> 开始，反复寻找一个尚未完成且满足 <code>Needᵢ≤Work</code> 的进程。假设该进程能完成，就把它占有的 Allocation 加回 Work，再检查下一个进程。</p><p>本题总资源为 (18,6,22)，已分配总量为 (16,3,19)，所以初始可用资源为 <code>(2,3,3)</code>。按 D 的顺序检查：P3 需要 (2,2,1)，满足后释放资源，Work 变为 (4,3,7)；P4 完成后变为 (7,4,11)；P2 完成后变为 (11,4,16)；P1 完成后变为 (15,4,19)；最后 P0 也能满足其需求并完成。</p><p>因此 D 给出一个包含全部进程的安全序列。其余选项只要在某一步出现 Need 超过当前 Work，就不能按该顺序继续。注意安全序列不唯一，题目只要求找出一个即可。</p>") + "<p><strong>图示：</strong>根据 Need、Work 和 Allocation 构造安全序列</p>" + paperDiagrams.deadlockSafetyFlow,
     tags: [{ deck: 3, sec: 'sec-ch3-avoid-h1', text: '安全状态与安全序列' }],
   },
   {
@@ -207,7 +207,7 @@ const qs: OsQuestion[] = [
     kind: 'fill',
     question: '不可中断的过程称为________。',
     answer: '原语',
-    explanation: (<p><strong>答案：原语。</strong>原语是由若干条指令组成、在执行过程中具有原子性的操作，通常用于实现进程管理、同步互斥和资源控制等关键功能。原语执行期间不能被其他操作打断到中间状态，以免共享数据结构被破坏。</p><p>例如 wait、signal、进程创建/撤销等操作可由原语或等价的内核原子操作实现。这里的“不可中断”强调操作的原子性，并不意味着整个系统永久关闭中断。</p>") + "<p><strong>图示：</strong>原语的原子性用于保护关键操作</p>" + paperDiagrams.criticalSectionStages,
+    explanation: ("<p><strong>答案：原语。</strong>原语是由若干条指令组成、在执行过程中具有原子性的操作，通常用于实现进程管理、同步互斥和资源控制等关键功能。原语执行期间不能被其他操作打断到中间状态，以免共享数据结构被破坏。</p><p>例如 wait、signal、进程创建/撤销等操作可由原语或等价的内核原子操作实现。这里的“不可中断”强调操作的原子性，并不意味着整个系统永久关闭中断。</p>") + "<p><strong>图示：</strong>原语的原子性用于保护关键操作</p>" + paperDiagrams.criticalSectionStages,
     tags: [{ deck: 2, sec: 'sec-ch2-control', text: '进程控制原语' }],
   },
   {
@@ -259,7 +259,7 @@ const qs: OsQuestion[] = [
     question: '进程从运行状态变为等待状态是由于时间片中断发生。',
     options: ['对', '错'],
     answer: '错',
-    explanation: (<p><strong>答案：错。</strong>时间片中断发生时，若进程只是时间片耗尽而没有等待事件，通常由执行态转为就绪态，回到就绪队列末尾等待下一轮，而不是进入等待态。</p><p>等待/阻塞态表示进程因等待 I/O、信号或某个事件而不能继续执行。时间片到期是调度事件；I/O 请求未完成是等待事件，二者原因不同。</p>") + "<p><strong>图示：</strong>时间片用完才是 RR 中典型的抢占调度时机</p>" + paperDiagrams.roundRobinQueue,
+    explanation: ("<p><strong>答案：错。</strong>时间片中断发生时，若进程只是时间片耗尽而没有等待事件，通常由执行态转为就绪态，回到就绪队列末尾等待下一轮，而不是进入等待态。</p><p>等待/阻塞态表示进程因等待 I/O、信号或某个事件而不能继续执行。时间片到期是调度事件；I/O 请求未完成是等待事件，二者原因不同。</p>") + "<p><strong>图示：</strong>时间片用完才是 RR 中典型的抢占调度时机</p>" + paperDiagrams.roundRobinQueue,
     tags: [{ deck: 2, sec: 'sec-ch2-concept-h4', text: '进程的基本状态' }],
   },
   {
@@ -286,7 +286,7 @@ const qs: OsQuestion[] = [
     question: '进程间的互斥是一种特殊的同步关系。',
     options: ['对', '错'],
     answer: '对',
-    explanation: (<p><strong>答案：对。</strong>同步是进程之间因执行次序或共享资源而产生的相互制约关系；互斥是其中一种特殊情况，多个进程竞争同一临界资源时，必须保证同一时刻只有一个进程进入临界区。</p><p>互斥也可看作对访问顺序的约束：一个进程退出临界区后，另一个进程才能进入。信号量、互斥锁等机制都可用于实现这种约束。</p><p><strong>辨析：</strong>同步的范围更广，既包括互斥，也包括生产者先生产、消费者后消费等前后依赖关系。</p>") + "<p><strong>图示：</strong>互斥是对临界区访问的约束</p>" + paperDiagrams.criticalSectionStages,
+    explanation: ("<p><strong>答案：对。</strong>同步是进程之间因执行次序或共享资源而产生的相互制约关系；互斥是其中一种特殊情况，多个进程竞争同一临界资源时，必须保证同一时刻只有一个进程进入临界区。</p><p>互斥也可看作对访问顺序的约束：一个进程退出临界区后，另一个进程才能进入。信号量、互斥锁等机制都可用于实现这种约束。</p><p><strong>辨析：</strong>同步的范围更广，既包括互斥，也包括生产者先生产、消费者后消费等前后依赖关系。</p>") + "<p><strong>图示：</strong>互斥是对临界区访问的约束</p>" + paperDiagrams.criticalSectionStages,
     tags: [{ deck: 2, sec: 'sec-ch2-sync-h1', text: '进程同步的基本概念' }],
   },
   {
@@ -340,7 +340,7 @@ const qs: OsQuestion[] = [
     id: 'p2-e1',
     kind: 'essay',
     question: '名词解释：临界资源。',
-    answer: (<p>一次仅允许一个进程使用的资源。</p>') + "<p><strong>图示：</strong>临界资源与临界区访问控制模型</p>" + paperDiagrams.criticalSectionStages,
+    answer: ('<p>一次仅允许一个进程使用的资源。</p>') + "<p><strong>图示：</strong>临界资源与临界区访问控制模型</p>" + paperDiagrams.criticalSectionStages,
     explanation: "<p><strong>定义：</strong>临界资源是一次只允许一个进程使用的资源，多个进程若同时访问可能导致数据不一致或设备输出交错。典型硬件临界资源包括打印机；软件临界资源包括共享变量、共享链表、文件索引结构等需要互斥更新的数据。</p><p><strong>与临界区的区别：</strong>临界资源是“被访问的对象”，临界区是程序中访问该资源的代码段。为了保护临界资源，进程进入临界区前必须执行互斥操作，退出时释放互斥权。</p>",
     tags: [{ deck: 2, sec: 'sec-ch2-sync-h1', text: '临界资源' }],
   },
@@ -348,7 +348,7 @@ const qs: OsQuestion[] = [
     id: 'p2-e2',
     kind: 'essay',
     question: '名词解释：饥饿。',
-    answer: (<p>在系统中，每个资源占有者都在有限时间内释放它所占有的资源，但资源中存在某些申请者由于某种原因却永远得不到资源的一种错误现象。</p>') + "<p><strong>图示：</strong>饥饿及通过优先级老化缓解长期等待</p>" + paperDiagrams.starvationAging,
+    answer: ('<p>在系统中，每个资源占有者都在有限时间内释放它所占有的资源，但资源中存在某些申请者由于某种原因却永远得不到资源的一种错误现象。</p>') + "<p><strong>图示：</strong>饥饿及通过优先级老化缓解长期等待</p>" + paperDiagrams.starvationAging,
     explanation: "<p><strong>定义：</strong>饥饿是指某个进程长期或无限期得不到所需资源或处理机，虽然系统整体仍在运行，其他进程可以继续完成。</p><p>例如在严格的高优先级优先调度中，如果高优先级进程不断到达，低优先级进程可能一直得不到 CPU。资源分配中也可能出现某个请求总被后来请求插队的情况。</p><p><strong>与死锁区别：</strong>饥饿通常是个别进程长期得不到服务，系统其他进程仍可运行；死锁则是一组进程因循环等待资源而都无法推进。提高公平性、老化机制或先来先服务策略可以缓解饥饿。</p>",
     tags: [{ deck: 3, sec: 'sec-ch3-algo-h1', text: 'FCFS 与公平' }],
   },

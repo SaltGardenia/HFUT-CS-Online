@@ -19,7 +19,7 @@ const qs: OsQuestion[] = [
     kind: 'fill',
     question: `有 10 个进程共享同一段程序 A，每次最多允许 2 个进程进入并执行程序段 A。若设置信号量 S 追踪进入程序段 A 的进程情况，用 Wait/Signal 构造同步机制，各进程均使用代码序列 "Wait(S)；执行 A; Signal(S);" 来调用程序段 A，则各进程并发执行过程中信号量 S 的最小值是________。`,
     answer: '-8',
-    explanation: (<p><strong>答案：−8。</strong>这是一个计数信号量问题。最多允许 2 个进程同时进入程序段 A，因此初值设为 <code>S=2</code>。每执行一次 <code>Wait(S)</code>，信号量值减 1；若资源不足，进程阻塞。</p><p>10 个进程都先执行 Wait、而尚无人执行 Signal 时，信号量最小：<code>S=2−10=−8</code>。在经典记录型信号量定义中，<code>S&lt;0</code> 时 <code>|S|</code> 表示等待该信号量的进程数，所以此时有 8 个进程阻塞，另有 2 个进程占用资源。</p><p><strong>易错点：</strong>不要把“最多允许 2 个进入”误认为初值为 10；信号量初值表示可用资源数，而不是进程总数。</p>") + "<p><strong>图示：</strong>计数信号量初值为 2，最多允许两个进程同时进入程序段 A</p>" + paperDiagrams.semaphoreCapacity2,
+    explanation: ("<p><strong>答案：−8。</strong>这是一个计数信号量问题。最多允许 2 个进程同时进入程序段 A，因此初值设为 <code>S=2</code>。每执行一次 <code>Wait(S)</code>，信号量值减 1；若资源不足，进程阻塞。</p><p>10 个进程都先执行 Wait、而尚无人执行 Signal 时，信号量最小：<code>S=2−10=−8</code>。在经典记录型信号量定义中，<code>S&lt;0</code> 时 <code>|S|</code> 表示等待该信号量的进程数，所以此时有 8 个进程阻塞，另有 2 个进程占用资源。</p><p><strong>易错点：</strong>不要把“最多允许 2 个进入”误认为初值为 10；信号量初值表示可用资源数，而不是进程总数。</p>") + "<p><strong>图示：</strong>计数信号量初值为 2，最多允许两个进程同时进入程序段 A</p>" + paperDiagrams.semaphoreCapacity2,
     tags: [{ deck: 2, sec: 'sec-ch2-sync-h4', text: '信号量机制' }],
   },
   {
@@ -157,7 +157,7 @@ Parend</code></pre>若 PA 和 PB 并发执行 1 次循环，则 PB 可能的打�
     question: '分时系统中，常用的进程调度算法为（　）。',
     options: ['先来先服务调度算法', '高优先权优先（优先级）调度算法', '时间片轮转调度算法', '短进程优先调度算法'],
     answer: 'C',
-    explanation: (<p><strong>答案：C（时间片轮转 RR）。</strong>分时系统要让多个终端用户都能在较短时间内得到响应，因此通常把 CPU 时间划分为一个个时间片，按就绪队列顺序轮流分配给进程。一个进程的时间片用完仍未结束，就被放回就绪队列末尾，等待下一轮。</p><p><strong>其他选项：</strong>A 先来先服务可能让长作业长时间占用 CPU；B 高优先级优先可能使低优先级进程长期等待；D 短进程优先偏向短作业，可能使长作业饥饿。它们都不如 RR 适合强调公平响应的分时系统。</p><p><strong>补充：</strong>时间片太长会接近 FCFS，交互响应变差；时间片太短则进程切换开销增大，需要在响应速度与切换成本之间折中。</p>") + "<p><strong>图示：</strong>时间片轮转的就绪队列与时间片分配</p>" + paperDiagrams.roundRobinQueue,
+    explanation: ("<p><strong>答案：C（时间片轮转 RR）。</strong>分时系统要让多个终端用户都能在较短时间内得到响应，因此通常把 CPU 时间划分为一个个时间片，按就绪队列顺序轮流分配给进程。一个进程的时间片用完仍未结束，就被放回就绪队列末尾，等待下一轮。</p><p><strong>其他选项：</strong>A 先来先服务可能让长作业长时间占用 CPU；B 高优先级优先可能使低优先级进程长期等待；D 短进程优先偏向短作业，可能使长作业饥饿。它们都不如 RR 适合强调公平响应的分时系统。</p><p><strong>补充：</strong>时间片太长会接近 FCFS，交互响应变差；时间片太短则进程切换开销增大，需要在响应速度与切换成本之间折中。</p>") + "<p><strong>图示：</strong>时间片轮转的就绪队列与时间片分配</p>" + paperDiagrams.roundRobinQueue,
     tags: [{ deck: 3, sec: 'sec-ch3-algo-h5', text: '时间片轮转调度' }],
   },
   {
