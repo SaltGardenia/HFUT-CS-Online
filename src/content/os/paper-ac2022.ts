@@ -335,15 +335,54 @@ Parend</code></pre>若 PA 和 PB 并发执行 1 次循环，则 PB 可能的打�
     kind: 'essay',
     question: '请画出进程的 3 个基本状态及其转换关系图。',
     answer: `
-      <p>进程的三种基本状态：<strong>就绪状态</strong>（已获得除处理机之外的所有资源，一旦获得处理机就可以立即执行）、<strong>执行状态</strong>（已获得必要资源，正在处理机上运行）、<strong>阻塞状态</strong>（因等待 I/O 等事件而暂停，无法继续执行）。转换关系：</p>
+      <p>进程的三种基本状态及其转换关系如下图所示：</p>
+      <svg class="fig" viewBox="0 0 760 285" role="img" aria-label="进程三种基本状态及其四种转换关系">
+        <defs>
+          <marker id="p1e1-state-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+            <path d="M0,0 L10,5 L0,10 z" style="fill:var(--ink-3)"/>
+          </marker>
+        </defs>
+        <g font-size="14" text-anchor="middle" style="font-family:var(--font)">
+          <g style="fill:var(--panel-2);stroke:var(--deck-accent)" stroke-width="1.8">
+            <rect x="40" y="100" width="170" height="64" rx="12"/>
+            <rect x="295" y="100" width="170" height="64" rx="12"/>
+            <rect x="550" y="100" width="170" height="64" rx="12"/>
+          </g>
+          <g style="fill:var(--ink)" font-weight="700">
+            <text x="125" y="138">就绪状态</text>
+            <text x="380" y="138">执行状态</text>
+            <text x="635" y="138">阻塞状态</text>
+          </g>
+          <g style="stroke:var(--ink-3)" stroke-width="1.6" marker-end="url(#p1e1-state-arrow)" fill="none" stroke-linecap="round">
+            <path d="M210,120 L295,120"/>
+            <path d="M295,145 L210,145"/>
+            <path d="M465,120 L550,120"/>
+            <path d="M635,164 C635,235 125,235 125,164"/>
+          </g>
+          <g style="fill:var(--ink-2)" font-size="12.5">
+            <text x="252" y="91">进程调度 / 分派</text>
+            <text x="252" y="184">时间片用完 / 被抢占</text>
+            <text x="507" y="91">等待 I/O 等事件</text>
+            <text x="380" y="220">I/O 完成 / 等待事件发生</text>
+          </g>
+        </g>
+      </svg>
+      <p class="fig-cap">图：进程三种基本状态及四种基本转换（不包含创建态、终止态和挂起态）</p>
+      <p><strong>三种基本状态：</strong></p>
       <ul>
-        <li>就绪 → 执行：进程调度（获得处理机）；</li>
-        <li>执行 → 就绪：时间片到；</li>
-        <li>执行 → 阻塞：等待 I/O 等事件；</li>
-        <li>阻塞 → 就绪：I/O 完成等事件发生。</li>
+        <li><strong>就绪状态：</strong>已获得除处理机之外的所有必要资源，只要获得 CPU 就可以立即执行；</li>
+        <li><strong>执行状态：</strong>进程正在处理机上运行；</li>
+        <li><strong>阻塞状态：</strong>进程因等待 I/O 或某个事件而暂时不能继续执行。</li>
       </ul>
+      <p><strong>四种状态转换：</strong></p>
+      <ul>
+        <li>就绪 → 执行：进程调度，获得 CPU；</li>
+        <li>执行 → 就绪：时间片用完，或被更高优先级进程抢占；</li>
+        <li>执行 → 阻塞：进程等待 I/O 或其他事件；</li>
+        <li>阻塞 → 就绪：等待的 I/O 或事件完成。</li>
+      </ul>
+      <p><strong>注意：</strong>阻塞进程等待的事件完成后，只能先进入就绪状态，之后还要经过调度才能执行；因此不存在阻塞 → 执行的直接转换。</p>
     `,
-    explanation: "<p><strong>三种基本状态：</strong>① 就绪态：除 CPU 外所需资源已具备，只要获得处理机即可运行；② 执行态：进程正在 CPU 上执行；③ 阻塞态：进程因等待 I/O 或某个事件而暂时不能继续执行。</p><p><strong>四种基本转换：</strong></p><ul><li>就绪 → 执行：调度程序选中该进程，分配 CPU；</li><li>执行 → 就绪：时间片用完，或被更高优先级进程抢占；</li><li>执行 → 阻塞：进程主动请求 I/O、等待资源或等待某事件；</li><li>阻塞 → 就绪：等待的 I/O/事件完成，进程具备继续运行的条件。</li></ul><p><strong>为什么没有阻塞 → 执行？</strong>事件完成只能让进程变为就绪，是否获得 CPU 还要经过调度。也没有就绪 → 阻塞的直接转换，因为就绪进程尚未运行，不能在执行中发出等待请求。</p><p>画图时用三个状态框和四条箭头即可；若题目明确要求“三状态模型”，不要额外加入创建态、终止态或挂起态。</p>",
     tags: [{ deck: 2, sec: 'sec-ch2-concept-h4', text: '进程的三种基本状态' }],
   },
   {
