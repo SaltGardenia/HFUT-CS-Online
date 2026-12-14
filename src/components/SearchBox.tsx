@@ -186,7 +186,7 @@ export default function SearchBox({ index, linkTo }: Props) {
         aria-expanded={open}
       />
       <span className="search-icon" aria-hidden="true">
-        <IconSearch size={15} />
+        <IconSearch size={17} />
       </span>
       {query && (
         <button

@@ -6044,7 +6044,7 @@ pre.code .cl-code:empty + .cl-com {
 /* 手机竖屏（≤640px）：顶栏一行放不下「两枚返回 + 抽屉 + 课程名 + 搜索 + 全屏 + 主题 + 账号」，
    按优先级逐级让位，而不是让它们互相压住（375px 实测右栏需要约 250px，左栏只剩 110px）：
    1) 课程名让位——抽屉里能看到当前课程，右下角也有进入当前课程的方式；
-   2) 搜索收起成一个图标（原本就是 34px 圆钮），不再单独占一个胶囊外壳；
+   2) 搜索收起成一枚纯图标钮（34px 圆钮，只有放大镜），点开才占满整行输入；
    3) 全屏入口让位（可从浏览器进全屏，非必需）。
    剩下的两枚返回 + 抽屉 + 搜索 + 主题 + 账号在 320px 下也能排开。 */
 @media (max-width: 640px) {
@@ -6058,6 +6058,26 @@ pre.code .cl-code:empty + .cl-com {
     box-shadow: none;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+  }
+  /* 手机端搜索就是一枚图标钮，不做「34px 圆胶囊、展开时变长」的那套动画。
+     收起态原规则会把宽度锁回 34px 并把文字设成透明——放大镜跟着一起被压成
+     一个点，看起来像没有搜索。这里把输入框整个收掉，只留 .search-icon 居中；
+     点一下（聚焦态）再恢复成顶栏整行的输入框。 */
+  .topbar-right .search-box:not(.expanded) .search-input {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .topbar-right .search-box:not(.expanded) .search-icon {
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .topbar-right .search-box.expanded .search-icon {
+    left: 12px;
+    transform: none;
   }
   .topbar-right > .topbar-ctl:has(.search-box):hover {
     box-shadow: none;
