@@ -223,26 +223,21 @@ export default function TopBar({
       </div>
       <SiteTabs tabs={entries} />
       <div className="topbar-right">
-        {/* 纯附件/无内容课程（如课程设计）没有可检索的索引，不渲染搜索胶囊。
-            手机端（≤640px）顶栏只留一枚搜索图标按钮 .topbar-search-btn，
-            完整输入框改由它在抽屉里打开——见下方 MobileDrawer 内容。 */}
+        {/* 纯附件/无内容课程（如课程设计）没有可检索的索引，什么都不渲染。
+            搜索只属于手机端：电脑 / 平板那个搜索框已经在左栏顶部（NavRail），
+            顶栏不再重复一份。手机没有左栏，才留这枚按钮，点了打开全屏面板。 */}
         {searchIndex.length > 0 && (
-          <>
-            <div className="topbar-ctl nav-pill topbar-search-field">
-              <SearchBox index={searchIndex} linkTo={searchLinkTo} />
-            </div>
-            <button
-              type="button"
-              className="topbar-ctl nav-pill topbar-search-btn"
-              aria-label="搜索"
-              aria-controls="mobile-search-panel"
-              onClick={() => setSearchOpen(true)}
-            >
-              <span className="icon-btn">
-                <IconSearch size={17} />
-              </span>
-            </button>
-          </>
+          <button
+            type="button"
+            className="topbar-ctl nav-pill topbar-search-btn"
+            aria-label="搜索"
+            aria-controls="mobile-search-panel"
+            onClick={() => setSearchOpen(true)}
+          >
+            <span className="icon-btn">
+              <IconSearch size={17} />
+            </span>
+          </button>
         )}
         <div className="topbar-ctl nav-pill">
           <GlobalFullscreenToggle />

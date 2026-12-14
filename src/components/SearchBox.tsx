@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { decks, homeData } from '../content';
@@ -112,6 +113,9 @@ export default function SearchBox({ index, linkTo, autoFocus = false, onNavigate
   const [reading, setReading] = useState(readReading);
   const boxRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  // 左栏里的搜索框被 .nav-rail-body（overflow:auto）包着，普通 absolute 定位的下拉
+  // 会被裁成栏宽的一条。这里把下拉挂到 body，并按输入框的实际位置 fixed 定位。
+  const [fixedPos, setFixedPos] = useState<{ top: number; left: number } | null>(null);
 
   const currentUnit = currentSearchUnit(pathname);
   const results = useMemo(() => findSearchResults(index, query, 12, currentUnit), [query, index, currentUnit]);
@@ -125,15 +129,17 @@ export default function SearchBox({ index, linkTo, autoFocus = false, onNavigate
     return unsubscribe;
   }, [open]);
 
-  // 点击容器外部收起：输入框回到圆形图标胶囊
+  // 点击容器外部收起。下拉现在挂在 body 上，不算「内部」——要用 closest 判断，
+  // 否则点结果的那一刻就先被当成外部点击关掉了。
   useEffect(() => {
     if (!open) return;
     const onDown = (e: globalThis.MouseEvent) => {
-      if (!boxRef.current?.contains(e.target as Node)) {
-        setOpen(false);
-        setExpanded(false);
-        inputRef.current?.blur();
-      }
+      const target = e.target as Element | null;
+      if (boxRef.current?.contains(e.target as Node)) return;
+      if (target?.closest('.search-drop')) return;
+      setOpen(false);
+      setExpanded(false);
+      inputRef.current?.blur();
     };
     document.addEventListener('mousedown', onDown);
     return () => document.removeEventListener('mousedown', onDown);
@@ -145,6 +151,29 @@ export default function SearchBox({ index, linkTo, autoFocus = false, onNavigate
   useEffect(() => {
     if (autoFocus) inputRef.current?.focus();
   }, [autoFocus]);
+
+  // 顶栏搜索框的下拉朝左/右对齐由 CSS 决定；只有被裁剪容器包着时才走 fixed。
+  // 统一改成 fixed 更省事：宽度取「输入框宽」与「320px」的较大值，靠左对齐输入框。
+  const showDrop = open && query.trim() !== '';
+  useLayoutEffect(() => {
+    if (!showDrop) return;
+    const measure = () => {
+      const el = inputRef.current;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      const width = Math.max(r.width, 320);
+      // 贴右缘时向左收，保证不出视口
+      const left = Math.min(r.left, window.innerWidth - width - 12);
+      setFixedPos({ top: r.bottom + 8, left: Math.max(12, left) });
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    window.addEventListener('scroll', measure, true);
+    return () => {
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('scroll', measure, true);
+    };
+  }, [showDrop]);
 
   const select = (item: SearchIndexItem) => {
     setOpen(false);
@@ -211,15 +240,17 @@ export default function SearchBox({ index, linkTo, autoFocus = false, onNavigate
           <IconX size={13} />
         </button>
       )}
-      <AnimatePresence>
-        {open && query.trim() !== '' && (
+      {/* 挂到 body：左栏的 .nav-rail-body 有 overflow:auto，留在里面会被裁成栏宽的一条 */}
+      {createPortal(
+        <AnimatePresence>
+          {showDrop && fixedPos && (
           <motion.div
-            className="search-drop"
+            className="search-drop search-drop--fixed"
             initial={reduced ? { opacity: 0 } : { opacity: 0, y: -6, scaleY: 0.96 }}
             animate={{ opacity: 1, y: 0, scaleY: 1 }}
             exit={reduced ? { opacity: 0 } : { opacity: 0, y: -6, scaleY: 0.96 }}
             transition={{ duration: 0.16, ease: [0.25, 0.1, 0.25, 1] }}
-            style={{ transformOrigin: 'top right' }}
+            style={{ top: fixedPos.top, left: fixedPos.left, transformOrigin: 'top left' }}
             role="listbox"
             aria-label="搜索结果"
           >
@@ -269,8 +300,10 @@ export default function SearchBox({ index, linkTo, autoFocus = false, onNavigate
               })}
             </ul>
           </motion.div>
-        )}
-      </AnimatePresence>
+          )}
+        </AnimatePresence>,
+        document.body,
+      )}
     </div>
   );
 }
