@@ -118,23 +118,19 @@ button {
 .shell-body > :not(.nav-rail):not(.toc-rail):not(.sidebar) {
   grid-area: main;
 }
-/* 侧栏收起：对应的列宽归零，正文区域随之扩展，gap 由下面的规则一并收掉 */
+/* 侧栏收起：列宽收成只放得下一枚把手，正文随之扩展。
+ * 注意不能把整个 .nav-rail / .toc-rail 置为 display:none——折叠按钮就在
+ * 栏里，栏一消失按钮也没了，用户再也展不开。收起时只隐藏栏内内容。 */
 html[data-nav-rail='hidden'] .shell-body {
-  grid-template-columns: 0 minmax(0, 1fr) var(--toc-rail-w);
+  grid-template-columns: var(--rail-handle-w) minmax(0, 1fr) var(--toc-rail-w);
   column-gap: 0;
-}
-html[data-nav-rail='hidden'] .nav-rail {
-  display: none;
 }
 html[data-toc-rail='hidden'] .shell-body {
-  grid-template-columns: var(--nav-rail-w) minmax(0, 1fr) 0;
+  grid-template-columns: var(--nav-rail-w) minmax(0, 1fr) var(--rail-handle-w);
   column-gap: 0;
 }
-html[data-toc-rail='hidden'] .toc-rail {
-  display: none;
-}
 html[data-nav-rail='hidden'][data-toc-rail='hidden'] .shell-body {
-  grid-template-columns: 0 minmax(0, 1fr) 0;
+  grid-template-columns: var(--rail-handle-w) minmax(0, 1fr) var(--rail-handle-w);
   column-gap: 0;
 }
 /* 练习页 / 附件页：正文铺满，两栏都不出现（保持原有行为） */
@@ -158,13 +154,13 @@ html[data-nav-rail='hidden'] .shell-body > .sidebar {
     grid-template-columns: 248px minmax(0, 1fr) 256px;
   }
   html[data-nav-rail='hidden'] .shell-body {
-    grid-template-columns: 0 minmax(0, 1fr) 256px;
+    grid-template-columns: var(--rail-handle-w) minmax(0, 1fr) 256px;
   }
   html[data-toc-rail='hidden'] .shell-body {
-    grid-template-columns: 248px minmax(0, 1fr) 0;
+    grid-template-columns: 248px minmax(0, 1fr) var(--rail-handle-w);
   }
   html[data-nav-rail='hidden'][data-toc-rail='hidden'] .shell-body {
-    grid-template-columns: 0 minmax(0, 1fr) 0;
+    grid-template-columns: var(--rail-handle-w) minmax(0, 1fr) var(--rail-handle-w);
   }
 }
 
@@ -1049,10 +1045,18 @@ html[data-nav-rail='hidden'] .shell-body > .sidebar {
 .toc-rail .rail-toggle {
   left: -10px;
 }
-/* 收起后按钮只剩一个把手，仍可点开 */
-.nav-rail[data-hidden='true'],
-.toc-rail[data-hidden='true'] {
-  display: none;
+/* 收起态：内容消失后栏只剩一条窄带，把手改成居中，不再向外探出 */
+.nav-rail[data-collapsed='true'] .rail-toggle,
+.toc-rail[data-collapsed='true'] .rail-toggle {
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+}
+/* 收起态：只有内容消失，栏本身保留一条窄带放折叠把手。
+ * 把手是唯一能展回去的入口，任何情况下都不能跟着一起隐藏。 */
+.nav-rail[data-collapsed='true'],
+.toc-rail[data-collapsed='true'] {
+  min-height: 40px;
 }
 
 .toc-rail-body {

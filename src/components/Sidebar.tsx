@@ -179,25 +179,30 @@ export function TocRail() {
   // 没有本页目录时不占位（如练习页、附件页）
   if (toc.length === 0) return null;
 
+  const collapsed = tocRail === 'hidden';
+
   return (
-    <aside className="toc-rail" data-hidden={tocRail === 'hidden' ? 'true' : undefined}>
+    <aside className="toc-rail" data-collapsed={collapsed ? 'true' : undefined}>
+      {/* 折叠按钮必须留在被隐藏的容器之外：否则收起后按钮一起消失，再也点不回来 */}
       <button
         type="button"
         className="rail-toggle"
-        aria-label={tocRail === 'hidden' ? '显示本页内容' : '隐藏本页内容'}
-        aria-expanded={tocRail !== 'hidden'}
+        aria-label={collapsed ? '显示本页内容' : '隐藏本页内容'}
+        aria-expanded={!collapsed}
         data-rail-toggle="toc"
         onClick={toggleTocRail}
       >
-        <IconChevronRight size={14} />
+        {collapsed ? <IconChevronLeft size={14} /> : <IconChevronRight size={14} />}
       </button>
-      <nav
-        className={`sidebar material toc-rail-body${overflows ? ' overflows' : ''}`}
-        ref={navRef}
-        aria-label="本页内容目录"
-      >
-        <Toc />
-      </nav>
+      {!collapsed && (
+        <nav
+          className={`sidebar material toc-rail-body${overflows ? ' overflows' : ''}`}
+          ref={navRef}
+          aria-label="本页内容目录"
+        >
+          <Toc />
+        </nav>
+      )}
     </aside>
   );
 }
@@ -357,46 +362,47 @@ export function NavRail({ tabs: allTabs, searchIndex, searchLinkTo }: {
   const pillTo = hovered ?? tabs.find((t) => t.active)?.to ?? null;
   const showSearch = Boolean(searchIndex?.length && searchLinkTo);
 
+  const collapsed = navRail === 'hidden';
+
   return (
-    <aside
-      className="nav-rail"
-      id="nav-rail"
-      data-hidden={navRail === 'hidden' ? 'true' : undefined}
-    >
+    <aside className="nav-rail" id="nav-rail" data-collapsed={collapsed ? 'true' : undefined}>
+      {/* 折叠按钮必须留在被隐藏的容器之外：否则收起后按钮一起消失，再也点不回来 */}
       <button
         type="button"
         className="rail-toggle"
-        aria-label={navRail === 'hidden' ? '显示知识清单' : '隐藏知识清单'}
-        aria-expanded={navRail !== 'hidden'}
+        aria-label={collapsed ? '显示知识清单' : '隐藏知识清单'}
+        aria-expanded={!collapsed}
         data-rail-toggle="nav"
         onClick={toggleNavRail}
       >
-        <IconChevronLeft size={14} />
+        {collapsed ? <IconChevronRight size={14} /> : <IconChevronLeft size={14} />}
       </button>
 
-      <div className="nav-rail-body material">
-        {showSearch && (
-          <div className="nav-rail-search">
-            <SearchBox index={searchIndex!} linkTo={searchLinkTo!} />
-          </div>
-        )}
-        <p className="sidebar-h">知识清单</p>
-        <nav
-          className="deck-tabs rail-tabs"
-          aria-label="课程知识清单"
-          onMouseLeave={() => setHoverTo(null)}
-        >
-          {tabs.map((t) => (
-            <RailItem
-              key={t.to}
-              tab={t}
-              reduced={reduced}
-              hasPill={pillTo === t.to}
-              onHover={setHoverTo}
-            />
-          ))}
-        </nav>
-      </div>
+      {!collapsed && (
+        <div className="nav-rail-body material">
+          {showSearch && (
+            <div className="nav-rail-search">
+              <SearchBox index={searchIndex!} linkTo={searchLinkTo!} />
+            </div>
+          )}
+          <p className="sidebar-h">知识清单</p>
+          <nav
+            className="deck-tabs rail-tabs"
+            aria-label="课程知识清单"
+            onMouseLeave={() => setHoverTo(null)}
+          >
+            {tabs.map((t) => (
+              <RailItem
+                key={t.to}
+                tab={t}
+                reduced={reduced}
+                hasPill={pillTo === t.to}
+                onHover={setHoverTo}
+              />
+            ))}
+          </nav>
+        </div>
+      )}
     </aside>
   );
 }
