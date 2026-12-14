@@ -43,14 +43,16 @@ const show = () =>
     </MemoryRouter>,
   );
 
-describe('顶栏导航指示器', () => {
+describe('知识清单左栏的页签指示器', () => {
   it('全场只有一枚指示器：悬停时跟到鼠标所在页签，移出后滑回当前页签', () => {
     const view = show();
-    const nav = view.container.querySelector<HTMLElement>('.deck-tabs')!;
-    const pills = () => [...nav.querySelectorAll('.deck-tab-pill')];
+    // 总目录与各章现在在左栏；顶栏只留知识清单 / 练习 / 附件三个入口
+    const nav = view.container.querySelector<HTMLElement>('.nav-rail .deck-tabs')!;
+    expect(nav).not.toBeNull();
+    const pills = () => [...view.container.querySelectorAll('.deck-tab-pill')];
     const pillTab = () => pills()[0]?.closest('.deck-tab') ?? null;
 
-    // 初始：指示器停在当前页签（aria-current="page"），且只有一枚
+    // 初始：指示器停在当前页签（aria-current="page"），全场只有一枚
     const active = nav.querySelector<HTMLElement>('.deck-tab[aria-current="page"]');
     expect(active).not.toBeNull();
     expect(pills()).toHaveLength(1);

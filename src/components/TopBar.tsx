@@ -1,8 +1,9 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { IconMenu, IconList } from './icons';
+import { IconMenu } from './icons';
 import BackNav from './BackNav';
 import ThemeToggle from './ThemeToggle';
-import type { SearchIndexItem } from './SearchBox';
+import SearchBox, { type SearchIndexItem } from './SearchBox';
 import AccountButton from './AccountButton';
 import GlobalFullscreenToggle from './GlobalFullscreenToggle';
 import { useLayoutPrefs } from '../lib/layoutPrefs';
@@ -16,7 +17,7 @@ export interface CourseTabMenuItem {
   tip: string;
 }
 
-/** 课程内的一个导航按钮（总目录 / 各讲次·章节 / 在线练习）：由左栏 NavRail 渲染 */
+/** 顶栏中部的一个导航按钮（知识清单 / 在线练习 / 附件） */
 export interface CourseTab {
   to: string;
   /** 宽屏显示文案，如「第1讲」 */
@@ -24,13 +25,15 @@ export interface CourseTab {
   /** 窄屏显示文案，如「1」 */
   short: string;
   active: boolean;
-  /** 讲次/章节 key（用于 data-deck 标记；总目录与练习为 null） */
+  /** 讲次/章节 key（用于 data-deck 标记；知识清单与练习为 null） */
   key?: string | null;
   /** 悬停提示（完整标题） */
   tip: string;
   extra?: string;
   /** 讲次较多时的单元分组：有值时该按钮渲染为「单元」按钮，悬停/点击弹出讲次菜单 */
   menu?: CourseTabMenuItem[];
+  /** 不是路由：点了执行动作（知识清单用它展开左栏），渲染成 button 而不是 link */
+  onClick?: () => void;
 }
 
 interface Props {
@@ -40,32 +43,102 @@ interface Props {
   courseBase: string;
   /** 课程名胶囊的悬停说明 */
   courseTip: string;
-  /**
-   * 以下三项由课程壳继续传入，但顶栏本身不再渲染它们：
-   * 翻页导航与搜索都已移到左栏（NavRail 接收同一份数据）。
-   * 保留字段是为了让 30 余处课程壳的调用形状不变、便于回退。
-   */
+  /** 当前页副标（讲次/章节标题） */
   tabs: CourseTab[];
+  /** 搜索索引与条目跳转路由（各课程自行构建） */
   searchIndex: SearchIndexItem[];
   searchLinkTo: (item: SearchIndexItem) => string;
   onOpenSidebar: () => void;
 }
 
 /**
- * 课程顶栏：层级返回 + 历史后退 / 抽屉触发 / 课程名胶囊 + 知识清单入口 + 主题切换。
- * 课程内的翻页导航已移到左栏（见 Sidebar.tsx 的 NavRail），搜索也随之下移到左栏顶部；
- * 这里只保留一个「知识清单」入口，点它展开左栏并定位过去。
+ * 顶栏中部的课程入口：知识清单 + 该课有的在线练习 / 附件，线性排列无回环。
+ *
+ * 指示器（滑动药丸）只属于左栏的章节页签——那是一条会随翻页移动的序列。
+ * 顶栏这三项是并列的入口，不是同一条阅读序列，因此用 `.active` 高亮文字，
+ * 不再渲染第二枚药丸（全场保持「只有一枚指示器」）。
+ */
+function SiteTabs({ tabs }: { tabs: CourseTab[] }) {
+  const [hoverTo, setHoverTo] = useState<string | null>(null);
+  const hovered = hoverTo && tabs.some((t) => t.to === hoverTo) ? hoverTo : null;
+
+  return (
+    <nav
+      className="deck-tabs nav-pill"
+      aria-label="课程导航"
+      onMouseLeave={() => setHoverTo(null)}
+    >
+      {tabs.map((t) => {
+        // 当前项 / 悬停项沿用原来的高亮语言：`.has-pill` 主色加粗。
+        // 但那枚滑动药丸只属于左栏页签（全场唯一），顶栏这里用同色静态底，
+        // 避免出现第二枚看得见的指示器。
+        const tabClass = `deck-tab${t.active ? ' has-pill' : ''}${hovered === t.to ? ' has-pill' : ''}${
+          t.active || hovered === t.to ? ' topbar-tab-static' : ''
+        }`;
+        const label = (
+          <span className="deck-tab-no">
+            <span className="tab-full">{t.full}</span>
+            <span className="tab-short">{t.short}</span>
+          </span>
+        );
+        // 知识清单不是路由：它是左栏导航的入口，渲染成同款药丸按钮
+        if (t.onClick) {
+          return (
+            <button
+              key={t.to}
+              type="button"
+              className={tabClass}
+              data-title={t.tip}
+              title={t.tip}
+              aria-controls="nav-rail"
+              onClick={t.onClick}
+              onMouseEnter={() => setHoverTo(t.to)}
+            >
+              {label}
+            </button>
+          );
+        }
+        return (
+          <Link
+            key={t.to}
+            to={t.to}
+            // 导航项不是拖拽素材：按下即响应，不进入浏览器原生的「拖出链接」
+            draggable={false}
+            className={tabClass}
+            data-deck={t.key ?? undefined}
+            data-title={t.tip}
+            aria-current={t.active ? 'page' : undefined}
+            onMouseEnter={() => setHoverTo(t.to)}
+          >
+            {label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+/**
+ * 课程顶栏：层级返回 + 历史后退 / 抽屉触发 / 课程名胶囊 + 课程入口 + 搜索与主题切换。
+ *
+ * 中部沿用原来那排胶囊与单枚滑动指示器，只是内容换成三项：
+ * 知识清单 / 在线练习 / 附件。总目录与各章已经移到左栏（NavRail），
+ * 「知识清单」就是它的入口——点开展开左栏并把焦点送到当前页签。
+ * 课程没有试卷或没有附件时，对应的入口不出现。
  * 组件只管布局与样式，具体课程的数据（课程名、导航项）全部由调用方传入。
  */
 export default function TopBar({
   courseName,
   courseBase,
   courseTip,
+  tabs,
+  searchIndex,
+  searchLinkTo,
   onOpenSidebar,
 }: Props) {
   const { navRail, toggleNavRail } = useLayoutPrefs();
 
-  /** 知识清单 = 左栏那排翻页导航：收起了就先展开，滚动到顶让导航第一项可见 */
+  /** 知识清单 = 左栏那排页签：收起了就先展开，滚动到顶让第一项可见 */
   const openNavRail = () => {
     if (navRail === 'hidden') toggleNavRail();
     requestAnimationFrame(() => {
@@ -73,6 +146,21 @@ export default function TopBar({
       document.querySelector<HTMLElement>('.rail-tabs .deck-tab[aria-current="page"]')?.focus();
     });
   };
+
+  // 中部三项：知识清单 + 该课有的练习 / 附件（按原顺序，练习在前）
+  const entries: CourseTab[] = [
+    {
+      to: '__outline',
+      full: '知识清单',
+      short: '清单',
+      // 章节页或课程首页时，知识清单就是"当前所在位置"
+      active: !tabs.some((t) => t.active && /\/(practice|attachments)$/.test(t.to)),
+      key: null,
+      tip: '知识清单 · 总目录与各章',
+      onClick: openNavRail,
+    },
+    ...tabs.filter((t) => /\/(practice|attachments)$/.test(t.to)),
+  ];
 
   return (
     <header className="topbar">
@@ -93,19 +181,14 @@ export default function TopBar({
           {courseName}
         </Link>
       </div>
-      <button
-        type="button"
-        className="topbar-ctl nav-pill knowledge-entry"
-        aria-controls="nav-rail"
-        aria-expanded={navRail !== 'hidden'}
-        onClick={openNavRail}
-      >
-        <span className="icon-btn">
-          <IconList size={15} />
-        </span>
-        知识清单
-      </button>
+      <SiteTabs tabs={entries} />
       <div className="topbar-right">
+        {/* 纯附件/无内容课程（如课程设计）没有可检索的索引，不渲染搜索胶囊 */}
+        {searchIndex.length > 0 && (
+          <div className="topbar-ctl nav-pill">
+            <SearchBox index={searchIndex} linkTo={searchLinkTo} />
+          </div>
+        )}
         <div className="topbar-ctl nav-pill">
           <GlobalFullscreenToggle />
         </div>

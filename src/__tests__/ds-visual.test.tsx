@@ -53,11 +53,24 @@ describe('数据结构 · 可视化页', () => {
     expect(SIMULATOR_CATALOG.some((a) => a.id === 'buildTree')).toBe(true);
   });
 
-  it('导航栏在「在线练习」左侧出现可视化，且首页不再挂学习资源链接', () => {
+  it('可视化留在知识清单左栏，在线练习留在顶栏，首页不再挂学习资源链接', () => {
     const view = show('/ds');
-    const tabs = [...view.container.querySelectorAll('.deck-tabs .deck-tab')].map((x) => x.textContent ?? '');
-    const labels = tabs.filter((t) => t.includes('可视化') || t.includes('练习'));
-    expect(labels.map((t) => (t.includes('可视化') ? '可视化' : '练习'))).toEqual(['可视化', '练习']);
+
+    // 知识清单左栏：总目录 + 各章 + 可视化；练习与附件不混进来
+    const railTabs = [...view.container.querySelectorAll('.nav-rail .deck-tabs .deck-tab')].map(
+      (x) => (x.textContent ?? '').trim(),
+    );
+    expect(railTabs.some((t) => t.includes('可视化'))).toBe(true);
+    expect(railTabs.some((t) => t.includes('练习'))).toBe(false);
+    expect(railTabs.some((t) => t.includes('附件'))).toBe(false);
+
+    // 顶栏中部：知识清单入口在首位，练习 / 附件跟在后面
+    const topbarTabs = [...view.container.querySelectorAll('.topbar .deck-tabs .deck-tab')].map(
+      (x) => (x.textContent ?? '').trim(),
+    );
+    expect(topbarTabs[0]).toContain('知识清单');
+    expect(topbarTabs.some((t) => t.includes('在线练习'))).toBe(true);
+
     expect(view.container.textContent).not.toContain('交互学习资源');
   });
 

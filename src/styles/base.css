@@ -257,33 +257,8 @@ html[data-nav-rail='hidden'] .shell-body > .sidebar {
   }
 .topbar-left,
 .topbar-right,
-.deck-tabs,
-.knowledge-entry {
+.deck-tabs {
   pointer-events: auto;
-}
-/* 顶栏中部的「知识清单」入口：取代原来的讲次胶囊，作为左栏导航的入口 */
-.knowledge-entry {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  justify-self: center;
-  padding: 8px 16px;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--ink-2);
-  cursor: pointer;
-  border: 0;
-  transition: color 140ms var(--press-ease), transform 100ms var(--press-ease);
-}
-.knowledge-entry:hover {
-  color: var(--ink);
-}
-.knowledge-entry:active {
-  transform: scale(0.96);
-}
-.knowledge-entry .icon-btn {
-  display: grid;
-  place-items: center;
 }
 @media (max-width: 640px) {
   .topbar {
@@ -319,6 +294,20 @@ html[data-nav-rail='hidden'] .shell-body > .sidebar {
   height: 34px;
   padding-top: 0;
   padding-bottom: 0;
+}
+/* 顶栏里的「知识清单」是 button（不是路由）：沿用分组按钮那套复位 */
+.deck-tabs button.deck-tab {
+  background: transparent;
+  border: 0;
+  font-family: inherit;
+  font-size: inherit;
+  cursor: pointer;
+}
+/* 顶栏当前项：与左栏页签同色底的静态指示（药丸本体只有一枚，归左栏）。
+ * 值直接沿用 .deck-tab-pill，不引入新颜色。 */
+.deck-tabs .deck-tab.topbar-tab-static {
+  background: var(--selected);
+  border-radius: 999px;
 }
 .topbar-right {
   justify-content: flex-end;
@@ -938,39 +927,41 @@ html[data-nav-rail='hidden'] .shell-body > .sidebar {
   transform-origin: top left;
 }
 
-/* 翻页导航：顶栏那排胶囊改成纵向列表，指示器与选中态语言保持不变 */
+/* 翻页导航：沿用顶栏那排页签的全部视觉（胶囊、指示器、hover 高亮），
+ * 只把排布从横向改成纵向。不改 `.deck-tab` 自身的任何颜色/动画。 */
 .rail-tabs {
+  /* 顶栏那排页签在窄屏会 display:none（收进抽屉），左栏里必须始终可见 */
   display: flex;
   flex-direction: column;
+  align-items: stretch;
   gap: 2px;
   padding: 0;
-  align-items: stretch;
+  /* 作为 .nav-rail-body 的 flex 子项：不能被压缩，否则列表被裁成一行高 */
+  flex: 0 0 auto;
 }
 .rail-tabs .deck-tab {
-  display: flex;
+  justify-content: flex-start;
   width: 100%;
-  padding: 8px 12px;
-  border-radius: var(--r-m);
-  text-align: left;
-  cursor: pointer;
+  /* 与顶栏胶囊里的页签同高（.deck-tabs.nav-pill .deck-tab 的 34px），
+   * 纵向排列后改用内距撑高，保持点击区域舒适 */
+  height: 34px;
+  padding: 0 12px;
+}
+/* 左栏里也有 button 形态的页签（单元分组、知识清单入口）：沿用
+ * `.deck-tab-group > .deck-tab` 已经在用的那套按钮复位，不另造新样式 */
+.rail-tabs button.deck-tab {
   background: transparent;
   border: 0;
-  font: inherit;
+  font-family: inherit;
+  font-size: inherit;
+  cursor: pointer;
 }
-.rail-tabs .deck-tab-no {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-/* 纵向列表里两档文案同时显示没有意义：始终用 full（如「第1讲」「在线练习」） */
+/* 纵向列表里两档文案同时显示没有意义：始终用 full（如「第1讲」） */
 .rail-tabs .tab-short {
   display: none;
 }
 .rail-tabs .tab-full {
   display: inline;
-}
-.rail-tabs .deck-tab-pill {
-  border-radius: var(--r-m);
 }
 .rail-tabs .deck-tab-group {
   display: flex;
@@ -980,7 +971,7 @@ html[data-nav-rail='hidden'] .shell-body > .sidebar {
 .rail-tabs .deck-tab::after {
   content: none;
 }
-/* 侧栏内的分组菜单靠按钮右侧展开（TopBar 版本是按按钮中心居中） */
+/* 侧栏内的分组菜单靠按钮右侧展开（顶栏版是按按钮中心居中） */
 .deck-menu.rail-menu {
   transform: none;
 }

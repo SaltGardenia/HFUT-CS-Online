@@ -338,24 +338,35 @@ function RailItem({
  * 左栏：课程内翻页导航（总目录 / 各章 / 扩展页 / 练习 / 附件），顶部带搜索。
  * 指示器全场只有一枚：默认停在当前页，鼠标悬浮时跟到悬停项，移出后滑回。
  */
-export function NavRail({ tabs, searchIndex, searchLinkTo }: {
+/**
+ * 左栏：知识清单（总目录 + 各章）的翻页导航，顶部带搜索。
+ * 在线练习与附件不在这里——它们留在顶栏（见 TopBar）。调用方照旧传完整
+ * tabs，这里按路由末段滤掉练习/附件，保持单一数据源。
+ * 指示器全场只有一枚：默认停在当前页，鼠标悬浮时跟到悬停项，移出后滑回。
+ */
+export function NavRail({ tabs: allTabs, searchIndex, searchLinkTo }: {
   tabs: CourseTab[];
   searchIndex?: SearchIndexItem[];
   searchLinkTo?: (item: SearchIndexItem) => string;
 }) {
   const reduced = useReducedMotion();
   const { navRail, toggleNavRail } = useLayoutPrefs();
+  const tabs = allTabs.filter((t) => !/\/(practice|attachments)$/.test(t.to));
   const [hoverTo, setHoverTo] = useState<string | null>(null);
   const hovered = hoverTo && tabs.some((t) => t.to === hoverTo) ? hoverTo : null;
   const pillTo = hovered ?? tabs.find((t) => t.active)?.to ?? null;
   const showSearch = Boolean(searchIndex?.length && searchLinkTo);
 
   return (
-    <aside className="nav-rail" data-hidden={navRail === 'hidden' ? 'true' : undefined}>
+    <aside
+      className="nav-rail"
+      id="nav-rail"
+      data-hidden={navRail === 'hidden' ? 'true' : undefined}
+    >
       <button
         type="button"
         className="rail-toggle"
-        aria-label={navRail === 'hidden' ? '显示翻页导航' : '隐藏翻页导航'}
+        aria-label={navRail === 'hidden' ? '显示知识清单' : '隐藏知识清单'}
         aria-expanded={navRail !== 'hidden'}
         data-rail-toggle="nav"
         onClick={toggleNavRail}
@@ -372,7 +383,7 @@ export function NavRail({ tabs, searchIndex, searchLinkTo }: {
         <p className="sidebar-h">知识清单</p>
         <nav
           className="deck-tabs rail-tabs"
-          aria-label="课程导航"
+          aria-label="课程知识清单"
           onMouseLeave={() => setHoverTo(null)}
         >
           {tabs.map((t) => (
