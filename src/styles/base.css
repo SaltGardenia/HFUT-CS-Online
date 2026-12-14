@@ -919,6 +919,29 @@ html[data-nav-rail='hidden'] .shell-body > .sidebar {
 .nav-rail-search .search-box {
   width: 100%;
 }
+/* 左栏里搜索常驻展开：这里是固定宽度的竖栏，不必像顶栏那样先收成一枚圆形图标
+ * 再点开。`.search-box:not(.expanded)` 那条收起态规则的优先级更高，所以
+ * 选择器要带上 `.search-box` 才能压过它。 */
+.nav-rail-search .search-box .search-input,
+.nav-rail-search .search-box:not(.expanded) .search-input {
+  width: 100%;
+  padding: 0 32px 0 34px;
+  background: var(--pressed);
+  border-radius: var(--r-m);
+  cursor: text;
+  color: var(--ink);
+  caret-color: auto;
+}
+.nav-rail-search .search-input::placeholder,
+.nav-rail-search .search-box:not(.expanded) .search-input::placeholder {
+  color: var(--ink-3);
+}
+/* 常驻展开时图标固定在左缘（与展开态一致），不做居中位移 */
+.nav-rail-search .search-icon,
+.nav-rail-search .search-box.expanded .search-icon {
+  left: 12px;
+  transform: none;
+}
 /* 左栏里的搜索下拉朝右展开：顶栏版是 right:0（向左侧展开），在这里会跑到屏幕外 */
 .nav-rail-search .search-drop {
   left: 0;
