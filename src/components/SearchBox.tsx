@@ -90,19 +90,23 @@ interface Props {
   index: SearchIndexItem[];
   /** 条目 → 跳转路由 */
   linkTo: (item: SearchIndexItem) => string;
+  /** 挂载即展开并聚焦（手机端搜索面板用：面板打开就是要输入） */
+  autoFocus?: boolean;
+  /** 选中一条结果并跳转后回调（手机端用来关闭面板） */
+  onNavigate?: () => void;
 }
 
 /**
  * 顶栏内联搜索框：点击在原位展开输入框，有搜索词时下拉展示匹配结果。
  * 索引与跳转由课程注入，本组件只管交互与样式。
  */
-export default function SearchBox({ index, linkTo }: Props) {
+export default function SearchBox({ index, linkTo, autoFocus = false, onNavigate }: Props) {
   const navigate = useNavigate();
   const location = useLocation();
   const { pathname } = location;
   const reduced = useReducedMotion();
-  const [open, setOpen] = useState(false);
-  const [expanded, setExpanded] = useState(false);
+  const [open, setOpen] = useState(autoFocus);
+  const [expanded, setExpanded] = useState(autoFocus);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const [reading, setReading] = useState(readReading);
@@ -137,10 +141,16 @@ export default function SearchBox({ index, linkTo }: Props) {
 
   useEffect(() => setActive(0), [query, currentUnit]);
 
+  // 面板形态：挂载即聚焦，键盘直接可用（顶栏内联版不这样做，避免抢走页面焦点）
+  useEffect(() => {
+    if (autoFocus) inputRef.current?.focus();
+  }, [autoFocus]);
+
   const select = (item: SearchIndexItem) => {
     setOpen(false);
     setExpanded(false);
     inputRef.current?.blur();
+    onNavigate?.();
     const target = linkTo(item);
     if (target === location.pathname + location.search + location.hash) return;
     const origin = makeSearchOrigin(location, window.scrollY);

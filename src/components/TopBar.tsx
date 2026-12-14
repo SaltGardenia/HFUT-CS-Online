@@ -1,6 +1,8 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
-import { IconMenu } from './icons';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { IconMenu, IconSearch } from './icons';
 import BackNav from './BackNav';
 import ThemeToggle from './ThemeToggle';
 import SearchBox, { type SearchIndexItem } from './SearchBox';
@@ -141,6 +143,8 @@ export default function TopBar({
 }: Props) {
   const { navRail, toggleNavRail } = useLayoutPrefs();
   const navigate = useNavigate();
+  // 手机端搜索面板：只有点那枚放大镜按钮才会打开，桌面 / 平板不出现
+  const [searchOpen, setSearchOpen] = useState(false);
 
   /**
    * 知识清单 = 左栏那排页签，点了就回到清单本身。
@@ -219,11 +223,26 @@ export default function TopBar({
       </div>
       <SiteTabs tabs={entries} />
       <div className="topbar-right">
-        {/* 纯附件/无内容课程（如课程设计）没有可检索的索引，不渲染搜索胶囊 */}
+        {/* 纯附件/无内容课程（如课程设计）没有可检索的索引，不渲染搜索胶囊。
+            手机端（≤640px）顶栏只留一枚搜索图标按钮 .topbar-search-btn，
+            完整输入框改由它在抽屉里打开——见下方 MobileDrawer 内容。 */}
         {searchIndex.length > 0 && (
-          <div className="topbar-ctl nav-pill">
-            <SearchBox index={searchIndex} linkTo={searchLinkTo} />
-          </div>
+          <>
+            <div className="topbar-ctl nav-pill topbar-search-field">
+              <SearchBox index={searchIndex} linkTo={searchLinkTo} />
+            </div>
+            <button
+              type="button"
+              className="topbar-ctl nav-pill topbar-search-btn"
+              aria-label="搜索"
+              aria-controls="mobile-search-panel"
+              onClick={() => setSearchOpen(true)}
+            >
+              <span className="icon-btn">
+                <IconSearch size={17} />
+              </span>
+            </button>
+          </>
         )}
         <div className="topbar-ctl nav-pill">
           <GlobalFullscreenToggle />
@@ -233,6 +252,60 @@ export default function TopBar({
         </div>
         <AccountButton />
       </div>
+      <MobileSearchPanel
+        open={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        searchIndex={searchIndex}
+        searchLinkTo={searchLinkTo}
+      />
     </header>
+  );
+}
+
+/**
+ * 手机端的搜索面板：点顶栏那枚放大镜按钮后铺满整屏，输入框与结果列表都在里面。
+ *
+ * 桌面 / 平板（>640px）用的是顶栏里的常驻搜索框，这个面板不出现——两者互斥，
+ * 同一个页面里不会既有一枚搜索按钮又有一个搜索框。
+ * 面板内的 SearchBox 与顶栏那个是同一个组件，沿用它的索引、跳转与搜索来源记录。
+ */
+function MobileSearchPanel({
+  open,
+  onClose,
+  searchIndex,
+  searchLinkTo,
+}: {
+  open: boolean;
+  onClose: () => void;
+  searchIndex: SearchIndexItem[];
+  searchLinkTo: (item: SearchIndexItem) => string;
+}) {
+  const reduced = useReducedMotion();
+  // 必须挂到 body：顶栏本身是 sticky + z-index:60 的层叠上下文，面板留在里面
+  // 时 z-index:90 只在顶栏内部生效，正文 .page 会盖在结果列表上面（点不到结果）。
+  return createPortal(
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          className="mobile-search-panel"
+          id="mobile-search-panel"
+          role="dialog"
+          aria-modal="true"
+          aria-label="搜索"
+          initial={reduced ? { opacity: 0 } : { opacity: 0, y: -8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={reduced ? { opacity: 0 } : { opacity: 0, y: -8 }}
+          transition={{ duration: 0.16, ease: [0.25, 0.1, 0.25, 1] }}
+        >
+          <div className="mobile-search-bar">
+            <SearchBox index={searchIndex} linkTo={searchLinkTo} autoFocus onNavigate={onClose} />
+            <button type="button" className="mobile-search-cancel" onClick={onClose}>
+              取消
+            </button>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>,
+    document.body,
   );
 }

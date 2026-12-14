@@ -781,6 +781,97 @@ html[data-nav-rail='hidden'] .shell-body > .sidebar {
   color: var(--ink);
   background: var(--pressed);
 }
+/* 手机端的搜索按钮：桌面 / 平板不出现（那里用的是顶栏里的搜索框）。
+ * 必须带 .topbar-ctl 才压得过它的 display:inline-flex，否则三档宽度下同时出现
+ * 搜索框和搜索按钮。 */
+.topbar-ctl.topbar-search-btn {
+  display: none;
+}
+@media (max-width: 640px) {
+  /* 与旁边的主题 / 账号胶囊完全同构：.nav-pill 的 4px 内距 + 34px 的 .icon-btn
+     = 42px 外径（含 1px 描边），圆心与它们落在同一条水平线上。
+     不能自己写 width/height：那会把内距吃掉，外圈比邻居小一圈、图标也偏上。 */
+  .topbar-right > .topbar-search-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+}
+
+/* 手机端搜索面板：点顶栏放大镜后铺满整屏，输入框与结果列表都在里面。
+   与顶栏的调用点同宽（14px 边距），下拉结果贴住左右边缘，不压到视口外。 */
+.mobile-search-panel {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: var(--bg);
+  padding: 12px 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.mobile-search-bar {
+  display: flex;
+  /* 顶对齐：搜索框在结果列表出现后会变高，「取消」必须留在第一行上 */
+  align-items: flex-start;
+  gap: 10px;
+}
+/* 面板里的搜索框常驻展开，铺满「取消」左侧的全部空间。
+   .search-box 自身是 flex 行内布局、高度由输入框决定；面板里改成两行：
+   第一行输入框，第二行结果列表（下拉原本是绝对定位的浮层，这里回到文档流）。 */
+.mobile-search-bar .search-box {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
+}
+.mobile-search-bar .search-box .search-input,
+.mobile-search-bar .search-box.expanded .search-input,
+.mobile-search-bar .search-box:not(.expanded) .search-input {
+  width: 100%;
+  min-width: 0;
+  padding: 0 32px 0 34px;
+  background: var(--panel-solid);
+  border: 1px solid var(--hairline);
+  color: var(--ink);
+  caret-color: auto;
+  cursor: text;
+}
+.mobile-search-bar .search-input::placeholder,
+.mobile-search-bar .search-box:not(.expanded) .search-input::placeholder {
+  color: var(--ink-3);
+}
+.mobile-search-bar .search-icon,
+.mobile-search-bar .search-box.expanded .search-icon {
+  left: 12px;
+  transform: none;
+}
+/* 面板是整屏新层：结果直接铺在输入框下方，不再叠一层浮层阴影 */
+.mobile-search-bar .search-drop {
+  position: static;
+  top: auto;
+  right: auto;
+  width: 100%;
+  max-height: none;
+  margin-top: 10px;
+  border-radius: var(--r-m);
+  box-shadow: none;
+}
+.mobile-search-cancel {
+  flex: none;
+  /* 与 34px 输入框垂直居中对齐 */
+  margin-top: 4px;
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  color: var(--deck-accent);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
 @media (prefers-reduced-motion: reduce) {
   .search-input,
   .search-icon {
@@ -5992,40 +6083,9 @@ pre.code .cl-code:empty + .cl-com {
     }
   }
 
-  /* 搜索聚焦后独占整行：其余顶栏控件暂时让位，收起即恢复，
-     避免展开的输入框把左侧胶囊压到 10px、控件互相叠压 */
-  .topbar:has(.search-box.expanded) .topbar-left {
-    display: none;
-  }
-  .topbar:has(.search-box.expanded) .topbar-right {
-    grid-column: 1 / -1;
-    width: 100%;
-  }
-  .topbar:has(.search-box.expanded) .topbar-right > *:not(:first-child) {
-    display: none;
-  }
-  .topbar:has(.search-box.expanded) .topbar-right > .topbar-ctl:first-child {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-  .topbar:has(.search-box.expanded) .search-box {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-  .topbar:has(.search-box.expanded) .search-input {
-    width: 100%;
-    min-width: 0;
-  }
-  /* 下拉结果与整行搜索框同宽，贴住左右边距，不再向左溢出视口；
-     小屏改用实底：半透明毛玻璃会让正文标题透出来，干扰结果阅读 */
-  .topbar:has(.search-box.expanded) .search-drop {
-    left: 0;
-    right: 0;
-    width: auto;
-    background: var(--panel-solid);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
+  /* 手机端的搜索不再在顶栏里展开：点放大镜按钮会打开 .mobile-search-panel，
+     顶栏这行因此始终只需容纳「两枚返回 + 抽屉 + 搜索按钮 + 主题 + 账号」，
+     不会再出现输入框把左侧胶囊挤扁的情况。 */
 
   /* 练习页：给右下角「回到顶部」让出最后一屏，末端内容不被压住 */
   .practice-page {
@@ -6044,43 +6104,19 @@ pre.code .cl-code:empty + .cl-com {
 /* 手机竖屏（≤640px）：顶栏一行放不下「两枚返回 + 抽屉 + 课程名 + 搜索 + 全屏 + 主题 + 账号」，
    按优先级逐级让位，而不是让它们互相压住（375px 实测右栏需要约 250px，左栏只剩 110px）：
    1) 课程名让位——抽屉里能看到当前课程，右下角也有进入当前课程的方式；
-   2) 搜索收起成一枚纯图标钮（34px 圆钮，只有放大镜），点开才占满整行输入；
+   2) 搜索换成一枚图标按钮（见下方 .topbar-search-btn）；
    3) 全屏入口让位（可从浏览器进全屏，非必需）。
-   剩下的两枚返回 + 抽屉 + 搜索 + 主题 + 账号在 320px 下也能排开。 */
+   剩下的两枚返回 + 抽屉 + 搜索按钮 + 主题 + 账号在 320px 下也能排开。 */
 @media (max-width: 640px) {
   .topbar-left > .topbar-ctl.topbar-title {
     display: none;
   }
-  .topbar-right > .topbar-ctl:has(.search-box) {
-    padding: 0;
-    border: 0;
-    background: none;
-    box-shadow: none;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-  /* 手机端搜索就是一枚图标钮，不做「34px 圆胶囊、展开时变长」的那套动画。
-     收起态原规则会把宽度锁回 34px 并把文字设成透明——放大镜跟着一起被压成
-     一个点，看起来像没有搜索。这里把输入框整个收掉，只留 .search-icon 居中；
-     点一下（聚焦态）再恢复成顶栏整行的输入框。 */
-  .topbar-right .search-box:not(.expanded) .search-input {
-    width: 34px;
-    height: 34px;
-    padding: 0;
-    border: 0;
-    opacity: 0;
-    cursor: pointer;
-  }
-  .topbar-right .search-box:not(.expanded) .search-icon {
-    left: 50%;
-    transform: translateX(-50%);
-  }
-  .topbar-right .search-box.expanded .search-icon {
-    left: 12px;
-    transform: none;
-  }
-  .topbar-right > .topbar-ctl:has(.search-box):hover {
-    box-shadow: none;
+  /* 搜索的两种形态互斥：
+     · 桌面 / 平板 → 顶栏里的搜索框（.topbar-search-field）
+     · 手机       → 顶栏里的图标按钮（.topbar-search-btn）+ 点击后全屏面板
+     同一个页面里永远不会既有搜索框又有搜索按钮。 */
+  .topbar-right > .topbar-ctl.topbar-search-field {
+    display: none;
   }
   /* 全屏入口的 display 规则在文件后面（.global-fullscreen-toggle），这里压不过，
      必须带 !important 才能让位 */
