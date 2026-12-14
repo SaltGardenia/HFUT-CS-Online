@@ -3431,52 +3431,6 @@ pre.code .cl-code:empty + .cl-com {
   }
 }
 
-/* 滚动跨节时右上角短暂浮现当前大节名（wayfinding） */
-.sec-flash {
-  position: fixed;
-  top: calc(var(--topbar-h) + 14px);
-  right: 24px;
-  z-index: 45;
-  /* 右栏显示时让开它，避免浮标压在目录上 */
-  transition: right 200ms var(--press-ease);
-  max-width: 46ch;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  padding: 6px 14px;
-  border-radius: 999px;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--deck-accent);
-  background: var(--panel-solid);
-  border: 1px solid color-mix(in srgb, var(--deck-accent) 30%, transparent);
-  box-shadow: var(--shadow-1);
-  pointer-events: none;
-  opacity: 0;
-}
-.sec-flash.show {
-  animation: sec-flash 2s var(--press-ease) forwards;
-}
-/* 右栏显示时浮标左移，避免压在目录面板上 */
-html:not([data-toc-rail='hidden']) .sec-flash {
-  right: calc(var(--toc-rail-w) + 40px);
-}
-@media (min-width: 1600px) {
-  html:not([data-toc-rail='hidden']) .sec-flash {
-    right: calc(256px + 40px);
-  }
-}
-@keyframes sec-flash {
-  0% { opacity: 0; transform: translateY(-6px); }
-  12% { opacity: 1; transform: none; }
-  70% { opacity: 1; }
-  100% { opacity: 0; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .sec-flash { display: none; }
-}
-
-
 /* ============================================================================
    9. 在线练习
    ======================================================================== */
@@ -5957,12 +5911,6 @@ html:not([data-toc-rail='hidden']) .sec-flash {
     background: var(--panel-solid);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-  }
-
-  /* 跨节提示条：小屏收进视口，超长省略 */
-  .sec-flash {
-    right: 14px;
-    max-width: calc(100vw - 28px);
   }
 
   /* 练习页：给右下角「回到顶部」让出最后一屏，末端内容不被压住 */
