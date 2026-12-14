@@ -1,4 +1,3 @@
-import CourseUpdateHistory from '../components/CourseUpdateHistory';
 import ContinueReading from '../components/ContinueReading';
 import { useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -43,7 +42,6 @@ export default function HdHomePage() {
   return (
     <div className="page" ref={pageRef}>
       <h1>{decodeEntities(hdHome.title)}</h1>
-      <CourseUpdateHistory base={HD_BASE} />
       <ContinueReading base={HD_BASE} chapters={hdUnits} />
       <div className="lede">
         <HtmlContent html={hdHome.lede} />

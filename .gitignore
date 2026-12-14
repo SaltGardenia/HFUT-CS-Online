@@ -44,6 +44,3 @@ supabase/.temp/
 
 # 开发者本地 agent 技能与工具产物，不随仓库分发
 .agents/
-
-# 构建期生成的课程 Git 历史（随构建产物部署，不提交生成文件）
-/public/course-history.json

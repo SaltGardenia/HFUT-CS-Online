@@ -1,4 +1,3 @@
-import CourseUpdateHistory from '../../components/CourseUpdateHistory';
 import ContinueReading from '../../components/ContinueReading';
 import { useEffect, useRef } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -62,7 +61,6 @@ export default function PatHome() {
   return (
     <div className="page" ref={pageRef}>
       <h1>{decodeEntities(patHome.title)}</h1>
-      <CourseUpdateHistory base={PAT_BASE} />
       <ContinueReading base={PAT_BASE} chapters={patDecks} />
       <div className="lede">
         <HtmlContent html={patHome.lede} />

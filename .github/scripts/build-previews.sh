@@ -65,11 +65,6 @@ for row in "${rows[@]}"; do
   # 预览只做打包（类型检查与测试在主站构建 / CI 里跑），
   # 用 --base 把整站搬到自己的子目录：站内资源与附件清单都走 BASE_URL，会一起迁移。
   # 走 CLI 而不是 vite.config 的 env，分支不需要先合入本功能也能正确预览。
-  # 新版预览也生成课程历史静态数据；旧分支没有该脚本时沿用原有构建方式。
-  if [ -f scripts/build-course-history.mjs ]; then
-    node scripts/build-course-history.mjs
-  fi
-
   out="$out_root/$slug"
   if npx vite build --base="${site_base}preview/${slug}/" --outDir "$out" --emptyOutDir; then
     mkdir -p "$preview_root/$slug"

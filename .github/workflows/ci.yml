@@ -34,9 +34,5 @@ jobs:
       # 贡献者加/删资料后忘跑 npm run catalog:supplement，这一步会指出要更新哪些文件。
       - name: 资料目录生成物是否最新
         run: node scripts/build-catalog.mjs --supplement-only --check
-      - name: 生成课程 Git 历史数据
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: node scripts/build-course-history.mjs
       - name: 构建
         run: npx vite build

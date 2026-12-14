@@ -101,8 +101,6 @@ jobs:
         run: node "$RUNNER_TEMP/scripts/main-ref.mjs"
 
       - name: 构建主站
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
         run: |
           git checkout -f --detach "${{ steps.mainref.outputs.ref }}"
           npm ci

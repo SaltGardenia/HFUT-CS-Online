@@ -1,4 +1,3 @@
-import CourseUpdateHistory from '../components/CourseUpdateHistory';
 import ContinueReading from '../components/ContinueReading';
 import { useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -43,7 +42,6 @@ export default function SaHomePage() {
   return (
     <div className="page" ref={pageRef}>
       <h1>{decodeEntities(saHome.title)}</h1>
-      <CourseUpdateHistory base={SA_BASE} />
       <ContinueReading base={SA_BASE} chapters={saChapters} />
       <div className="lede">
         <HtmlContent html={saHome.lede} />
