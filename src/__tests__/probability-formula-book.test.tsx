@@ -15,10 +15,23 @@ beforeEach(() => {
     configurable: true,
     value: 390,
   });
+  // jsdom 31.1 起自带 matchMedia，但不模拟布局、一律返回 matches: false，
+  // 会让移动端分支失效；这里按 innerWidth 还原真实的媒体查询结果。
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: /max-width:\s*760px/.test(query) ? window.innerWidth <= 760 : false,
+    media: query,
+    onchange: null,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => false,
+  }));
 });
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
