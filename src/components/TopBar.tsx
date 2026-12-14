@@ -138,12 +138,37 @@ export default function TopBar({
 }: Props) {
   const { navRail, toggleNavRail } = useLayoutPrefs();
 
-  /** 知识清单 = 左栏那排页签：收起了就先展开，滚动到顶让第一项可见 */
+  /**
+   * 知识清单 = 左栏那排页签。
+   *
+   * 三种情况都要有看得见的结果，否则点了像没反应：
+   * 1. 左栏收起了 → 展开；
+   * 2. 左栏在窄屏不可见 → 改为打开目录抽屉（那是同一份导航的移动端形态）；
+   * 3. 左栏已展开且当前项就在视野内 → 让当前项闪一下，明确"这就是知识清单里你所在的位置"。
+   */
   const openNavRail = () => {
+    const rail = document.querySelector<HTMLElement>('.nav-rail');
+    const railVisible = !!rail && getComputedStyle(rail).display !== 'none';
+
+    // 窄屏（≤1020px）左栏被收进抽屉：交给抽屉来呈现同一份导航
+    if (!railVisible && window.innerWidth <= 1020) {
+      onOpenSidebar();
+      return;
+    }
+
     if (navRail === 'hidden') toggleNavRail();
+
     requestAnimationFrame(() => {
-      document.querySelector('.nav-rail-body')?.scrollTo({ top: 0, behavior: 'smooth' });
-      document.querySelector<HTMLElement>('.rail-tabs .deck-tab[aria-current="page"]')?.focus();
+      const body = document.querySelector<HTMLElement>('.nav-rail-body');
+      const current = document.querySelector<HTMLElement>('.rail-tabs .deck-tab[aria-current="page"]');
+      body?.scrollTo({ top: 0, behavior: 'smooth' });
+      if (!current) return;
+      // 短暂的强调态：即便左栏本来就可见、当前项在视野内，也要有反馈
+      current.removeAttribute('data-rail-flash');
+      void current.offsetWidth; // 重启动画
+      current.setAttribute('data-rail-flash', '');
+      current.addEventListener('animationend', () => current.removeAttribute('data-rail-flash'), { once: true });
+      current.focus({ preventScroll: true });
     });
   };
 

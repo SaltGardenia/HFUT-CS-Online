@@ -295,12 +295,14 @@ html[data-nav-rail='hidden'] .shell-body > .sidebar {
   padding-top: 0;
   padding-bottom: 0;
 }
-/* 顶栏里的「知识清单」是 button（不是路由）：沿用分组按钮那套复位 */
+/* 顶栏里的「知识清单」是 button（不是路由）：沿用分组按钮那套复位。
+ * font-size 不能写 inherit——那会从 .deck-tabs 继承到 16px（浏览器默认值的
+ * 传递结果），必须显式对齐 .deck-tab 自己的 0.7813rem。 */
 .deck-tabs button.deck-tab {
   background: transparent;
   border: 0;
   font-family: inherit;
-  font-size: inherit;
+  font-size: 0.7813rem;
   cursor: pointer;
 }
 /* 顶栏当前项：与左栏页签同色底的静态指示（药丸本体只有一枚，归左栏）。
@@ -976,8 +978,30 @@ html[data-nav-rail='hidden'] .shell-body > .sidebar {
   background: transparent;
   border: 0;
   font-family: inherit;
-  font-size: inherit;
+  /* 同顶栏：button 不会自动继承 .deck-tab 的字号，显式对齐 */
+  font-size: 0.7813rem;
   cursor: pointer;
+}
+/* 顶栏「知识清单」点击后，左栏当前项闪一下：左栏本来就可见时，这是唯一
+ * 看得见的反馈。颜色取自原有的页签选中色，不引入新颜色。 */
+.rail-tabs .deck-tab[data-rail-flash] {
+  animation: rail-flash 1.1s var(--press-ease);
+}
+@keyframes rail-flash {
+  0%,
+  100% {
+    background: transparent;
+  }
+  25%,
+  65% {
+    background: var(--selected);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rail-tabs .deck-tab[data-rail-flash] {
+    animation: none;
+    background: var(--selected);
+  }
 }
 /* 纵向列表里两档文案同时显示没有意义：始终用 full（如「第1讲」） */
 .rail-tabs .tab-short {
