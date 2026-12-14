@@ -1014,9 +1014,55 @@ html[data-nav-rail='hidden'] .shell-body > .sidebar {
 .rail-tabs .deck-tab::after {
   content: none;
 }
-/* 侧栏内的分组菜单靠按钮右侧展开（顶栏版是按按钮中心居中） */
-.deck-menu.rail-menu {
-  transform: none;
+/* 单元分组的子章节：在左栏内直接展开（样式对标右栏 .toc-sub：缩进 + 左侧细线），
+ * 不再弹出浮层。 */
+.rail-sublist {
+  list-style: none;
+  margin: 2px 0 4px 18px;
+  padding: 0 0 0 10px;
+  border-left: 1px solid var(--hairline-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.rail-subitem {
+  display: block;
+  padding: 6px 10px;
+  border-radius: 8px;
+  color: var(--ink-2);
+  text-decoration: none;
+  font-size: 0.7813rem;
+  line-height: 1.45;
+  transition: color 140ms var(--press-ease), background 140ms var(--press-ease);
+}
+.rail-subitem:hover {
+  color: var(--ink);
+  background: var(--pressed);
+}
+/* 当前所在章节：与左栏顶级页签同一套选中语言（主色加粗）。
+ * 子项不挂滑动指示器——全场只有一枚，归顶级页签。 */
+.rail-subitem.active {
+  color: var(--deck-accent);
+  font-weight: 700;
+}
+/* 可展开的单元在标题右侧加一个小折角，提示下方还有子项 */
+.rail-tabs .deck-tab-group > .deck-tab {
+  position: relative;
+  justify-content: flex-start;
+}
+.tab-caret {
+  position: absolute;
+  right: 12px;
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg) translateY(-2px);
+  opacity: 0.5;
+  transition: transform 160ms var(--press-ease);
+}
+.deck-tab-group[data-expanded='true'] .tab-caret {
+  transform: rotate(-135deg) translateY(-2px);
 }
 
 /* 收起 / 展开按钮：贴在栏顶外侧 */

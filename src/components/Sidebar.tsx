@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { motion, useReducedMotion } from 'motion/react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import type { TocEntry } from '../content/types';
 import { useToc } from '../lib/toc';
 import { decodeEntities } from '../lib/text';
@@ -220,53 +219,20 @@ function RailItem({
   hasPill: boolean;
   onHover: (to: string | null) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  // 单元默认展开：左栏是翻页列表，进来就该看到有哪些章。
+  // 点击只用来临时收起某一组，而不是「先点开才看得见」。
+  const [open, setOpen] = useState(true);
   const ref = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState<React.CSSProperties>({});
-  const menuRef = useRef<HTMLDivElement>(null);
-  const navigate = useNavigate();
 
-  const place = () => {
-    const btn = ref.current?.querySelector<HTMLElement>('.deck-tab');
-    if (!btn) return;
-    const r = btn.getBoundingClientRect();
-    setPos({ left: Math.round(r.right + 8), top: Math.round(r.top) });
-  };
-
+  // Esc 收起展开的单元（子项在栏内展开，不需要「点外面」判定）
   useEffect(() => {
     if (!open) return;
-    place();
-    window.addEventListener('scroll', place, true);
-    window.addEventListener('resize', place);
-    return () => {
-      window.removeEventListener('scroll', place, true);
-      window.removeEventListener('resize', place);
-    };
-  }, [open]);
-
-  // 点外面 / Esc 收起
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: globalThis.MouseEvent) => {
-      const t = e.target as Node;
-      if (ref.current?.contains(t) || menuRef.current?.contains(t)) return;
-      setOpen(false);
-    };
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.key === 'Escape') setOpen(false);
     };
-    document.addEventListener('mousedown', onDown);
     document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
+    return () => document.removeEventListener('keydown', onKey);
   }, [open]);
-
-  const pick = (to: string) => {
-    setOpen(false);
-    navigate(to);
-  };
 
   const pill = hasPill && (
     <motion.span
@@ -296,13 +262,16 @@ function RailItem({
     );
   }
 
+  // 单元分组（讲次较多时按单元归拢）：子章节直接在左栏内展开，
+  // 不再弹出浮层——浮层会盖住正文，而这里是纵向列表，展开即可见。
+  const expanded = open;
+
   return (
-    <div className="deck-tab-group" ref={ref}>
+    <div className="deck-tab-group" ref={ref} data-expanded={expanded ? 'true' : undefined}>
       <button
         type="button"
         className={`deck-tab${tab.active ? ' active' : ''}${hasPill ? ' has-pill' : ''}`}
-        aria-haspopup="true"
-        aria-expanded={open}
+        aria-expanded={expanded}
         data-title={tab.tip}
         title={tab.tip}
         onMouseEnter={() => onHover(tab.to)}
@@ -313,28 +282,25 @@ function RailItem({
           <span className="tab-full">{tab.full}</span>
           <span className="tab-short">{tab.short}</span>
         </span>
+        <span className="tab-caret" aria-hidden="true" />
       </button>
-      {/* 菜单挂到 body：侧栏开了 overflow 滚动，子元素会被裁掉 */}
-      {open &&
-        createPortal(
-          <div className="deck-menu rail-menu" role="menu" aria-label={tab.full} style={pos} ref={menuRef}>
-            {tab.menu.map((m: CourseTabMenuItem) => (
-              <button
-                key={m.to}
-                type="button"
-                role="menuitem"
+      {expanded && (
+        <ul className="rail-sublist">
+          {tab.menu.map((m: CourseTabMenuItem) => (
+            <li key={m.to}>
+              <Link
+                to={m.to}
                 draggable={false}
                 title={m.tip}
-                className={`deck-menu-item${m.active ? ' active' : ''}`}
+                className={`rail-subitem${m.active ? ' active' : ''}`}
                 aria-current={m.active ? 'page' : undefined}
-                onClick={() => pick(m.to)}
               >
-                <span className="deck-menu-label">{m.label}</span>
-              </button>
-            ))}
-          </div>,
-          document.body,
-        )}
+                {m.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

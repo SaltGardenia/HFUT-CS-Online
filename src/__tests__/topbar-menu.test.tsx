@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 /**
- * 顶栏「单元」下拉菜单（讲次较多、按单元分组的课程）。
+ * 左栏「单元」分组（讲次较多、按单元归拢的课程）。
  *
- * 按钮与面板互斥不共存：点一下展开、再点一下收起；点面板外、按 Esc、
- * 选中某一讲都收起。不再有鼠标悬停的宽限期那套。
+ * 子章节直接在左栏内展开成链接，不再弹出浮层面板：
+ * 点单元标题开合，子项列在标题下方；当前单元默认展开。
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render } from '@testing-library/react';
@@ -52,61 +52,60 @@ const show = () =>
 const groupButton = (container: HTMLElement, i = 0) =>
   container.querySelectorAll<HTMLButtonElement>('.deck-tab-group > button')[i];
 
-describe('顶栏单元下拉菜单', () => {
-  it('点一下展开、再点一下收起', () => {
+const sublist = (container: HTMLElement, i = 0) =>
+  container.querySelectorAll<HTMLElement>('.deck-tab-group')[i]?.querySelector('.rail-sublist') ?? null;
+
+describe('左栏单元分组在栏内展开', () => {
+  it('单元默认展开，点标题可收起再展开', () => {
     const { container } = show();
     const btn = groupButton(container);
-    expect(document.querySelector('.deck-menu')).toBeNull();
 
-    fireEvent.click(btn);
-    expect(document.querySelector('.deck-menu')).not.toBeNull();
+    // 左栏是翻页列表：进来就能看到各章，不用先点开
     expect(btn.getAttribute('aria-expanded')).toBe('true');
+    expect(sublist(container)).not.toBeNull();
+    // 不再有浮层面板
+    expect(document.querySelector('.deck-menu')).toBeNull();
 
     fireEvent.click(btn);
-    expect(document.querySelector('.deck-menu')).toBeNull();
     expect(btn.getAttribute('aria-expanded')).toBe('false');
+    expect(sublist(container)).toBeNull();
+
+    fireEvent.click(btn);
+    expect(btn.getAttribute('aria-expanded')).toBe('true');
+    expect(sublist(container)).not.toBeNull();
   });
 
-  it('面板列出该单元的全部讲次', () => {
+  it('子项是该单元的全部讲次，且是链接而不是按钮', () => {
     const { container } = show();
-    fireEvent.click(groupButton(container));
-    const items = document.querySelectorAll('.deck-menu-item');
+    const items = container.querySelectorAll('.rail-sublist .rail-subitem');
     expect(items.length).toBeGreaterThan(0);
-    // 条目是按钮而不是链接：选中后由 navigate 跳转，面板随即收起
-    expect(items[0].tagName).toBe('BUTTON');
+    // 子项直接是可跳转的链接：不再「点按钮 → navigate → 收面板」
+    expect(items[0].tagName).toBe('A');
+    expect(items[0].getAttribute('href')).toMatch(/^\/ee/);
+    expect(document.querySelector('.deck-menu')).toBeNull();
   });
 
-  it('按 Esc 收起', () => {
+  it('按 Esc 收起展开的单元', () => {
     const { container } = show();
-    fireEvent.click(groupButton(container));
-    expect(document.querySelector('.deck-menu')).not.toBeNull();
+    const btn = groupButton(container);
+    expect(sublist(container)).not.toBeNull();
     fireEvent.keyDown(document, { key: 'Escape' });
-    expect(document.querySelector('.deck-menu')).toBeNull();
-  });
-
-  it('点面板外收起，点面板内不收起', () => {
-    const { container } = show();
-    fireEvent.click(groupButton(container));
-    const menu = document.querySelector('.deck-menu')!;
-
-    // 面板内部的按下不算外面
-    fireEvent.mouseDown(menu);
-    expect(document.querySelector('.deck-menu')).not.toBeNull();
-
-    // 页面别处按下才收起
-    fireEvent.mouseDown(document.body);
-    expect(document.querySelector('.deck-menu')).toBeNull();
+    expect(btn.getAttribute('aria-expanded')).toBe('false');
+    expect(sublist(container)).toBeNull();
   });
 
   it('两个单元各自独立开合', () => {
     const { container } = show();
     const first = groupButton(container, 0);
     const second = groupButton(container, 1);
-    fireEvent.click(first);
-    expect(first.getAttribute('aria-expanded')).toBe('true');
-    expect(second.getAttribute('aria-expanded')).toBe('false');
 
-    fireEvent.click(second);
+    // 默认都展开
+    expect(first.getAttribute('aria-expanded')).toBe('true');
+    expect(second.getAttribute('aria-expanded')).toBe('true');
+
+    // 收起第一个不影响第二个
+    fireEvent.click(first);
+    expect(first.getAttribute('aria-expanded')).toBe('false');
     expect(second.getAttribute('aria-expanded')).toBe('true');
   });
 });
