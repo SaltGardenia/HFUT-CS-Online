@@ -44,3 +44,4 @@ supabase/.temp/
 
 # 开发者本地 agent 技能与工具产物，不随仓库分发
 .agents/
+.zcode/

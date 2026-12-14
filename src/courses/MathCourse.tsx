@@ -7,7 +7,7 @@ import { mathChapters, mathPapers, MATH_KIND_LABEL, MATH_SECTIONS } from '../con
 import { type SearchIndexItem } from '../components/SearchBox';
 import { appendOutlineIndex, appendPaperIndex } from '../lib/outlineSearch';
 import TopBar, { type CourseTab } from '../components/TopBar';
-import Sidebar, { SidebarContent, type NavEntry } from '../components/Sidebar';
+import { NavRail, TocRail, SidebarContent, type NavEntry } from '../components/Sidebar';
 import MobileDrawer from '../components/MobileDrawer';
 import MathHomePage from '../pages/MathHomePage';
 import MathChapterPage from '../pages/MathChapterPage';
@@ -174,7 +174,8 @@ export default function MathCourse() {
 
       {/* 练习页/附件页不上报目录（无侧栏），让正文占满整个版心 */}
       <div className={`shell-body${onPractice || onAtt ? ' no-sidebar' : ''}`}>
-        <Sidebar />
+        <NavRail tabs={tabs} searchIndex={searchIndex} searchLinkTo={searchLinkTo} />
+        <TocRail />
         <AnimatePresence mode="wait" initial={false} custom={dir}>
           <motion.div
             ref={contentRef}

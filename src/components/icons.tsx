@@ -204,6 +204,25 @@ export const IconChevronDown = (p: P) => (
   </svg>
 );
 
+export const IconChevronLeft = (p: P) => (
+  <svg {...base(p)}>
+    <path d="m14 5-7 7 7 7" />
+  </svg>
+);
+
+export const IconChevronRight = (p: P) => (
+  <svg {...base(p)}>
+    <path d="m10 5 7 7-7 7" />
+  </svg>
+);
+
+/** 知识清单入口：带圆点的列表 */
+export const IconList = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" />
+  </svg>
+);
+
 /** 书签（阅读进度指示） */
 export const IconBookmark = (p: P) => (
   <svg {...base(p)}>

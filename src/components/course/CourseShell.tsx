@@ -5,7 +5,7 @@ import { useScrollMemory } from '../../lib/scrollMemory';
 import type { CourseConfig } from '../../content/course-types';
 import { findCourseByBase } from '../../courses/registry';
 import TopBar, { type CourseTab, type CourseTabMenuItem } from '../TopBar';
-import Sidebar, { SidebarContent, type NavEntry } from '../Sidebar';
+import { NavRail, TocRail, SidebarContent, type NavEntry } from '../Sidebar';
 import MobileDrawer from '../MobileDrawer';
 import type { SearchIndexItem } from '../SearchBox';
 import { appendOutlineIndex, appendPaperIndex } from '../../lib/outlineSearch';
@@ -276,7 +276,11 @@ export default function CourseShell({ config, extras = [] }: { config: CourseCon
 
       {/* 练习页/附件页不上报目录（无侧栏），让正文占满整个版心 */}
       <div className={`shell-body${onPractice || onAtt || onExtra?.fullWidth ? ' no-sidebar' : ''}`}>
-        {onExtra?.sidebar ?? <Sidebar />}
+        {/* 扩展页可自带左栏（如数据结构的算法模拟器轨道）；右栏始终是本页内容 */}
+        {onExtra?.sidebar ?? (
+          <NavRail tabs={tabs} searchIndex={searchIndex} searchLinkTo={searchLinkTo} />
+        )}
+        <TocRail />
         <AnimatePresence mode="wait" initial={false} custom={dir}>
           <motion.div
             key={location.pathname}

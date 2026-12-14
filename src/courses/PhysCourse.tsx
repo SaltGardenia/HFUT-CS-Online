@@ -4,7 +4,7 @@ import { Navigate, Route, Routes, useLocation, useNavigationType } from 'react-r
 import { useScrollMemory } from '../lib/scrollMemory';
 import { physDecks, physHome, physPapers, type PhysQuestion } from '../content/phys';
 import TopBar, { type CourseTab } from '../components/TopBar';
-import Sidebar, { SidebarContent, type NavEntry } from '../components/Sidebar';
+import { NavRail, TocRail, SidebarContent, type NavEntry } from '../components/Sidebar';
 import MobileDrawer from '../components/MobileDrawer';
 import type { SearchIndexItem } from '../components/SearchBox';
 import { appendOutlineIndex, appendPaperIndex } from '../lib/outlineSearch';
@@ -206,7 +206,8 @@ export default function PhysCourse() {
 
       {/* 练习页不上报目录（无侧栏），让正文占满整个版心 */}
       <div className={`shell-body${onPractice || onAtt ? ' no-sidebar' : ''}`}>
-        <Sidebar />
+        <NavRail tabs={tabs} searchIndex={searchIndex} searchLinkTo={searchLinkTo} />
+        <TocRail />
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             ref={contentRef}

@@ -4,7 +4,7 @@ import { Navigate, Route, Routes, useLocation, useNavigationType } from 'react-r
 import { useScrollMemory } from '../lib/scrollMemory';
 import { decks } from '../content';
 import TopBar, { type CourseTab } from '../components/TopBar';
-import Sidebar, { SidebarContent, type NavEntry } from '../components/Sidebar';
+import { NavRail, TocRail, SidebarContent, type NavEntry } from '../components/Sidebar';
 import MobileDrawer from '../components/MobileDrawer';
 import { buildAlgoIndex, type SearchIndexItem } from '../components/SearchBox';
 import HomePage from '../pages/HomePage';
@@ -152,7 +152,8 @@ export default function AlgorithmCourse() {
 
       {/* 练习页不上报目录（无侧栏），让正文占满整个版心 */}
       <div className={`shell-body${onPractice ? ' no-sidebar' : ''}`}>
-        <Sidebar />
+        <NavRail tabs={tabs} searchIndex={searchIndex} searchLinkTo={searchLinkTo} />
+        <TocRail />
         <AnimatePresence mode="wait" initial={false} custom={dir}>
           <motion.div
             ref={contentRef}

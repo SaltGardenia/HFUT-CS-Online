@@ -5,7 +5,7 @@ import { useScrollMemory } from '../lib/scrollMemory';
 import { SEC_BASE, findCourseByBase } from './registry';
 import { secChapters } from '../content/sec';
 import TopBar, { type CourseTab } from '../components/TopBar';
-import Sidebar, { SidebarContent, type NavEntry } from '../components/Sidebar';
+import { NavRail, TocRail, SidebarContent, type NavEntry } from '../components/Sidebar';
 import MobileDrawer from '../components/MobileDrawer';
 import { type SearchIndexItem } from '../components/SearchBox';
 import { appendOutlineIndex } from '../lib/outlineSearch';
@@ -144,7 +144,8 @@ export default function SecCourse() {
       />
 
       <div className={`shell-body${onAtt ? ' no-sidebar' : ''}`}>
-        <Sidebar />
+        <NavRail tabs={tabs} searchIndex={searchIndex} searchLinkTo={searchLinkTo} />
+        <TocRail />
         <AnimatePresence mode="wait" initial={false} custom={dir}>
           <motion.div
             ref={contentRef}

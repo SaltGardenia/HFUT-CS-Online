@@ -5,7 +5,7 @@ import { useScrollMemory } from '../lib/scrollMemory';
 import { OS_BASE, courses } from './registry';
 import { osChapters, osPapers, OS_KIND_LABEL } from '../content/os';
 import TopBar, { type CourseTab } from '../components/TopBar';
-import Sidebar, { SidebarContent, type NavEntry } from '../components/Sidebar';
+import { NavRail, TocRail, SidebarContent, type NavEntry } from '../components/Sidebar';
 import MobileDrawer from '../components/MobileDrawer';
 import { type SearchIndexItem } from '../components/SearchBox';
 import { appendOutlineIndex, appendPaperIndex } from '../lib/outlineSearch';
@@ -183,7 +183,8 @@ export default function OsCourse() {
 
       {/* 练习页不上报目录（无侧栏），让正文占满整个版心 */}
       <div ref={contentRef} className={`shell-body${onPractice || onAtt ? ' no-sidebar' : ''}`}>
-        <Sidebar />
+        <NavRail tabs={tabs} searchIndex={searchIndex} searchLinkTo={searchLinkTo} />
+        <TocRail />
         <AnimatePresence mode="wait" initial={false} custom={dir}>
           <motion.div
             data-history-path={location.pathname}

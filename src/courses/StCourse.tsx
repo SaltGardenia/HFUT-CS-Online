@@ -5,7 +5,7 @@ import { useScrollMemory } from '../lib/scrollMemory';
 import { ST_BASE, findCourseByBase } from './registry';
 import { stChapters, stPapers, ST_KIND_LABEL } from '../content/st';
 import TopBar, { type CourseTab } from '../components/TopBar';
-import Sidebar, { SidebarContent, type NavEntry } from '../components/Sidebar';
+import { NavRail, TocRail, SidebarContent, type NavEntry } from '../components/Sidebar';
 import MobileDrawer from '../components/MobileDrawer';
 import { type SearchIndexItem } from '../components/SearchBox';
 import { appendOutlineIndex, appendPaperIndex } from '../lib/outlineSearch';
@@ -188,7 +188,8 @@ export default function StCourse() {
 
       {/* 练习页不上报目录（无侧栏），让正文占满整个版心 */}
       <div className={`shell-body${onPractice || onAtt ? ' no-sidebar' : ''}`}>
-        <Sidebar />
+        <NavRail tabs={tabs} searchIndex={searchIndex} searchLinkTo={searchLinkTo} />
+        <TocRail />
         <AnimatePresence mode="wait" initial={false} custom={dir}>
           <motion.div
             ref={contentRef}

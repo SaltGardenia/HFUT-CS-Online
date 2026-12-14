@@ -3,7 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import { useScrollMemory } from '../../lib/scrollMemory';
 import TopBar, { type CourseTab } from '../TopBar';
-import Sidebar, { SidebarContent, type NavEntry } from '../Sidebar';
+import { NavRail, TocRail, SidebarContent, type NavEntry } from '../Sidebar';
 import MobileDrawer from '../MobileDrawer';
 import type { SearchIndexItem } from '../SearchBox';
 import CourseAttachmentsPage from '../../pages/CourseAttachmentsPage';
@@ -70,8 +70,9 @@ export default function AttachmentCourse({ base, tip }: { base: string; tip: str
     [base],
   );
 
-  // 无可检索正文：空索引（TopBar 对空索引不渲染搜索胶囊）
+  // 无可检索正文：空索引（TopBar 与左栏对空索引都不渲染搜索）
   const searchIndex = useMemo<SearchIndexItem[]>(() => [], []);
+  const searchLinkTo = () => '';
 
   return (
     <div className="shell">
@@ -86,7 +87,8 @@ export default function AttachmentCourse({ base, tip }: { base: string; tip: str
       />
 
       <div className="shell-body no-sidebar">
-        <Sidebar />
+        <NavRail tabs={tabs} searchIndex={searchIndex} searchLinkTo={searchLinkTo} />
+        <TocRail />
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             ref={contentRef}

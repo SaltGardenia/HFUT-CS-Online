@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { HashRouter } from 'react-router-dom';
 import { ThemeProvider } from './lib/theme';
 import { TocProvider } from './lib/toc';
+import { LayoutPrefsProvider } from './lib/layoutPrefs';
 import { syncManager } from './lib/sync';
 import App from './App';
 import ReadingMark from './components/ReadingMark';
@@ -21,14 +22,16 @@ void syncManager.init();
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ThemeProvider>
-      <TocProvider>
-        <HashRouter>
-          <App />
-          {/* 章节页标题右侧的「问问 AI」：按路由在所有课程页统一挂载 */}
-          <AskAiLayer />
-          <ReadingMark />
-        </HashRouter>
-      </TocProvider>
+      <LayoutPrefsProvider>
+        <TocProvider>
+          <HashRouter>
+            <App />
+            {/* 章节页标题右侧的「问问 AI」：按路由在所有课程页统一挂载 */}
+            <AskAiLayer />
+            <ReadingMark />
+          </HashRouter>
+        </TocProvider>
+      </LayoutPrefsProvider>
     </ThemeProvider>
   </StrictMode>,
 );

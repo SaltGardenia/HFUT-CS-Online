@@ -1,9 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { motion } from 'motion/react';
-import { Link, useLocation } from 'react-router-dom';
+import { createPortal } from 'react-dom';
+import { motion, useReducedMotion } from 'motion/react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import type { TocEntry } from '../content/types';
 import { useToc } from '../lib/toc';
 import { decodeEntities } from '../lib/text';
+import { useLayoutPrefs } from '../lib/layoutPrefs';
+import SearchBox, { type SearchIndexItem } from './SearchBox';
+import { IconChevronLeft, IconChevronRight } from './icons';
+import type { CourseTab, CourseTabMenuItem } from './TopBar';
 
 export interface DeckMetaLite {
   id: string;
@@ -111,7 +116,7 @@ function TocLink({ e, active, onJump }: { e: TocEntry; active: boolean; onJump: 
   );
 }
 
-/** 侧栏目录：level 2 分组、level 3 全部展开显示，无折叠交互 */
+/** 本页内容目录：level 2 分组、level 3 全部展开显示，无折叠交互 */
 function Toc() {
   const { toc, activeId, jump } = useToc();
   const groups = useMemo(() => buildGroups(toc), [toc]);
@@ -135,9 +140,258 @@ function Toc() {
   );
 }
 
-/* -------------------------------------------------------------- 侧栏主体 */
-/** 移动端抽屉内容：全站导航（已迁顶栏中部，窄屏保留在抽屉）+ 本页内容。
- * 导航条目由课程注入；首页条目为所有课程共用，由本组件自带。 */
+/* -------------------------------------------------------------- 右侧栏：本页内容 */
+/**
+ * 右栏：本页内容目录。目录由页面通过 useToc 上报（见 lib/toc.tsx）。
+ * 内容为空时不渲染，把列宽让给正文。
+ */
+export function TocRail() {
+  const { toc, activeId } = useToc();
+  const { tocRail, toggleTocRail } = useLayoutPrefs();
+  const navRef = useRef<HTMLElement>(null);
+  const [overflows, setOverflows] = useState(false);
+
+  // 内容或面板尺寸变化时重测溢出（溢出才启用底部渐隐）
+  useEffect(() => {
+    const box = navRef.current;
+    if (!box) return;
+    const update = () => setOverflows(box.scrollHeight > box.clientHeight + 2);
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, [toc, tocRail]);
+
+  // active 项滚出视野时，侧栏平滑滚动让它保持可见
+  useEffect(() => {
+    if (!activeId) return;
+    const box = navRef.current;
+    const el = box?.querySelector('a.active') as HTMLElement | null;
+    if (!box || !el) return;
+    // 用视口几何计算（offsetTop 会被 sticky 组头干扰）
+    const delta = el.getBoundingClientRect().top - box.getBoundingClientRect().top;
+    if (delta < 8 || delta + el.offsetHeight > box.clientHeight - 8) {
+      const target = box.scrollTop + delta - box.clientHeight / 2;
+      box.scrollTo({ top: Math.max(0, target), behavior: 'smooth' });
+    }
+  }, [activeId]);
+
+  // 没有本页目录时不占位（如练习页、附件页）
+  if (toc.length === 0) return null;
+
+  return (
+    <aside className="toc-rail" data-hidden={tocRail === 'hidden' ? 'true' : undefined}>
+      <button
+        type="button"
+        className="rail-toggle"
+        aria-label={tocRail === 'hidden' ? '显示本页内容' : '隐藏本页内容'}
+        aria-expanded={tocRail !== 'hidden'}
+        data-rail-toggle="toc"
+        onClick={toggleTocRail}
+      >
+        <IconChevronRight size={14} />
+      </button>
+      <nav
+        className={`sidebar material toc-rail-body${overflows ? ' overflows' : ''}`}
+        ref={navRef}
+        aria-label="本页内容目录"
+      >
+        <Toc />
+      </nav>
+    </aside>
+  );
+}
+
+/* -------------------------------------------------------------- 左侧栏：翻页导航 */
+/** 纵向列表里的一个导航项，沿用顶栏页签的指示器（layoutId 单枚药丸） */
+function RailItem({
+  tab,
+  reduced,
+  hasPill,
+  onHover,
+}: {
+  tab: CourseTab;
+  reduced: boolean | null;
+  hasPill: boolean;
+  onHover: (to: string | null) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<React.CSSProperties>({});
+  const menuRef = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
+
+  const place = () => {
+    const btn = ref.current?.querySelector<HTMLElement>('.deck-tab');
+    if (!btn) return;
+    const r = btn.getBoundingClientRect();
+    setPos({ left: Math.round(r.right + 8), top: Math.round(r.top) });
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    place();
+    window.addEventListener('scroll', place, true);
+    window.addEventListener('resize', place);
+    return () => {
+      window.removeEventListener('scroll', place, true);
+      window.removeEventListener('resize', place);
+    };
+  }, [open]);
+
+  // 点外面 / Esc 收起
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: globalThis.MouseEvent) => {
+      const t = e.target as Node;
+      if (ref.current?.contains(t) || menuRef.current?.contains(t)) return;
+      setOpen(false);
+    };
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  const pick = (to: string) => {
+    setOpen(false);
+    navigate(to);
+  };
+
+  const pill = hasPill && (
+    <motion.span
+      className="deck-tab-pill"
+      layoutId="deck-tab-pill"
+      transition={reduced ? { duration: 0 } : { type: 'tween', duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
+    />
+  );
+
+  if (!tab.menu) {
+    return (
+      <Link
+        to={tab.to}
+        draggable={false}
+        className={`deck-tab${tab.active ? ' active' : ''}${hasPill ? ' has-pill' : ''}${tab.extra ? ' ' + tab.extra : ''}`}
+        data-deck={tab.key ?? undefined}
+        data-title={tab.tip}
+        aria-current={tab.active ? 'page' : undefined}
+        onMouseEnter={() => onHover(tab.to)}
+      >
+        {pill}
+        <span className="deck-tab-no">
+          <span className="tab-full">{tab.full}</span>
+          <span className="tab-short">{tab.short}</span>
+        </span>
+      </Link>
+    );
+  }
+
+  return (
+    <div className="deck-tab-group" ref={ref}>
+      <button
+        type="button"
+        className={`deck-tab${tab.active ? ' active' : ''}${hasPill ? ' has-pill' : ''}`}
+        aria-haspopup="true"
+        aria-expanded={open}
+        data-title={tab.tip}
+        title={tab.tip}
+        onMouseEnter={() => onHover(tab.to)}
+        onClick={() => setOpen((v) => !v)}
+      >
+        {pill}
+        <span className="deck-tab-no">
+          <span className="tab-full">{tab.full}</span>
+          <span className="tab-short">{tab.short}</span>
+        </span>
+      </button>
+      {/* 菜单挂到 body：侧栏开了 overflow 滚动，子元素会被裁掉 */}
+      {open &&
+        createPortal(
+          <div className="deck-menu rail-menu" role="menu" aria-label={tab.full} style={pos} ref={menuRef}>
+            {tab.menu.map((m: CourseTabMenuItem) => (
+              <button
+                key={m.to}
+                type="button"
+                role="menuitem"
+                draggable={false}
+                title={m.tip}
+                className={`deck-menu-item${m.active ? ' active' : ''}`}
+                aria-current={m.active ? 'page' : undefined}
+                onClick={() => pick(m.to)}
+              >
+                <span className="deck-menu-label">{m.label}</span>
+              </button>
+            ))}
+          </div>,
+          document.body,
+        )}
+    </div>
+  );
+}
+
+/**
+ * 左栏：课程内翻页导航（总目录 / 各章 / 扩展页 / 练习 / 附件），顶部带搜索。
+ * 指示器全场只有一枚：默认停在当前页，鼠标悬浮时跟到悬停项，移出后滑回。
+ */
+export function NavRail({ tabs, searchIndex, searchLinkTo }: {
+  tabs: CourseTab[];
+  searchIndex?: SearchIndexItem[];
+  searchLinkTo?: (item: SearchIndexItem) => string;
+}) {
+  const reduced = useReducedMotion();
+  const { navRail, toggleNavRail } = useLayoutPrefs();
+  const [hoverTo, setHoverTo] = useState<string | null>(null);
+  const hovered = hoverTo && tabs.some((t) => t.to === hoverTo) ? hoverTo : null;
+  const pillTo = hovered ?? tabs.find((t) => t.active)?.to ?? null;
+  const showSearch = Boolean(searchIndex?.length && searchLinkTo);
+
+  return (
+    <aside className="nav-rail" data-hidden={navRail === 'hidden' ? 'true' : undefined}>
+      <button
+        type="button"
+        className="rail-toggle"
+        aria-label={navRail === 'hidden' ? '显示翻页导航' : '隐藏翻页导航'}
+        aria-expanded={navRail !== 'hidden'}
+        data-rail-toggle="nav"
+        onClick={toggleNavRail}
+      >
+        <IconChevronLeft size={14} />
+      </button>
+
+      <div className="nav-rail-body material">
+        {showSearch && (
+          <div className="nav-rail-search">
+            <SearchBox index={searchIndex!} linkTo={searchLinkTo!} />
+          </div>
+        )}
+        <p className="sidebar-h">知识清单</p>
+        <nav
+          className="deck-tabs rail-tabs"
+          aria-label="课程导航"
+          onMouseLeave={() => setHoverTo(null)}
+        >
+          {tabs.map((t) => (
+            <RailItem
+              key={t.to}
+              tab={t}
+              reduced={reduced}
+              hasPill={pillTo === t.to}
+              onHover={setHoverTo}
+            />
+          ))}
+        </nav>
+      </div>
+    </aside>
+  );
+}
+
+/* -------------------------------------------------------------- 移动端抽屉内容 */
+/** 移动端抽屉内容：全站导航 + 本页内容。 */
 export function SidebarContent({ nav }: { nav: NavEntry[] }) {
   const { toc } = useToc();
   const location = useLocation();
@@ -163,45 +417,5 @@ export function SidebarContent({ nav }: { nav: NavEntry[] }) {
 
       {toc.length > 0 && <Toc />}
     </>
-  );
-}
-
-/** 桌面侧栏：只显示本页内容目录（全站导航由顶栏中部承接，不再首尾相连地每页重复） */
-export default function Sidebar() {
-  const { toc, activeId } = useToc();
-  const navRef = useRef<HTMLElement>(null);
-  // 目录是否溢出面板：溢出才启用底部渐隐（CSS .sidebar.overflows），短目录不溶解最后一条
-  const [overflows, setOverflows] = useState(false);
-
-  // 内容或面板尺寸变化时重测溢出
-  useEffect(() => {
-    const box = navRef.current;
-    if (!box) return;
-    const update = () => setOverflows(box.scrollHeight > box.clientHeight + 2);
-    update();
-    const ro = new ResizeObserver(update);
-    ro.observe(box);
-    return () => ro.disconnect();
-  }, [toc]);
-
-  // active 项滚出视野时，侧栏平滑滚动让它保持可见
-  useEffect(() => {
-    if (!activeId) return;
-    const box = navRef.current;
-    const el = box?.querySelector('a.active') as HTMLElement | null;
-    if (!box || !el) return;
-    // 用视口几何计算（offsetTop 会被 sticky 组头干扰）
-    const delta = el.getBoundingClientRect().top - box.getBoundingClientRect().top;
-    if (delta < 8 || delta + el.offsetHeight > box.clientHeight - 8) {
-      const target = box.scrollTop + delta - box.clientHeight / 2;
-      box.scrollTo({ top: Math.max(0, target), behavior: 'smooth' });
-    }
-  }, [activeId]);
-
-  if (toc.length === 0) return null;
-  return (
-    <nav className={`sidebar material${overflows ? ' overflows' : ''}`} ref={navRef} aria-label="本页内容目录">
-      <Toc />
-    </nav>
   );
 }

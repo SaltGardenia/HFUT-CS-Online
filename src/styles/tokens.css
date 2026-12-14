@@ -149,6 +149,8 @@
   /* 布局 */
   --topbar-h: 72px;   /* 胶囊导航总高：14px 边距 + 44px 胶囊 + 14px 边距 */
   --sidebar-w: 288px;
+  --nav-rail-w: 216px;         /* 左栏：课程内翻页导航 */
+  --toc-rail-w: 232px;         /* 右栏：本页内容目录 */
   --measure: 880px;
   --measure-wide: 1120px;      /* 首页卡片网格版心（比文章版心宽） */
 

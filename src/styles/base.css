@@ -37,6 +37,8 @@ body,
 .topbar,
 .page,
 .sidebar,
+.nav-rail-body,
+.toc-rail-body,
 .drawer,
 .palette,
 .demo {
@@ -47,6 +49,8 @@ body,
   .topbar,
   .page,
   .sidebar,
+  .nav-rail-body,
+  .toc-rail-body,
   .drawer,
   .palette,
   .demo {
@@ -92,18 +96,75 @@ button {
   margin: 0 auto;
   padding: 20px 24px 56px;
   display: grid;
-  grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+  /* 命名列：左栏翻页导航 / 正文 / 右栏本页内容。
+   * 两栏在 DOM 里位于正文之前（阅读与 Tab 顺序），靠 grid-area 摆到两侧。 */
+  grid-template-columns: var(--nav-rail-w) minmax(0, 1fr) var(--toc-rail-w);
+  grid-template-areas: 'nav main toc';
   gap: 24px;
   align-items: start;
 }
-.shell-body.no-sidebar {
-  grid-template-columns: minmax(0, 1fr);
+.shell-body > .nav-rail {
+  grid-area: nav;
 }
-/* 宽屏：版心放宽，侧栏加宽，减少两侧空白 */
+.shell-body > .toc-rail {
+  grid-area: toc;
+}
+/* 扩展页自带的左栏（CourseExtraPage.sidebar，如 /ds/visual 的模拟器轨道）顶替左栏位置。
+ * 它沿用 .sidebar 样式，必须与正文区分开，否则会被 main 区域的规则吞掉。 */
+.shell-body > .sidebar {
+  grid-area: nav;
+}
+/* 正文（motion.div 包裹的页面内容）落在 main */
+.shell-body > :not(.nav-rail):not(.toc-rail):not(.sidebar) {
+  grid-area: main;
+}
+/* 侧栏收起：对应的列宽归零，正文区域随之扩展，gap 由下面的规则一并收掉 */
+html[data-nav-rail='hidden'] .shell-body {
+  grid-template-columns: 0 minmax(0, 1fr) var(--toc-rail-w);
+  column-gap: 0;
+}
+html[data-nav-rail='hidden'] .nav-rail {
+  display: none;
+}
+html[data-toc-rail='hidden'] .shell-body {
+  grid-template-columns: var(--nav-rail-w) minmax(0, 1fr) 0;
+  column-gap: 0;
+}
+html[data-toc-rail='hidden'] .toc-rail {
+  display: none;
+}
+html[data-nav-rail='hidden'][data-toc-rail='hidden'] .shell-body {
+  grid-template-columns: 0 minmax(0, 1fr) 0;
+  column-gap: 0;
+}
+/* 练习页 / 附件页：正文铺满，两栏都不出现（保持原有行为） */
+.shell-body.no-sidebar {
+  grid-template-columns: 0 minmax(0, 1fr) 0;
+  column-gap: 0;
+}
+.shell-body.no-sidebar .nav-rail,
+.shell-body.no-sidebar .toc-rail,
+.shell-body.no-sidebar > .sidebar {
+  display: none;
+}
+/* 左栏收起时，扩展页自带的左栏也一并让位（它占的是同一列） */
+html[data-nav-rail='hidden'] .shell-body > .sidebar {
+  display: none;
+}
+/* 宽屏：版心放宽，两侧栏加宽 */
 @media (min-width: 1600px) {
   .shell-body {
     max-width: 1600px;
-    grid-template-columns: 316px minmax(0, 1fr);
+    grid-template-columns: 248px minmax(0, 1fr) 256px;
+  }
+  html[data-nav-rail='hidden'] .shell-body {
+    grid-template-columns: 0 minmax(0, 1fr) 256px;
+  }
+  html[data-toc-rail='hidden'] .shell-body {
+    grid-template-columns: 248px minmax(0, 1fr) 0;
+  }
+  html[data-nav-rail='hidden'][data-toc-rail='hidden'] .shell-body {
+    grid-template-columns: 0 minmax(0, 1fr) 0;
   }
 }
 
@@ -196,8 +257,33 @@ button {
   }
 .topbar-left,
 .topbar-right,
-.deck-tabs {
+.deck-tabs,
+.knowledge-entry {
   pointer-events: auto;
+}
+/* 顶栏中部的「知识清单」入口：取代原来的讲次胶囊，作为左栏导航的入口 */
+.knowledge-entry {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: center;
+  padding: 8px 16px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink-2);
+  cursor: pointer;
+  border: 0;
+  transition: color 140ms var(--press-ease), transform 100ms var(--press-ease);
+}
+.knowledge-entry:hover {
+  color: var(--ink);
+}
+.knowledge-entry:active {
+  transform: scale(0.96);
+}
+.knowledge-entry .icon-btn {
+  display: grid;
+  place-items: center;
 }
 @media (max-width: 640px) {
   .topbar {
@@ -814,6 +900,128 @@ button {
   }
 }
 
+/* ============================================================ 左栏 / 右栏
+ * 左栏（.nav-rail）：课程内翻页导航 + 顶部搜索；右栏（.toc-rail）：本页内容。
+ * 两栏各自 sticky、各自可收起（data 属性写在 <html> 上，由 layoutPrefs 维护）。
+ */
+.nav-rail,
+.toc-rail {
+  position: sticky;
+  top: calc(var(--topbar-h) + 16px);
+  min-width: 0;
+}
+
+.nav-rail-body {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - var(--topbar-h) - 32px);
+  padding: 12px 10px 18px;
+  border-radius: var(--r-l);
+  box-shadow: var(--shadow-1);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.nav-rail-body::-webkit-scrollbar {
+  display: none;
+}
+.nav-rail-search {
+  margin: 2px 4px 10px;
+}
+.nav-rail-search .search-box {
+  width: 100%;
+}
+/* 左栏里的搜索下拉朝右展开：顶栏版是 right:0（向左侧展开），在这里会跑到屏幕外 */
+.nav-rail-search .search-drop {
+  left: 0;
+  right: auto;
+  width: min(420px, calc(100vw - 48px));
+  transform-origin: top left;
+}
+
+/* 翻页导航：顶栏那排胶囊改成纵向列表，指示器与选中态语言保持不变 */
+.rail-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0;
+  align-items: stretch;
+}
+.rail-tabs .deck-tab {
+  display: flex;
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: var(--r-m);
+  text-align: left;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  font: inherit;
+}
+.rail-tabs .deck-tab-no {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+/* 纵向列表里两档文案同时显示没有意义：始终用 full（如「第1讲」「在线练习」） */
+.rail-tabs .tab-short {
+  display: none;
+}
+.rail-tabs .tab-full {
+  display: inline;
+}
+.rail-tabs .deck-tab-pill {
+  border-radius: var(--r-m);
+}
+.rail-tabs .deck-tab-group {
+  display: flex;
+  flex-direction: column;
+}
+/* 纵向列表不弹「讲次标题小卡」：文字已完整显示，浮卡会盖住相邻项 */
+.rail-tabs .deck-tab::after {
+  content: none;
+}
+/* 侧栏内的分组菜单靠按钮右侧展开（TopBar 版本是按按钮中心居中） */
+.deck-menu.rail-menu {
+  transform: none;
+}
+
+/* 收起 / 展开按钮：贴在栏顶外侧 */
+.rail-toggle {
+  position: absolute;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 1px solid var(--hairline);
+  background: var(--panel-strong);
+  color: var(--ink-3);
+  cursor: pointer;
+  z-index: 2;
+  transition: color 140ms var(--press-ease), border-color 140ms var(--press-ease);
+}
+.rail-toggle:hover {
+  color: var(--ink);
+  border-color: var(--hairline-strong);
+}
+.nav-rail .rail-toggle {
+  right: -10px;
+}
+.toc-rail .rail-toggle {
+  left: -10px;
+}
+/* 收起后按钮只剩一个把手，仍可点开 */
+.nav-rail[data-hidden='true'],
+.toc-rail[data-hidden='true'] {
+  display: none;
+}
+
+.toc-rail-body {
+  max-height: calc(100vh - var(--topbar-h) - 32px);
+  padding-left: 4px;
+}
+
 /* 侧栏：浮动面板（滚动条隐藏，靠滚轮 / 触控板滚动） */
 .sidebar {
   position: sticky;
@@ -998,14 +1206,15 @@ button {
   font-weight: 700;
 }
 
-/* 移动端抽屉 */
+/* 移动端抽屉：两栏都收进抽屉（见 MobileDrawer），版心单列 */
 @media (max-width: 1020px) {
   .shell-body {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) !important;
     padding: 16px 14px 48px;
   }
-  .sidebar {
-    display: none;
+  .nav-rail,
+  .toc-rail {
+    display: none !important;
   }
 }
 @media (min-width: 1021px) {
@@ -3138,6 +3347,11 @@ pre.code .cl-code:empty + .cl-com {
     padding: 0;
     max-width: none;
   }
+  /* 打印只留正文：左右两栏都不出 */
+  .nav-rail,
+  .toc-rail {
+    display: none !important;
+  }
   .page {
     border: 0;
     box-shadow: none;
@@ -3181,6 +3395,8 @@ pre.code .cl-code:empty + .cl-com {
   top: calc(var(--topbar-h) + 14px);
   right: 24px;
   z-index: 45;
+  /* 右栏显示时让开它，避免浮标压在目录上 */
+  transition: right 200ms var(--press-ease);
   max-width: 46ch;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -3198,6 +3414,15 @@ pre.code .cl-code:empty + .cl-com {
 }
 .sec-flash.show {
   animation: sec-flash 2s var(--press-ease) forwards;
+}
+/* 右栏显示时浮标左移，避免压在目录面板上 */
+html:not([data-toc-rail='hidden']) .sec-flash {
+  right: calc(var(--toc-rail-w) + 40px);
+}
+@media (min-width: 1600px) {
+  html:not([data-toc-rail='hidden']) .sec-flash {
+    right: calc(256px + 40px);
+  }
 }
 @keyframes sec-flash {
   0% { opacity: 0; transform: translateY(-6px); }

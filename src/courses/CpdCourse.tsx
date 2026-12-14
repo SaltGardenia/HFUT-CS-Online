@@ -3,8 +3,9 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import { useScrollMemory } from '../lib/scrollMemory';
 import TopBar, { type CourseTab } from '../components/TopBar';
-import Sidebar, { SidebarContent, type NavEntry } from '../components/Sidebar';
+import { NavRail, TocRail, SidebarContent, type NavEntry } from '../components/Sidebar';
 import MobileDrawer from '../components/MobileDrawer';
+import type { SearchIndexItem } from '../components/SearchBox';
 import { useAttachmentSearchIndex } from '../lib/attachmentSearch';
 import CourseAttachmentsPage from '../pages/CourseAttachmentsPage';
 import { CPD_BASE, findCourseByBase } from './registry';
@@ -89,6 +90,9 @@ export default function CpdCourse() {
   // 纯附件课：课程内容即附件清单，异步拉取后按目录/文件名检索
   const searchIndex = useAttachmentSearchIndex(CPD_BASE);
 
+  // 搜索条目 → 跳转路由：顶栏入口与左栏搜索共用同一份
+  const searchLinkTo = (item: SearchIndexItem) => `${CPD_BASE}/attachments?f=${encodeURIComponent(item.sectionId)}`;
+
   return (
     <div className="shell">
       <TopBar
@@ -97,13 +101,14 @@ export default function CpdCourse() {
         courseTip="编译原理课程设计 · 课程设计报告与指导书"
         tabs={tabs}
         searchIndex={searchIndex}
-        searchLinkTo={(item) => `${CPD_BASE}/attachments?f=${encodeURIComponent(item.sectionId)}`}
+        searchLinkTo={searchLinkTo}
         onOpenSidebar={() => setDrawerOpen(true)}
       />
 
       {/* 全课只有附件页（无侧栏），正文占满整个版心 */}
       <div className="shell-body no-sidebar">
-        <Sidebar />
+        <NavRail tabs={tabs} searchIndex={searchIndex} searchLinkTo={searchLinkTo} />
+        <TocRail />
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             ref={contentRef}
