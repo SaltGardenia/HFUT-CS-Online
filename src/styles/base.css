@@ -1045,24 +1045,12 @@ html[data-nav-rail='hidden'] .shell-body > .sidebar {
   color: var(--deck-accent);
   font-weight: 700;
 }
-/* 可展开的单元在标题右侧加一个小折角，提示下方还有子项 */
+/* 单元标题是纯展示（不点击、不开合），但仍是一行页签：左对齐并占满宽度 */
 .rail-tabs .deck-tab-group > .deck-tab {
   position: relative;
   justify-content: flex-start;
-}
-.tab-caret {
-  position: absolute;
-  right: 12px;
-  width: 6px;
-  height: 6px;
-  border-right: 1.5px solid currentColor;
-  border-bottom: 1.5px solid currentColor;
-  transform: rotate(45deg) translateY(-2px);
-  opacity: 0.5;
-  transition: transform 160ms var(--press-ease);
-}
-.deck-tab-group[data-expanded='true'] .tab-caret {
-  transform: rotate(-135deg) translateY(-2px);
+  width: 100%;
+  cursor: default;
 }
 
 /* 收起 / 展开按钮：贴在栏顶外侧 */

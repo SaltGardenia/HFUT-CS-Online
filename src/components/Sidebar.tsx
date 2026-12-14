@@ -219,21 +219,6 @@ function RailItem({
   hasPill: boolean;
   onHover: (to: string | null) => void;
 }) {
-  // 单元默认展开：左栏是翻页列表，进来就该看到有哪些章。
-  // 点击只用来临时收起某一组，而不是「先点开才看得见」。
-  const [open, setOpen] = useState(true);
-  const ref = useRef<HTMLDivElement>(null);
-
-  // Esc 收起展开的单元（子项在栏内展开，不需要「点外面」判定）
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [open]);
-
   const pill = hasPill && (
     <motion.span
       className="deck-tab-pill"
@@ -262,45 +247,32 @@ function RailItem({
     );
   }
 
-  // 单元分组（讲次较多时按单元归拢）：子章节直接在左栏内展开，
-  // 不再弹出浮层——浮层会盖住正文，而这里是纵向列表，展开即可见。
-  const expanded = open;
-
+  // 单元分组（讲次较多时按单元归拢）：子章节恒常展开，只作展示。
+  // 不弹浮层，也不提供收起——左栏是翻页列表，收起只会藏起用户要找的章。
   return (
-    <div className="deck-tab-group" ref={ref} data-expanded={expanded ? 'true' : undefined}>
-      <button
-        type="button"
-        className={`deck-tab${tab.active ? ' active' : ''}${hasPill ? ' has-pill' : ''}`}
-        aria-expanded={expanded}
-        data-title={tab.tip}
-        title={tab.tip}
-        onMouseEnter={() => onHover(tab.to)}
-        onClick={() => setOpen((v) => !v)}
-      >
+    <div className="deck-tab-group" data-expanded="true">
+      <div className={`deck-tab${tab.active ? ' active' : ''}${hasPill ? ' has-pill' : ''}`} data-title={tab.tip} title={tab.tip}>
         {pill}
         <span className="deck-tab-no">
           <span className="tab-full">{tab.full}</span>
           <span className="tab-short">{tab.short}</span>
         </span>
-        <span className="tab-caret" aria-hidden="true" />
-      </button>
-      {expanded && (
-        <ul className="rail-sublist">
-          {tab.menu.map((m: CourseTabMenuItem) => (
-            <li key={m.to}>
-              <Link
-                to={m.to}
-                draggable={false}
-                title={m.tip}
-                className={`rail-subitem${m.active ? ' active' : ''}`}
-                aria-current={m.active ? 'page' : undefined}
-              >
-                {m.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
+      </div>
+      <ul className="rail-sublist">
+        {tab.menu.map((m: CourseTabMenuItem) => (
+          <li key={m.to}>
+            <Link
+              to={m.to}
+              draggable={false}
+              title={m.tip}
+              className={`rail-subitem${m.active ? ' active' : ''}`}
+              aria-current={m.active ? 'page' : undefined}
+            >
+              {m.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
