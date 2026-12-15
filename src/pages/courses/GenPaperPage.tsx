@@ -155,13 +155,7 @@ function PaperInner({ paper, spec, storeKey }: { paper: GenPaper; spec: CourseSp
 
   return (
     <div className="page practice-page">
-      <h1>{paper.title}</h1>
-      <div className="lede">
-        <p>
-          {paper.source} · 共 {total} 题 · 参考答案：{paper.answerSource}。左侧热力图只做跳转、点击格子跳到具体题，整卷题目全部铺开；
-          每题附知识点标签，点击跳转课件对应位置。
-        </p>
-      </div>
+      <h1 className="pq-title">{paper.title}</h1>
 
       <div className="pq-progress material">
         <div className="pq-progress-text">
