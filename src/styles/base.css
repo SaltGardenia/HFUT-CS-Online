@@ -1581,6 +1581,10 @@ html[data-nav-rail='hidden'] .shell-body > .sidebar {
   line-height: 1.25;
   letter-spacing: -0.022em;
 }
+/* 试卷页标题下方直接接进度条与题卡：不再有说明段落，改为与进度条间距同级的留白 */
+.page h1.pq-title {
+  margin: 0 0 24px;
+}
 .lede {
   color: var(--ink-2);
   font-size: 0.9688rem;
