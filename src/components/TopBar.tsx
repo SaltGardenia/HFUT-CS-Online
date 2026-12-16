@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
@@ -59,27 +59,71 @@ interface Props {
 /**
  * 顶栏中部的课程入口：知识清单 + 该课有的在线练习 / 附件，线性排列无回环。
  *
- * 指示器（滑动药丸）只属于左栏的章节页签——那是一条会随翻页移动的序列。
- * 顶栏这三项是并列的入口，不是同一条阅读序列，因此用 `.active` 高亮文字，
- * 不再渲染第二枚药丸（全场保持「只有一枚指示器」）。
+ * 指示器与左栏同构：`<nav>` 里一枚绝对定位的 `.deck-tab-pill`，默认停在当前项，
+ * 鼠标悬浮时跟到悬停项，移出后回到当前项。位置由实测目标项的
+ * getBoundingClientRect 算出再以 transform 平移——不做跨节点动画，旧位置不会残留。
  */
 function SiteTabs({ tabs }: { tabs: CourseTab[] }) {
   const [hoverTo, setHoverTo] = useState<string | null>(null);
   const hovered = hoverTo && tabs.some((t) => t.to === hoverTo) ? hoverTo : null;
+  const pillTo = hovered ?? tabs.find((t) => t.active)?.to ?? null;
+
+  const navRef = useRef<HTMLElement | null>(null);
+  const [pillBox, setPillBox] = useState<{ top: number; left: number; width: number; height: number } | null>(null);
+
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const target = pillTo
+      ? [...nav.querySelectorAll<HTMLElement>('[data-pill-target]')].find((el) => el.dataset.pillTarget === pillTo)
+      : null;
+    if (!target) {
+      setPillBox(null);
+      return;
+    }
+    // 用两枚 rect 的差值定位：nav 的 offsetParent 不一定是它自己（祖先可能带
+    // transform/filter），rect 差值对定位上下文不敏感。
+    const nr = nav.getBoundingClientRect();
+    const tr = target.getBoundingClientRect();
+    const box = {
+      top: tr.top - nr.top + nav.scrollTop,
+      left: tr.left - nr.left + nav.scrollLeft,
+      width: tr.width,
+      height: tr.height,
+    };
+    setPillBox((prev) =>
+      prev && prev.top === box.top && prev.left === box.left && prev.width === box.width && prev.height === box.height
+        ? prev
+        : box,
+    );
+  });
 
   return (
     <nav
+      ref={navRef}
       className="deck-tabs nav-pill"
       aria-label="课程导航"
       onMouseLeave={() => setHoverTo(null)}
     >
+      {/* 全场唯一一枚指示器（顶栏）：由 pillBox 定位，无目标时隐藏 */}
+      <span
+        className="deck-tab-pill"
+        aria-hidden="true"
+        data-pill-for={pillTo ?? undefined}
+        style={{
+          opacity: pillBox ? 1 : 0,
+          width: pillBox ? pillBox.width : 0,
+          height: pillBox ? pillBox.height : 0,
+          transform: pillBox ? `translate(${pillBox.left}px, ${pillBox.top}px)` : undefined,
+          transition:
+            !pillBox
+              ? 'opacity 120ms linear'
+              : 'transform 340ms cubic-bezier(0.22, 1, 0.36, 1), width 340ms cubic-bezier(0.22, 1, 0.36, 1), height 340ms cubic-bezier(0.22, 1, 0.36, 1), opacity 120ms linear',
+        }}
+      />
       {tabs.map((t) => {
-        // 当前项 / 悬停项沿用原来的高亮语言：`.has-pill` 主色加粗。
-        // 但那枚滑动药丸只属于左栏页签（全场唯一），顶栏这里用同色静态底，
-        // 避免出现第二枚看得见的指示器。
-        const tabClass = `deck-tab${t.active ? ' has-pill' : ''}${hovered === t.to ? ' has-pill' : ''}${
-          t.active || hovered === t.to ? ' topbar-tab-static' : ''
-        }`;
+        // 指示器所在的项统一用主色加粗，避免「药丸 + 文字高亮」两处指示
+        const tabClass = `deck-tab${pillTo === t.to ? ' has-pill' : ''}`;
         const label = (
           <span className="deck-tab-no">
             <span className="tab-full">{t.full}</span>
@@ -94,6 +138,7 @@ function SiteTabs({ tabs }: { tabs: CourseTab[] }) {
               type="button"
               className={tabClass}
               data-title={t.tip}
+              data-pill-target={t.to}
               title={t.tip}
               aria-controls="nav-rail"
               onClick={t.onClick}
@@ -112,6 +157,7 @@ function SiteTabs({ tabs }: { tabs: CourseTab[] }) {
             className={tabClass}
             data-deck={t.key ?? undefined}
             data-title={t.tip}
+            data-pill-target={t.to}
             aria-current={t.active ? 'page' : undefined}
             onMouseEnter={() => setHoverTo(t.to)}
           >
