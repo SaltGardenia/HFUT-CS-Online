@@ -504,6 +504,14 @@ export const courses: readonly CourseEntry[] = [
     ready: true,
     source: '课程设计题目、注意事项与设计报告 · 课件与试题未收录',
   },
+  {
+    id: 'intelligent-information-processing',
+    name: '智能信息处理',
+    semester: '大二下',
+    base: '/ii',
+    ready: true,
+    source: '八讲课件精讲（人工智能简史 / 回归 / 深度学习框架 / 神经网络 / CNN / 数字图像处理 / NLP 与 Transformer / 大模型与 AI 安全）· 试题未收录',
+  },
 ];
 
 /** 首页/占位页用的未上线课程路由前缀 */
@@ -615,6 +623,9 @@ export const PHYS_LAB_BASE = courses[38].base;
 export const JAVA_BASE = courses[39].base;
 export const DL_BASE = courses[40].base;
 export const ROBOT_BASE = courses[41].base;
+
+/** 大二下补录批次路由前缀（独立字面量：不受其它批次课程条目增删影响） */
+export const II_BASE = '/ii';
 
 /** 大一上/下补全批次路由前缀（独立字面量：不受其它批次课程条目增删影响） */
 export const DS_BASE = '/ds';

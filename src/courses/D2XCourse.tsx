@@ -3,7 +3,7 @@ import { Navigate, useParams } from 'react-router-dom';
 import type { CourseSpec } from '../content/courses/types';
 import CourseShell from './CourseShell';
 
-/** 大二下 12 门课：按 URL 首段（/comp、/co …）按需加载各自的课程数据 */
+/** 大二下 13 门课：按 URL 首段（/comp、/co …）按需加载各自的课程数据 */
 const loaders: Record<string, () => Promise<CourseSpec>> = {
   comp: () => import('../content/courses/comp').then((m) => m.compSpec),
   co: () => import('../content/courses/co').then((m) => m.coSpec),
@@ -11,6 +11,7 @@ const loaders: Record<string, () => Promise<CourseSpec>> = {
   ml: () => import('../content/courses/ml').then((m) => m.mlSpec),
   ste: () => import('../content/courses/ste').then((m) => m.steSpec),
   comb: () => import('../content/courses/comb').then((m) => m.combSpec),
+  ii: () => import('../content/courses/ii').then((m) => m.iiSpec),
   cg: () => import('../content/courses/attachments').then((m) => m.cgSpec),
   sma: () => import('../content/courses/attachments').then((m) => m.smaSpec),
   dmt: () => import('../content/courses/attachments').then((m) => m.dmtSpec),
@@ -20,7 +21,7 @@ const loaders: Record<string, () => Promise<CourseSpec>> = {
 };
 
 /**
- * 大二下课程路由分发器 —— 一条动态路由接入 12 门课，
+ * 大二下课程路由分发器 —— 一条动态路由接入 13 门课，
  * 每门课的数据单独打包，进入课程时才拉取；未知前缀回首页。
  */
 export default function D2XCourse() {
