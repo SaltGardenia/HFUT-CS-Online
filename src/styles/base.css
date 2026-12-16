@@ -308,11 +308,22 @@ html[data-nav-rail='hidden'] .shell-body > .sidebar {
   font-size: 0.7813rem;
   cursor: pointer;
 }
-/* 顶栏当前项：与左栏页签同色底的静态指示（药丸本体只有一枚，归左栏）。
- * 值直接沿用 .deck-tab-pill，不引入新颜色。 */
-.deck-tabs .deck-tab.topbar-tab-static {
-  background: var(--selected);
-  border-radius: 999px;
+/* 顶栏单指示器：相对 .deck-tabs.nav-pill 绝对定位，位置由 SiteTabs 实测目标项的
+ * 偏移写入 transform。它不属于任何页签，因此不会在旧位置残留第二枚。 */
+.deck-tabs.nav-pill {
+  position: relative;
+}
+.deck-tabs.nav-pill > .deck-tab-pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+/* 页签压在指示器之上，否则药丸会盖住文字 */
+.deck-tabs.nav-pill > .deck-tab {
+  position: relative;
+  z-index: 1;
 }
 .topbar-right {
   justify-content: flex-end;
@@ -629,6 +640,24 @@ html[data-nav-rail='hidden'] .shell-body > .sidebar {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   transition: color 140ms var(--press-ease);
+}
+/* 左栏单指示器：相对 .rail-tabs 绝对定位，位置由 NavRail 实测目标页签的
+ * offset 写入 transform。它不属于任何页签，因此不可能在旧位置残留第二枚。 */
+.rail-tabs {
+  position: relative;
+}
+.rail-tabs > .deck-tab-pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+/* 页签要压在指示器之上，否则药丸会盖住文字 */
+.rail-tabs > .deck-tab,
+.rail-tabs > .deck-tab-group {
+  position: relative;
+  z-index: 1;
 }
 .deck-tab-pill {
   position: absolute;
@@ -1262,15 +1291,25 @@ html[data-nav-rail='hidden'] .shell-body > .sidebar {
   font-weight: 600;
   background: color-mix(in srgb, var(--deck-accent) 10%, transparent);
 }
-/* 弹簧滑动的高亮指示条（framer-motion layoutId 挂载于当前项） */
-.toc-indicator {
+/* 右栏单指示条：相对 .toc 绝对定位，位置由 Toc 实测目标条目写入 transform。
+ * 它不属于任何条目，因此不会在旧位置残留第二条；也不会与侧栏的 smooth 滚动
+ * 各自动画导致滚动途中错位。 */
+.toc {
+  position: relative;
+}
+.toc > .toc-indicator {
   position: absolute;
-  left: 3px;
-  top: 5px;
-  bottom: 5px;
+  top: 0;
+  left: 0;
   width: 3px;
   border-radius: 2px;
   background: var(--deck-accent);
+  z-index: 0;
+  pointer-events: none;
+}
+.toc a {
+  position: relative;
+  z-index: 1;
 }
 /* 讲次徽章：每行用该讲的专属色，当前行实心底 + 白字 */
 .site-nav .nav-no {
@@ -1303,9 +1342,6 @@ html[data-nav-rail='hidden'] .shell-body > .sidebar {
   position: relative;
   display: flex;
   align-items: center;
-}
-.toc-row .toc-indicator {
-  left: 3px;
 }
 /* 子条目用一条竖向导轨归组，靠缩进和浅墨色区分层级，不再用横线 */
 .toc-sub {
