@@ -6977,7 +6977,6 @@ pre.code .cl-code:empty + .cl-com {
   transition: color 140ms var(--press-ease), transform 140ms var(--press-ease);
 }
 .mq-quit:hover { color: var(--ink); transform: scale(1.03); }
-.mq-plain-options .opt-btn > span:nth-of-type(2) { display: none; }
 .mq-session .mq-qcard {
   background: var(--panel-strong);
   border: 1px solid var(--hairline-soft);

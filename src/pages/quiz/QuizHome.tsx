@@ -332,19 +332,7 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
               />
             </div>
 
-            <div className="qh-row2">
-              <ThresholdField />
-              <PillGroup
-                label="选项显示"
-                ariaLabel="选项显示方式"
-                options={[
-                  { value: 'full', label: '完整选项' },
-                  { value: 'plain', label: '精简（仅字母）' },
-                ]}
-                value={cfg.plainOptions ? 'plain' : 'full'}
-                onChange={(v) => updateCfg({ plainOptions: v === 'plain' })}
-              />
-            </div>
+            <ThresholdField />
           </div>
 
           <div className="qh-launch">
