@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getHierarchicalParentPath } from '../lib/routeHierarchy';
+import { backTargetFor, getHierarchicalParentPath } from '../lib/routeHierarchy';
 
 describe('课程路由的层级返回', () => {
   it.each([
@@ -38,5 +38,18 @@ describe('课程路由的层级返回', () => {
     ['/dscd', '/'],
   ])('课程根为重定向占位时 %s 的父级是站点首页 %s', (path, parent) => {
     expect(getHierarchicalParentPath(path)).toBe(parent);
+  });
+});
+
+describe('顶栏返回目标', () => {
+  it.each([
+    // 学习通题库：子页先回题库总览（与「结束本组」一致），总览本身回站点首页
+    ['/quiz/maogai', '/', '首页'],
+    ['/quiz/maogai/session/quiz', '/quiz/maogai', '题库总览'],
+    ['/quiz/maogai/session/memorize', '/quiz/maogai', '题库总览'],
+    ['/quiz/maogai/browse', '/quiz/maogai', '题库总览'],
+    ['/quiz/maogai/book/wrong', '/quiz/maogai', '题库总览'],
+  ])('%s 返回 %s（%s）', (path, target, label) => {
+    expect(backTargetFor(path)).toEqual({ path: target, label });
   });
 });

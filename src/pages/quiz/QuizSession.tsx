@@ -265,12 +265,11 @@ export default function QuizSession({ course }: Props) {
     );
   }
 
-  const cfg = readPracticeConfig(course.slug);
   const attempts = readAttempts(course.slug)[q.id]?.n ?? 0;
   const masteredOn = !!marks.mastered[q.id]?.on;
 
   return (
-    <main className={`mq-main mq-session${cfg.plainOptions ? ' mq-plain-options' : ''}`}>
+    <main className="mq-main mq-session">
       <div className="mq-top">
         <span className="mq-top-n">
           {MODE_LABEL[mode]} · 第 {idx + 1} / {ids.length} 题

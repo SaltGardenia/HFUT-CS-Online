@@ -6675,14 +6675,6 @@ pre.code .cl-code:empty + .cl-com {
 /* ------------------------------------------------ 总览 */
 .qh-main { width: min(var(--measure), calc(100% - 48px)); }
 .qh-main > h1 { margin: 0 0 10px; }
-.qh-lede {
-  margin: 0 0 8px;
-  padding-bottom: 18px;
-  border-bottom: 1px solid var(--hairline-soft);
-  color: var(--ink-2);
-  font-size: 0.9375rem;
-  line-height: 1.8;
-}
 .qh-sec { margin-top: 40px; }
 .qh-sec > h2 {
   margin: 0 0 16px;
@@ -6977,7 +6969,6 @@ pre.code .cl-code:empty + .cl-com {
   transition: color 140ms var(--press-ease), transform 140ms var(--press-ease);
 }
 .mq-quit:hover { color: var(--ink); transform: scale(1.03); }
-.mq-plain-options .opt-btn > span:nth-of-type(2) { display: none; }
 .mq-session .mq-qcard {
   background: var(--panel-strong);
   border: 1px solid var(--hairline-soft);

@@ -294,8 +294,6 @@ export interface PracticeConfig {
   count: CountKind;
   /** 乱序（默认按题库顺序） */
   shuffle: boolean;
-  /** 精简选项（选择题只显示字母） */
-  plainOptions: boolean;
 }
 
 export const DEFAULT_PRACTICE_CONFIG: PracticeConfig = {
@@ -304,7 +302,6 @@ export const DEFAULT_PRACTICE_CONFIG: PracticeConfig = {
   filter: 'all',
   count: 20,
   shuffle: false,
-  plainOptions: false,
 };
 
 const configKey = (slug: string) => `hb-maquiz-practice:${slug}`;
@@ -320,7 +317,6 @@ export function readPracticeConfig(slug: string): PracticeConfig {
       filter: FILTER_OPTIONS.some((f) => f.value === p.filter) ? (p.filter as FilterKind) : 'all',
       count: p.count === 'all' || [10, 20, 50].includes(Number(p.count)) ? (p.count as CountKind) : 20,
       shuffle: p.shuffle === true,
-      plainOptions: p.plainOptions === true,
     };
   } catch {
     return DEFAULT_PRACTICE_CONFIG;
