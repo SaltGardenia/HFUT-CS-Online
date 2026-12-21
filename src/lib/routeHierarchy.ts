@@ -14,7 +14,8 @@ export interface BackTarget {
  * 「上一层」的阅读顺序，按浏览记录退会把人带到与意图无关的地方。
  * 但课程内仍有两层子页面：练习试卷、错题本、收藏本都是从「在线练习」总览点进去的，
  * 返回应先回总览，而不是一步跳到首页。
- * 学习通题库同理（总览与背题、复习、错题本之间平级）。
+ * 学习通题库同理：刷题会话、速览、错题本等子页先回题库总览（与「结束本组」一致），
+ * 题库总览本身再回站点首页。
  * 账号设置与找回密码也是逐层退回的流程。
  */
 export function backTargetFor(pathname: string): BackTarget | null {
@@ -22,7 +23,11 @@ export function backTargetFor(pathname: string): BackTarget | null {
   if (segments.length === 0) return null;
 
   if (segments[0] === 'account' && segments.length > 1) return { path: '/account', label: '账号设置' };
-  if (segments[0] === 'quiz') return { path: '/', label: '首页' };
+  if (segments[0] === 'quiz') {
+    // 题库总览是刷题会话 / 速览 / 错题本的共同父级
+    if (segments.length > 2) return { path: '/quiz/' + segments[1], label: '题库总览' };
+    return { path: '/', label: '首页' };
+  }
   if (segments[0] === 'course') return { path: '/', label: '首页' };
   const course = findCourseByBase('/' + segments[0]);
   if (course) {
