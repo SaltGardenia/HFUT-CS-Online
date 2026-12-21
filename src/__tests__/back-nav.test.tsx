@@ -107,6 +107,16 @@ describe('顶栏：返回 + 历史', () => {
     expect(where()).toBe('/ai/practice|PUSH');
   });
 
+  it('学习通题库子页：先回题库总览，与「结束本组」一致', () => {
+    for (const page of ['/quiz/maogai/session/quiz', '/quiz/maogai/browse', '/quiz/maogai/book/wrong']) {
+      const { up, where, view } = show(['/quiz/maogai', page]);
+      expect(up().getAttribute('aria-label')).toBe('返回：题库总览');
+      fireEvent.click(up());
+      expect(where()).toBe('/quiz/maogai|PUSH');
+      view.unmount();
+    }
+  });
+
   it('各课程层级矩阵：章节/练习总览/附件 → 首页，练习子页面 → 练习总览', () => {
     const cases: Array<[string, string]> = [
       ['/net/deck/ch1', '/'],

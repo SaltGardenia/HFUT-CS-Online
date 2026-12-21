@@ -1,4 +1,4 @@
-/** 大二下 12 门课的内容契约：章节结构完整、纯文本字段无实体、练习标签可解析到章内 section */
+/** 大二下 13 门课的内容契约：章节结构完整、纯文本字段无实体、练习标签可解析到章内 section */
 import { describe, expect, it } from 'vitest';
 import { compSpec } from '../content/courses/comp';
 import { coSpec } from '../content/courses/co';
@@ -6,19 +6,20 @@ import { embSpec } from '../content/courses/emb';
 import { mlSpec } from '../content/courses/ml';
 import { steSpec } from '../content/courses/ste';
 import { combSpec } from '../content/courses/comb';
+import { iiSpec } from '../content/courses/ii';
 import { cgSpec, smaSpec, dmtSpec, npSpec, microSpec, hetSpec } from '../content/courses/attachments';
 import type { CourseSpec } from '../content/courses/types';
 import { courses } from '../courses/registry';
 import { decodeEntities } from '../lib/text';
 
-const SPECS: CourseSpec[] = [compSpec, coSpec, embSpec, mlSpec, steSpec, combSpec, cgSpec, smaSpec, dmtSpec, npSpec, microSpec, hetSpec];
+const SPECS: CourseSpec[] = [compSpec, coSpec, embSpec, mlSpec, steSpec, combSpec, iiSpec, cgSpec, smaSpec, dmtSpec, npSpec, microSpec, hetSpec];
 
 /** 纯文本渲染字段里不允许出现的 HTML 实体（出现即会原样显示成乱码） */
 const ENTITY_RE = /&(#x?[0-9a-fA-F]+|[a-zA-Z][a-zA-Z0-9]*);/;
 
-describe('大二下 12 门课', () => {
+describe('大二下 13 门课', () => {
   it('注册表与课程数据一一对应（名称 / base / 学期）', () => {
-    expect(SPECS.length).toBe(12);
+    expect(SPECS.length).toBe(13);
     for (const spec of SPECS) {
       const entry = courses.find((c) => c.base === spec.base);
       expect(entry, spec.key).toBeDefined();
