@@ -240,10 +240,6 @@ export default function QuizHome({ course }: { course: QuizCourse }) {
   return (
     <main className="mq-main qh-main">
       <h1>{course.name}</h1>
-      <p className="qh-lede">
-        学习通题库共 {course.count} 题，按章节、题型与学习状态组一套练习：刷题独立作答、背题逐题对照答案；
-        错题与收藏自动归档，连续答对到阈值自动记为已掌握，也可在题卡上手动标记。
-      </p>
 
       {/* 1. 开始新的练习 */}
       <section className="qh-sec">
