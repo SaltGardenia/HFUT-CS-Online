@@ -27,6 +27,7 @@ import secAtt from '../../public/attachments/大三下__信息安全技术.json'
 import dbAtt from '../../public/attachments/大三下__数据库系统.json';
 import seAtt from '../../public/attachments/大三下__软件工程.json';
 import stAtt from '../../public/attachments/大三下__软件测试.json';
+import mvAtt from '../../public/attachments/大三上__机器视觉.json';
 import iiAtt from '../../public/attachments/大二下__智能信息处理.json';
 
 interface AttNode {
@@ -116,6 +117,7 @@ const manifests: Array<[string, AttManifest]> = [
   ['软件工程', seAtt],
   ['软件测试', stAtt],
   ['智能信息处理', iiAtt],
+  ['机器视觉', mvAtt],
 ];
 
 describe('附件清单（public/attachments）', () => {

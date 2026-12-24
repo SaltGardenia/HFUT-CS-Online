@@ -28,7 +28,7 @@ interface Card {
 }
 
 /** 首页卡片右上角挂「NEW」角标的课程：学习通题库整组在下方单独渲染，这里只列学期课程 */
-const NEW_COURSES = new Set(['操作系统', '计算机网络', '智能信息处理']);
+const NEW_COURSES = new Set(['操作系统', '计算机网络', '智能信息处理', '机器视觉']);
 
 const REPO_URL = 'https://github.com/SaltGardenia/HFUT-CS-Online';
 /** 首页滚动位置（sessionStorage）：滚动即更新，回首页时据此恢复 */

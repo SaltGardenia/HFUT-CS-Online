@@ -5,7 +5,7 @@ import CourseStubPage from './pages/CourseStubPage';
 import { renameUserCourseNames } from './lib/sync/local';
 import { useHistoryRecorder } from './lib/navigationHistory';
 import { QUIZ_LEGACY_NAMES } from './content/quizbank';
-import { ALGO_BASE, OS_BASE, NET_BASE, PAT_BASE, AI_BASE, SA_BASE, PHYS_BASE, CA_BASE, MATH_BASE, PD_BASE, NCD_BASE, NAP_BASE, HD_BASE, MC_BASE, NLU_BASE, OSCD_BASE, CPD_BASE, NTR_BASE, CV_BASE, SPM_BASE, BD_BASE, CAP_BASE, AIE_BASE, SEC_BASE, DB_BASE, SE_BASE, ST_BASE, DP_BASE, SWT_BASE, DSD_BASE, IP_BASE, PY_BASE, DM_BASE, CM_BASE, PROB_BASE, ASM_BASE, EDA_BASE, RES_BASE, PHYS_LAB_BASE, JAVA_BASE, DL_BASE, ROBOT_BASE, DS_BASE, DSCD_BASE, LA_BASE, EE_BASE } from './courses/registry';
+import { ALGO_BASE, OS_BASE, NET_BASE, PAT_BASE, AI_BASE, SA_BASE, PHYS_BASE, CA_BASE, MATH_BASE, PD_BASE, NCD_BASE, NAP_BASE, HD_BASE, MC_BASE, NLU_BASE, OSCD_BASE, CPD_BASE, NTR_BASE, CV_BASE, SPM_BASE, BD_BASE, CAP_BASE, AIE_BASE, SEC_BASE, DB_BASE, SE_BASE, ST_BASE, DP_BASE, SWT_BASE, DSD_BASE, IP_BASE, PY_BASE, DM_BASE, CM_BASE, PROB_BASE, ASM_BASE, EDA_BASE, RES_BASE, PHYS_LAB_BASE, JAVA_BASE, DL_BASE, ROBOT_BASE, DS_BASE, DSCD_BASE, LA_BASE, EE_BASE, MV_BASE } from './courses/registry';
 
 /** 课程按需加载：首屏只载首页，进入课程时再拉取课程包 */
 const AlgorithmCourse = lazy(() => import('./courses/AlgorithmCourse'));
@@ -54,6 +54,8 @@ const DsCourse = lazy(() => import('./courses/DsCourse'));
 const DscdCourse = lazy(() => import('./courses/DscdCourse'));
 const LaCourse = lazy(() => import('./courses/LaCourse'));
 const EeCourse = lazy(() => import('./courses/EeCourse'));
+/** 机器视觉（大三上）：十二讲精讲，经共享 CourseShell 接入 */
+const MvCourse = lazy(() => import('./courses/MvCourse'));
 /** 大二下 12 门课共用入口：再按课程前缀加载各自的数据包 */
 const D2XCourse = lazy(() => import('./courses/D2XCourse'));
 /** 学习通题库（毛概背题）：不走课程外壳，首页「学习通题库」栏接入 */
@@ -138,6 +140,7 @@ export default function App() {
         <Route path={`${DSCD_BASE}/*`} element={<DscdCourse />} />
         <Route path={`${LA_BASE}/*`} element={<LaCourse />} />
         <Route path={`${EE_BASE}/*`} element={<EeCourse />} />
+        <Route path={`${MV_BASE}/*`} element={<MvCourse />} />
         {/* 学习通题库（七门课背题，共用一套课程页） */}
         <Route path="/quiz/:slug/*" element={<QuizCourse />} />
         {/* 旧链接兼容：/maogai → /quiz/maogai */}
