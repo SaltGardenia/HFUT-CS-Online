@@ -520,6 +520,14 @@ export const courses: readonly CourseEntry[] = [
     ready: true,
     source: '十二讲课件精讲（滤波 / 边缘 / 纹理 / 霍夫 / 分割 / 局部特征 / 立体视觉 / 识别 / 深度学习 / AIGC）· 试题未收录',
   },
+  {
+    id: 'digital-image-processing',
+    name: '数字图像处理',
+    semester: '大三上',
+    base: '/dip',
+    ready: true,
+    source: '六讲课件精讲（绪论 / 图像与视觉基础 / 二维傅里叶变换 / 频域增强 / 图像复原 / 图像压缩）· 试题未收录',
+  },
 ];
 
 /** 首页/占位页用的未上线课程路由前缀 */
@@ -637,6 +645,9 @@ export const II_BASE = '/ii';
 
 /** 大三上机器视觉路由前缀（独立字面量：不受其它批次课程条目增删影响） */
 export const MV_BASE = '/mv';
+
+/** 大三上数字图像处理路由前缀（独立字面量：不受其它批次课程条目增删影响） */
+export const DIP_BASE = '/dip';
 
 /** 大一上/下补全批次路由前缀（独立字面量：不受其它批次课程条目增删影响） */
 export const DS_BASE = '/ds';

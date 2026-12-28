@@ -1,5 +1,5 @@
 /* 【自动生成】由 scripts/build-catalog.mjs 扫描 data/ 与 补充资料/ 生成，请勿手改。
- * 共 59 门课程 / 7931 份文件；增删资料后 npm run catalog 刷新。 */
+ * 共 60 门课程 / 7936 份文件；增删资料后 npm run catalog 刷新。 */
 
 export interface CatalogCourse {
   /** 学期文件夹名：大一上…大四下 */
@@ -55,6 +55,7 @@ export const catalog: CatalogCourse[] = [
   { semester: "大三上", name: "计算机网络课程设计", courseware: 0, exams: 0, misc: 64, total: 64 },
   { semester: "大三上", name: "人工智能原理", courseware: 0, exams: 1, misc: 50, total: 51 },
   { semester: "大三上", name: "软件体系结构", courseware: 4, exams: 0, misc: 6, total: 10 },
+  { semester: "大三上", name: "数字图像处理", courseware: 5, exams: 0, misc: 0, total: 5 },
   { semester: "大三上", name: "网络攻防实践", courseware: 0, exams: 0, misc: 2, total: 2 },
   { semester: "大三上", name: "系统硬件综合设计", courseware: 4, exams: 0, misc: 621, total: 625 },
   { semester: "大三上", name: "移动计算与应用开发", courseware: 0, exams: 6, misc: 80, total: 86 },

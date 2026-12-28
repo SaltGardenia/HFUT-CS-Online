@@ -28,6 +28,7 @@ import dbAtt from '../../public/attachments/大三下__数据库系统.json';
 import seAtt from '../../public/attachments/大三下__软件工程.json';
 import stAtt from '../../public/attachments/大三下__软件测试.json';
 import mvAtt from '../../public/attachments/大三上__机器视觉.json';
+import dipAtt from '../../public/attachments/大三上__数字图像处理.json';
 import iiAtt from '../../public/attachments/大二下__智能信息处理.json';
 
 interface AttNode {
@@ -118,6 +119,7 @@ const manifests: Array<[string, AttManifest]> = [
   ['软件测试', stAtt],
   ['智能信息处理', iiAtt],
   ['机器视觉', mvAtt],
+  ['数字图像处理', dipAtt],
 ];
 
 describe('附件清单（public/attachments）', () => {

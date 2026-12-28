@@ -216,6 +216,19 @@ export default function CourseAttachmentsPage() {
 
   const cats = manifest ? flattenCats(manifest) : [];
   const total = manifest ? countFiles(manifest.cats.reduce<AttNode[]>((a, c) => a.concat(c.tree), [])) : 0;
+  /** 按清单里的实际来源生成描述，避免把只有本站补充资料的课程说成「4 个上游仓库」 */
+  const sourceSummary = useMemo(() => {
+    const repos = new Set<string>();
+    for (const node of collectFiles(manifest ? manifest.cats.reduce<AttNode[]>((a, c) => a.concat(c.tree), []) : [])) {
+      if (node.r) repos.add(node.r);
+    }
+    const upstream = [...repos].filter((r) => r !== 'self').length;
+    const self = repos.has('self');
+    if (self && upstream) return `包括本站补充资料和 ${upstream} 个上游资料仓库`;
+    if (self) return '均为本站入库的补充资料';
+    if (upstream) return `来自 ${upstream} 个上游资料仓库`;
+    return '资料尚未标注下载来源';
+  }, [manifest]);
 
   /** 当前页可下载的全部文件（有来源仓库的才有直链） */
   const downloadable = useMemo(
@@ -356,7 +369,7 @@ export default function CourseAttachmentsPage() {
       <h1>附件</h1>
       <div className="lede">
         <p>
-          {course?.name} 课程资料：课件 · 试题 · 附件共 {manifest ? total : '—'} 份文件，按资料目录层级陈列，包括 2025 新版课件和 4 个上游资料仓库。
+          {course?.name} 课程资料：课件 · 试题 · 附件共 {manifest ? total : '—'} 份文件，按资料目录层级陈列，{sourceSummary}。
         </p>
       </div>
 

@@ -32,7 +32,7 @@
   --warn: #ad5700;               /* 比较 / 警示 */
   --purple: #8d34c9;
 
-  /* ---------------- 一课一色：全站 59 门课程主题色（亮色）。
+  /* ---------------- 一课一色：全站 60 门课程主题色（亮色）。
    * 每课所有页面（总目录/章节/练习/附件）共用一个主题色。色源为 24 色设计
    * 色卡（Radix Colors + Tailwind 600 级，_tools/gen_radix_blocks.py 选取）：
    * 色卡两两 CIEDE2000 ≥6.7，白底对比 2.8~5.0（清亮可读、不暗沉），避开
@@ -96,6 +96,7 @@
   --micro: #5c7c2f;
   --het: #ea580c;
   --maogai: #de2910;
+  --dip: #6e56cf;
 
   --deck-accent: var(--accent);  /* 当前讲次色（无讲次时回落全局色） */
   --on-accent: #ffffff;             /* 实心主题色底上的文字（亮色 accent 深 → 白字） */
@@ -244,6 +245,7 @@
   --micro: #bdee63;
   --het: #f76b15;
   --maogai: #ec6f5e;
+  --dip: #b4a2ff;
 
   --key-bg: rgba(10, 132, 255, 0.14);
   --warn-bg: rgba(255, 159, 10, 0.14);
@@ -354,6 +356,7 @@
 :root[data-deck='micro'] { --deck-accent: var(--micro); }
 :root[data-deck='het'] { --deck-accent: var(--het); }
 :root[data-deck='maogai'] { --deck-accent: var(--maogai); }
+:root[data-deck='dip'] { --deck-accent: var(--dip); }
 
 /* ------------------------------------------------------- 无障碍偏好适配 */
 @media (prefers-reduced-transparency: reduce) {
