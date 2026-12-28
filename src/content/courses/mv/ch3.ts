@@ -183,7 +183,7 @@ const ch3: GenChapter = {
 
             <h3>阈值化：从灰度矩阵到二值掩码</h3>
             <p>把灰度图像或中间矩阵变成二值掩码的过程叫<strong>阈值化</strong>：给定阈值 t，满足条件的像素置为前景（1），其余置为背景（0）。阈值化有用的前提是「感兴趣物体的强度分布与背景不同」。阈值可以作用在不同的中间结果上，课件给出四类典型例子：</p>
-            <table>
+            <table class="tbl">
               <thead><tr><th>作用对象</th><th>判定式</th><th>寻找的目标</th></tr></thead>
               <tbody>
                 <tr><td>梯度幅值</td><td><code>find(gradient_mag &gt; t)</code></td><td>强边缘像素（边缘检测的二值化）</td></tr>
@@ -216,7 +216,7 @@ const ch3: GenChapter = {
               </svg>
               <p class="fig-cap"><span class="src-tag src-ai">AI 辅助理解</span>图 3-16 灰度直方图双峰：背景与前景各聚成一团时，两峰之间的谷底是自然阈值位置；峰谷重叠越严重，阈值越难取。</p>
             </figure>
-            <div class="src-block src-ai"><table>
+            <div class="src-block src-ai"><table class="tbl">
               <thead><tr><th>阈值策略</th><th>做法</th><th>适用情形</th><th>主要风险</th></tr></thead>
               <tbody>
                 <tr><td>全局阈值</td><td>整幅图共用一个 t</td><td>光照均匀、目标与背景灰度对比明显</td><td>光照渐变时一侧欠分割、另一侧过分割</td></tr>
@@ -541,7 +541,7 @@ const ch3: GenChapter = {
             </figure>
 
             <h3>二值分析流水线回顾</h3>
-            <div class="src-block src-ai"><table>
+            <div class="src-block src-ai"><table class="tbl">
               <thead><tr><th>步骤</th><th>目的</th><th>常用工具/描述子</th></tr></thead>
               <tbody>
                 <tr><td>阈值化</td><td>灰度 → 二值掩码</td><td>强度 / 梯度 / 背景差 / 颜色阈值</td></tr>

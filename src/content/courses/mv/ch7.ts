@@ -66,7 +66,7 @@ const ch7: GenChapter = {
             </figure>
             <h3>7.1.3 好的局部特征应当具备什么属性</h3>
             <p>课件把理想局部特征的要求归纳为四条，理解这四条后，后面所有检测器与描述子的设计都可以对照它们来评判：</p>
-            <table>
+            <table class="tbl">
               <thead><tr><th>属性</th><th>含义</th><th>不达标的后果</th></tr></thead>
               <tbody>
                 <tr><td><strong>重复性</strong></td><td>尽管存在几何与光度变换，同一个结构在几张图像中都能被检出来</td><td>两幅图各自检出一批点，却几乎没有重合，无法配对</td></tr>
@@ -191,7 +191,7 @@ const ch7: GenChapter = {
             </figure>
             <h3>7.2.5 手算一个小例子</h3>
             <p class="src-ai">为了把公式落实，下面用三个简化的结构矩阵算 R（取 k = 0.05，数值只用于说明计算流程）。</p>
-            <div class="src-block src-ai"><table>
+            <div class="src-block src-ai"><table class="tbl">
               <thead><tr><th>情形</th><th>M</th><th>特征值</th><th>det / trace</th><th>R</th><th>判定</th></tr></thead>
               <tbody>
                 <tr><td>角点</td><td>[[8, 2], [2, 8]]</td><td>10, 6</td><td>det=60，trace=16</td><td>60 − 0.05×256 = 47.2</td><td>R≫0，角点</td></tr>
@@ -203,7 +203,7 @@ const ch7: GenChapter = {
             <p class="src-ai">第二组算例继续用结构矩阵直接计算（仍取 k = 0.05）。设 M = [[5, 3], [3, 5]]，其特征值为 8、2，det=16，trace=10，R = 16 − 0.05×100 = 11.0，为正但不算大，属于「弱角点」；若 M = [[5, 0], [0, 5]]，两个特征值均为 5，det=25，trace=10，R = 25 − 5 = 20.0，两个方向同样强，是更典型的角点。对比可见，另一个方向梯度偏小时 R 会被显著压低，即使最强方向梯度不小，也不会被判为可靠角点。</p>
             <h3>补充：Shi-Tomasi 响应与 Harris 的对比</h3>
             <p>除 Harris 响应外，另一种常见做法是直接用较小特征值作为响应，即 Shi-Tomasi（Good Features to Track）判据：<code>R = min(λ<sub>1</sub>, λ<sub>2</sub>)</code>，最小特征值仍大于阈值的点保留为角点。两种方法都以「两个方向梯度都强」为角点条件，区别在于判据形式与参数调节。</p>
-            <div class="src-block src-ai"><table>
+            <div class="src-block src-ai"><table class="tbl">
               <thead><tr><th>检测器</th><th>响应函数</th><th>角点判据</th><th>特点</th></tr></thead>
               <tbody>
                 <tr><td>Harris</td><td>R = det(M) − k·trace(M)²</td><td>R 为较大正数</td><td>无需显式求特征值；经验系数 k（0.04～0.06）需按场景调节</td></tr>

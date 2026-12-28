@@ -149,7 +149,7 @@ const ch8: GenChapter = {
             <h3>数值算例：由视差手算深度</h3>
             <p class="src-ai">设已标定双目系统的等效焦距 f<sub>x</sub> = 700 像素，基线 B = 0.12 m。在左右图像中测得某点的视差如下，分别估算深度：</p>
             <div class="src-block src-ai">
-            <table>
+            <table class="tbl">
               <thead><tr><th>视差 d（像素）</th><th>计算 Z = f·B / d</th><th>深度 Z</th></tr></thead>
               <tbody>
                 <tr><td>14</td><td>700 × 0.12 / 14</td><td>6.00 m</td></tr>
@@ -171,7 +171,7 @@ const ch8: GenChapter = {
             <h3>第二组手算算例与边界情形</h3>
             <p class="src-ai">再用一组不同参数核对公式：设等效焦距 f<sub>x</sub> = 800 像素，基线 B = 0.10 m，分别代入测得的视差：</p>
             <div class="src-block src-ai">
-            <table>
+            <table class="tbl">
               <thead><tr><th>视差 d（像素）</th><th>计算 Z = f·B / d</th><th>深度 Z</th></tr></thead>
               <tbody>
                 <tr><td>20</td><td>800 × 0.10 / 20</td><td>4.00 m</td></tr>
@@ -378,7 +378,7 @@ const ch8: GenChapter = {
             <p class="src-ai">平滑项的形式也影响结果：常用截断线性或二次惩罚，对视差差异超过阈值的部分不再加重，以免平滑项把真实的深度边缘也抹平；惩罚强度越大，视差图越光滑，但代价是细节被削弱。遮挡像素在能量中通常作为一类特殊标签处理，允许其不参与相邻像素的视差约束。</p>
             <p><strong>稀疏匹配</strong>只检测角点等稀疏特征，用特征描述子与特征距离匹配，再用极线几何缩小范围。它效率高、在存在可重复局部特征的位置能依靠描述子抵抗一定外观变化；但无纹理区域通常检测不到可重复的关键点，稀疏法只能得到零匹配或无法恢复该处深度，输出的深度是稀疏且不完整的。</p>
             <div class="src-block src-ai">
-            <table>
+            <table class="tbl">
               <thead><tr><th>对比项</th><th>稠密匹配</th><th>稀疏匹配</th></tr></thead>
               <tbody>
                 <tr><td>覆盖范围</td><td>每个像素（含无纹理区）</td><td>仅关键点位置</td></tr>
@@ -392,7 +392,7 @@ const ch8: GenChapter = {
             <h3>匹配代价的窗口算例与度量对比</h3>
             <p class="src-ai">用一个 2×2 小窗口手算 SSD 与 SAD，体会代价方向。设左图窗口灰度为 L = [[100, 110], [120, 130]]，右图两个候选窗口分别为 R1 = [[102, 108], [118, 132]]、R2 = [[130, 120], [100, 90]]。对 R1：SSD = 2² + (−2)² + (−2)² + 2² = 16，SAD = 2 + 2 + 2 + 2 = 8；对 R2：SSD = 30² + 10² + (−20)² + (−40)² = 3000，SAD = 30 + 10 + 20 + 40 = 100。R1 代价明显更小，应选为对应；R2 灰度分布相反，被代价排除。NCC 则从相关角度看：R1 与 L 的灰度起伏方向一致，相关系数高；R2 起伏方向相反，相关系数低。</p>
             <div class="src-block src-ai">
-            <table>
+            <table class="tbl">
               <thead><tr><th>度量</th><th>计算方式</th><th>光照鲁棒性</th><th>优化方向</th></tr></thead>
               <tbody>
                 <tr><td>SSD</td><td>对应像素灰度差平方和</td><td>对整体亮度偏移敏感</td><td>取最小</td></tr>

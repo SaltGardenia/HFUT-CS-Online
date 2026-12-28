@@ -54,7 +54,7 @@ const ch1: GenChapter = {
             <h3>二、视觉与相邻学科的分工</h3>
             <p>计算机视觉与人工智能、计算机图形学、图像处理、算法、认知科学、机器学习都有交叉，但关注点并不相同，最容易混淆的是下面两组：</p>
             <div class="src-block src-ai">
-            <table>
+            <table class="tbl">
               <thead><tr><th>相邻领域</th><th>处理方向</th><th>与计算机视觉的区别</th></tr></thead>
               <tbody>
                 <tr><td>计算机图形学</td><td>三维模型 → 图像</td><td>正向绘制：已知场景几何与材质，生成画面；视觉则是反向过程：由画面反推场景</td></tr>
@@ -306,7 +306,7 @@ const ch1: GenChapter = {
             </ul>
 
             <div class="src-block src-ai">
-            <table>
+            <table class="tbl">
               <thead><tr><th>噪声类型</th><th>表现形式</th><th>更适合的抑制方法</th></tr></thead>
               <tbody>
                 <tr><td>椒盐噪声</td><td>零散黑白尖峰像素</td><td>中值滤波效果好于线性平均</td></tr>
@@ -573,7 +573,7 @@ imshow(outim);</pre>
               <p class="fig-cap">图 1-22 中值与均值保边对比：上为输入，中为中值滤波结果，下为均值滤波结果；均值把边缘两侧跨边混合，中值保留台阶趋势（原课件 L1 第 86 页）。</p>
             </figure>
             <div class="src-block src-ai">
-            <table>
+            <table class="tbl">
               <thead><tr><th>滤波器</th><th>核/规则</th><th>适用噪声/场景</th><th>特点</th></tr></thead>
               <tbody>
                 <tr><td>盒式滤波</td><td>全 1 矩阵 / 元素个数</td><td>一般平滑、粗粒度去噪</td><td>简单、快，边缘会被糊化</td></tr>

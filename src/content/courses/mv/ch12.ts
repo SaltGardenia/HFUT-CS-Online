@@ -162,7 +162,7 @@ output = weights @ V</code></pre></div>
           html: `
             <h3>人工智能的核心与三阶段演进</h3>
             <p>人工智能的核心是<strong>使机器掌握知识以完成复杂任务，并具备类人智能</strong>。自 1956 年达特茅斯会议以来，人工智能大致经历了三个主要发展阶段，课件从知识来源、获取方式、知识形式三个维度做了对照：</p>
-            <table>
+            <table class="tbl">
               <thead><tr><th>阶段</th><th>知识来源</th><th>获取方式</th><th>知识形式</th></tr></thead>
               <tbody>
                 <tr><td>符号智能</td><td>领域专家</td><td>手动总结</td><td>符号系统（知识库）</td></tr>

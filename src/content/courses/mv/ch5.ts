@@ -247,7 +247,7 @@ const ch5: GenChapter = {
             <p class="src-ai">用 (m, b) 验证：三点对应直线 b = −0·m + 2、b = −2m + 2、b = −4m + 2，交点为 m = 0、b = 2，即 y = 2，与极坐标结果一致。</p>
             <p class="src-ai">峰值读出之后还要完成解码：把获胜的 (ρ, θ) 代回直线方程，在图像上画出对应线段；同时回看累加器记录的投票标签，哪些边缘点投给了这个峰，就归为该直线的支持点，其余点留给其他峰或判为杂波。峰位相邻、参数接近的两个实例应先合并，避免同一条直线被重复输出。</p>
             <div class="table src-block src-ai">
-              <table>
+              <table class="tbl">
                 <thead><tr><th>图像空间 (x, y)</th><th>参数空间</th></tr></thead>
                 <tbody>
                   <tr><td>一条直线</td><td>一个点 (m, b) 或 (ρ, θ)</td></tr>
@@ -283,7 +283,7 @@ const ch5: GenChapter = {
               <p class="fig-cap">图 5-16 零件原图：其中的直线边与圆弧轮廓在各自霍夫空间中形成对应峰值（原课件 L5 第 41 页）。</p>
             </figure>
             <p class="src-ai">课件的木槌例子把完整链路分成四步展示：原始边缘图、霍夫空间原始投票、增强对比度后的投票空间、标记出的前若干个峰值。峰值检出后需要做非极大抑制：在峰的邻域内只保留最高的一格，避免同一条直线被重复报出多个邻近峰；再按支持点数、线段长度与连续性做最终筛选。</p>
-            <div class="src-block src-ai"><table>
+            <div class="src-block src-ai"><table class="tbl">
               <thead><tr><th>对比项</th><th>标准直线霍夫</th><th>概率直线霍夫（HoughLinesP）</th></tr></thead>
               <tbody>
                 <tr><td>投票方式</td><td>每个边缘点遍历全部 θ 投票，累加器找峰</td><td>随机采样点对形成候选直线，再统计候选线上的支持点</td></tr>

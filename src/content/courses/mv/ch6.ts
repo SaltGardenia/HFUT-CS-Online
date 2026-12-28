@@ -160,7 +160,7 @@ const ch6: GenChapter = {
             <h3>6.2.3 一个手算算例</h3>
             <p class="src-ai">用一维强度数据验证一轮迭代。样本强度为 1、2、8、9、10、18，取 k = 2，初始中心 c<sub>1</sub> = 2，c<sub>2</sub> = 10。分配时比较 |x − c<sub>1</sub>| 与 |x − c<sub>2</sub>|：</p>
             <div class="src-block src-ai">
-              <table>
+              <table class="tbl">
                 <thead><tr><th>样本 x</th><th>距 c1=2</th><th>距 c2=10</th><th>分配簇</th></tr></thead>
                 <tbody>
                   <tr><td>1</td><td>1</td><td>9</td><td>簇 1</td></tr>
@@ -311,7 +311,7 @@ out = centers[labels.flatten()].reshape(img.shape)</code></pre>
             </figure>
             <h3>6.3.3 三种方法的比较与各自边界</h3>
             <div class="src-block src-ai">
-              <table>
+              <table class="tbl">
                 <thead><tr><th>方法</th><th>分配方式</th><th>需要预设</th><th>簇形状</th><th>主要问题</th></tr></thead>
                 <tbody>
                   <tr><td>K-means</td><td>硬分配，最近中心</td><td>簇数 k</td><td>近似球形</td><td>初值敏感、异常值敏感</td></tr>

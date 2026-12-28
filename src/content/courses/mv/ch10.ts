@@ -433,7 +433,7 @@ const ch10: GenChapter = {
             <p>im2gps（Hays &amp; Efros, CVPR 2008）是 kNN + Gist 路线的代表：用超过 600 万张带地理标签、由 109,788 名摄影师上传的照片建立场景库，对新照片提取全局描述子，在库里做最近邻匹配，估计拍摄地理位置。这个案例最能说明<strong>数据的重要性</strong>：算法本身只是简单的最近邻，但只要有足够多有代表性的样本，简单方法也能解决看起来很难的问题。</p>
 
             <h3>三个案例对照与最近邻优缺点</h3>
-            <div class="src-block src-ai"><table>
+            <div class="src-block src-ai"><table class="tbl">
               <thead>
                 <tr><th>案例</th><th>特征/表示</th><th>分类器</th><th>任务对象</th></tr>
               </thead>

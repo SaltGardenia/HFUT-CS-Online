@@ -255,7 +255,7 @@ GLCM 归一化后 P(0,1)=P(1,2)=P(2,3)=P(3,0)=0.25，其余为 0</code></pre></d
               <p class="fig-cap"><span class="src-tag src-ai">AI 辅助理解</span>图 4-16 GLCM 共现对与概率矩阵示意（依课件原理重绘）</p>
             </figure>
             <p class="src-ai"><strong>自相关（autocorrelation）</strong>则衡量图像在不同位移下与自身的相似程度，用来刻画纹理的重复周期：周期越规则，自相关曲线在对应位移处出现的峰值越明显。与 GLCM 相比，自相关更偏全局周期性，GLCM 更偏局部灰度搭配。</p>
-            <div class="src-block src-ai"><table>
+            <div class="src-block src-ai"><table class="tbl">
               <thead><tr><th>描述方法</th><th>利用的信息</th><th>擅长区分</th><th>主要局限</th></tr></thead>
               <tbody>
                 <tr><td>灰度直方图</td><td>灰度分布</td><td>明暗对比强烈的材料</td><td>丢失空间排布，分不清方向纹理</td></tr>
