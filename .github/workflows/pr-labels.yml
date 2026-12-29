@@ -187,6 +187,16 @@ jobs:
               problems.push(`类型「${match[1]}」不在白名单内，可用：${TYPES.join(' / ')}`);
             }
 
+            // 标题本身合规却还是走到这里，说明失败与标题无关（GitHub API 限流、
+            // 权限、action 自身报错等）：不要误报成「格式不对」，只提示重跑。
+            if (problems.length === 0 && match && TYPES.includes(match[1].toLowerCase())) {
+              core.warning(
+                'Conventional Commits 校验这一步失败了，但标题「' + raw + '」本身符合格式'
+                  + '（通常是 GitHub API 限流或权限问题），重跑一次通常即可。',
+              );
+              return;
+            }
+
             if (!problems.length) problems.push('标题不符合 `类型(作用域): 说明` 的格式');
 
             // 给出一条可以直接复制粘贴的建议标题：类型与作用域沿用作者写的，
