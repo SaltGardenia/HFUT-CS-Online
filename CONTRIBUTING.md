@@ -183,7 +183,7 @@ scripts/                     # 目录构建、内容迁移脚本
 
 - **功能 PR 一律进 `dev`。** `main` 只接受 `promote` workflow 发起的 `dev → main` 提升 PR，不直接合入功能 PR。
 - **打开 / 更新 PR → 自动构建该 PR 的预览。** `preview-pr-build.yml` 以只读权限构建整站，`preview-pr-publish.yml` 在默认分支上下文发布，并把链接回贴到 PR 评论（`/preview/pr-<编号>/`，同一条评论随提交原地更新）。
-- **合并版本 PR → 打 tag 发版并上线。** 版本由 Conventional Commits 驱动（release-please）：它在 `dev` 上累积一个版本 PR（标题形如 `chore(dev): release x.y.z`），合并它才会打 tag、发 GitHub Release，并把该 tag 构建后部署到 `/HFUT-CS-Online/`（`release-please.yml` 的 deploy 作业；`deploy-release.yml` 负责手动重发）。
+- **合并版本 PR → 原子发版上线。** 版本由 Conventional Commits 驱动（release-please）：它在 `dev` 上累积一个版本 PR（标题形如 `chore(dev): release x.y.z`）。合并后 release-please 先建**草稿** Release，同一次运行里把站点构建并部署到 `/HFUT-CS-Online/`、把主站快照与 `SHA256SUMS` 传到 Release，最后才取消草稿、标成 Latest——任何一步失败都只留下草稿，不会出现「0 资产的 Latest」。（`deploy-release.yml` 只负责手动补发 / 回滚。）
 - **发版后自动提升到 `main`。** `promote.yml` 在版本提交推送到 `dev` 时开一个 `dev → main` 的 PR 并合并，`main` 因此始终与 `dev` 内容一致；提升 PR 打了 `skip-changelog`，不会出现在版本 PR 的 release notes 里。
 - **手动重发 / 回滚**：Actions → `Deploy main site (release)` → Run workflow，填 tag 部署旧版本，填 `main` 部署 main 最新代码。
 - 如果部署后页面空白，优先检查 `vite.config.ts` 的 `base` 是否与仓库名一致；部署工作流最后有冒烟检查（主站与预览索引必须 200），空白会直接红灯。

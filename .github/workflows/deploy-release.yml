@@ -1,14 +1,13 @@
 name: Deploy main site (release)
 
-# 主站只在发版时更新：发布 GitHub Release → 构建该 tag 并部署。
-# 手动运行可指定 tag 回滚到旧版本，或填 main 重新部署 main 的最新提交。
+# 手动补发 / 回滚：填 tag 部署旧版本，填 main 重新部署 main 的最新提交。
+# 留空则取最近一次**已发布**的 Release（草稿不算）。
 #
-# 正常发版由 release-please.yml 在同一个运行里直接部署（GITHUB_TOKEN 建的 Release
-# 不会触发本工作流）；本工作流负责手动补发 / 回滚，以及使用 PAT 发版时的兜底。
+# 正常发版不走这里：release-please.yml 在同一次运行里完成「构建 → 上传资产 → 取消草稿 → 部署」，
+# 发布时站点已经更新完毕。所以本工作流不再监听 release 事件——草稿转正时再部署一次
+# 只是重复构建、白烧 API 配额；线上发布之后仍可用这里手动补发或回滚。
 
 on:
-  release:
-    types: [published]
   workflow_dispatch:
     inputs:
       ref:
@@ -34,4 +33,5 @@ jobs:
     # timeout 写在 deploy-site.yml 的各个 job 上：可复用工作流的调用 job 不接受 timeout-minutes
     uses: ./.github/workflows/deploy-site.yml
     with:
-      main-ref: ${{ github.event.release.tag_name || inputs.ref || '' }}
+      # 只接受手动输入的 ref；留空由 main-ref.mjs 取最近一次已发布的 Release
+      main-ref: ${{ inputs.ref || '' }}

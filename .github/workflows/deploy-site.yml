@@ -9,7 +9,7 @@ on:
   workflow_call:
     inputs:
       main-ref:
-        description: 主站要构建的 git 引用；留空取最近一次 GitHub Release
+        description: 主站要构建的 git 引用；留空取最近一次已发布的 GitHub Release
         required: false
         type: string
         default: ''
@@ -18,6 +18,11 @@ on:
         required: false
         type: boolean
         default: true
+      release-assets:
+        description: 是否额外产出发版资产（主站快照 tar.gz），供 Release 上传
+        required: false
+        type: boolean
+        default: false
 
 # 权限由调用方的顶层 permissions 决定，这里不重复声明
 
@@ -83,6 +88,22 @@ jobs:
             '
           fi
           npm run build
+
+      # 发版资产 = 主站快照。必须在「构建 PR 预览」之前打包：那一步会往 dist/ 里
+      # 塞各 PR 的预览，发布到 Release 上会跟着一起变大。
+      - name: 打包发版资产
+        if: ${{ inputs.release-assets }}
+        run: |
+          set -euo pipefail
+          tar -C dist -czf "$RUNNER_TEMP/hfut-cs-online-site.tar.gz" .
+          ls -lh "$RUNNER_TEMP/hfut-cs-online-site.tar.gz"
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ inputs.release-assets }}
+        with:
+          name: release-assets
+          path: ${{ runner.temp }}/hfut-cs-online-site.tar.gz
+          retention-days: 1
 
       - name: 计算预览目标
         id: targets

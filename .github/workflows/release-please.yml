@@ -1,8 +1,15 @@
 name: release-please
 
 # dev 是集成分支：功能 PR 合入 dev，release-please 在 dev 上累计一个版本 PR（draft），
-# 你手动合并它才产生 tag 与 GitHub Release；发版后本工作流直接把该 tag 部署到 Pages，
-# dev -> main 的落地由 promote.yml 负责。
+# 你手动合并它才进入发版流程；dev -> main 的落地由 promote.yml 负责。
+#
+# 发版是原子的（release-please-config.json 里 "draft": true）：
+#   1. release-please 只创建**草稿** Release（草稿不会创建 git tag，也不会成为 Latest）；
+#   2. deploy 按发布提交构建站点并部署 Pages，同时打包主站快照；
+#   3. publish-release 建 tag、上传快照与 SHA256SUMS，最后 `gh release edit --draft=false
+#      --latest` 才让这个版本出现在 Latest。
+# 任何一步失败都只留下一个草稿：Latest 永远是有资产的版本。补救办法是
+# Actions 里对该运行点「Re-run failed jobs」，草稿转正前站点不会对外声明新版本。
 #
 # target-branch 必须是 dev：release-please 把版本 PR 的 base 直接写死成它运行的那条
 # 分支（release-please 源码 manifest.ts 里 baseBranchName = this.targetBranch），
@@ -162,6 +169,12 @@ jobs:
       released: ${{ steps.release.outputs.releases_created }}
       tag: ${{ steps.tag.outputs.tag }}
     steps:
+      # 只为了读 version.txt 推 tag：草稿 Release 不会创建 git tag，也不能再用
+      # releases/latest 取到它（latest 只含已发布），所以 tag 由版本号推出来。
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
       - name: Run release-please
         id: release
         uses: googleapis/release-please-action@v5
@@ -188,30 +201,102 @@ jobs:
             echo "::notice::版本 PR 已开/已更新（base=dev，draft）。合并它即产生 tag。"
           fi
           if [ "$RELEASE_CREATED" = "true" ]; then
-            echo "::notice::已发布 $TAG_NAME，deploy 作业会部署该 tag，promote 会把它提升到 main。"
+            echo "::notice::已创建草稿 Release ${TAG_NAME}，deploy 构建并上传资产后才会发布。"
           fi
           if [ "$PRS_CREATED" != "true" ] && [ "$RELEASE_CREATED" != "true" ]; then
             echo "::notice::release-please 本次没有产生新内容。"
           fi
 
-      # 本次运行打出的 tag：release-please 的 tag 输出字段随版本变动，统一从
-      # 「最新 Release」取，与 deploy-release.yml 的同一来源保持一致。
+      # 草稿 Release 不会创建 git tag，releases/latest 也取不到它（latest 只含已发布）。
+      # tag 由 version.txt 推出：release-please 写版本用的就是它，两者必须一致。
       - id: tag
         if: steps.release.outputs.releases_created == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag=$(gh api "repos/${GITHUB_REPOSITORY}/releases/latest" --jq .tag_name)
-          [ -n "$tag" ] || { echo "::error::拿不到最新 Release 的 tag"; exit 1; }
+          tag="v$(cat version.txt)"
+          [ "$tag" != "v" ] || { echo "::error::version.txt 里没有版本号"; exit 1; }
+          # 草稿必须真的在，否则后面推 tag、上传资产都会落空
+          gh release view "$tag" --json isDraft,tagName >/dev/null \
+            || { echo "::error::找不到草稿 Release ${tag}"; exit 1; }
           echo "tag=${tag}" >> "$GITHUB_OUTPUT"
-          echo "本次发布：${tag}"
+          echo "本次发布（草稿）：${tag}"
 
-  # GITHUB_TOKEN 创建的 Release 不会触发 deploy-release.yml（Actions 的防递归规则），
-  # 这里直接构建该 tag 并部署到 Pages。
+  # 草稿 Release 还没有 tag，按发布提交的 SHA 构建；
+  # 构建成功后由 publish-release 建 tag、传资产，最后才取消草稿。
   deploy:
     needs: release-please
     if: needs.release-please.outputs.released == 'true'
     uses: ./.github/workflows/deploy-site.yml
     with:
-      main-ref: ${{ needs.release-please.outputs.tag }}
+      main-ref: ${{ github.sha }}
+      release-assets: true
+
+  # 原子发布的最后一步：构建成功（deploy 通过）才让 Release 出现在 「Latest」。
+  # 任何一步之前失败，仓库里只留下一个草稿 + 一个已部署但未宣告的版本。
+  publish-release:
+    needs: [release-please, deploy]
+    if: needs.release-please.outputs.released == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write      # 建 tag、上传资产、取消草稿
+    steps:
+      - name: 下载构建产物
+        uses: actions/download-artifact@v8
+        with:
+          name: release-assets
+          path: ${{ runner.temp }}/assets
+
+      - name: 生成 SHA256SUMS
+        run: |
+          set -euo pipefail
+          cd "${{ runner.temp }}/assets"
+          # 只对资产文件本身算，不把 SHA256SUMS 自己算进去
+          for f in *; do
+            if [ -f "$f" ] && [ "$f" != "SHA256SUMS" ]; then
+              sha256sum "$f"
+            fi
+          done > SHA256SUMS
+          cat SHA256SUMS
+
+      # 草稿 Release 不会自己建 tag；如果不先建好，发布时会按草稿里记录的
+      # target_commitish（分支名）现建 tag，可能指到更晚的提交上。
+      - name: 在发布提交上创建 tag
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.release-please.outputs.tag }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          # 用 /commits/{ref} 解析：轻量标签与附注标签都会解到提交 SHA
+          if existing=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${TAG}" --jq .sha 2>/dev/null); then
+            [ "$existing" = "$SHA" ] || {
+              echo "::error::tag ${TAG} 已存在且指向 ${existing}，与发布提交 ${SHA} 不一致，停止发布"
+              exit 1
+            }
+            echo "tag ${TAG} 已存在且指向发布提交"
+          else
+            gh api -X POST "repos/${GITHUB_REPOSITORY}/git/refs" \
+              -f ref="refs/tags/${TAG}" -f sha="$SHA" >/dev/null
+            echo "已创建 tag ${TAG} -> ${SHA}"
+          fi
+
+      - name: 上传资产到草稿 Release
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.release-please.outputs.tag }}
+        run: |
+          set -euo pipefail
+          gh release upload "$TAG" "${{ runner.temp }}"/assets/* --clobber
+          echo "::notice::已上传 $(ls -1 "${{ runner.temp }}"/assets | wc -l) 个资产到草稿 ${TAG}"
+
+      - name: 取消草稿（发布）
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.release-please.outputs.tag }}
+        run: |
+          set -euo pipefail
+          gh release edit "$TAG" --draft=false --latest
+          echo "::notice::已发布 ${TAG}（Latest），站点已同步"

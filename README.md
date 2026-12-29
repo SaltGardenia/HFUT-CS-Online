@@ -160,7 +160,7 @@ scripts/build-catalog.mjs    # 扫描 data/ 与 补充资料/ → catalog.ts + �
 - **CI**（`.github/workflows/ci.yml`）：push 到 `dev`、`main` 与所有 PR 跑类型检查、单元测试、资料目录生成物校验与 `vite build`。规则集里 CI 是必需检查，红了合不进去（管理员可旁路）。
 - **主站**（`.github/workflows/deploy-release.yml`）：只在发布 GitHub Release 时更新——构建该 tag 并部署。手动运行 `Deploy main site (release)` 可以指定 tag 回滚，或填 `main` 重新部署最新代码。
 - **预览**（`.github/workflows/preview-pr-build.yml` + `preview-pr-publish.yml`）：只随开着的 PR 构建并发布 `/HFUT-CS-Online/preview/pr-<编号>/`，按最近提交最多收录 8 个；主站停在最近一次 Release，外部 fork 的 PR 同样会出现在索引页（取 `refs/pull/<n>/head`）。
-- **版本**：Conventional Commits 驱动 [release-please](https://github.com/googleapis/release-please)，它在 `dev` 上维护版本 PR（`chore(dev): release x.y.z`），合并即打 tag、发 Release 并部署该 tag；随后 `promote.yml` 自动开一个 `dev → main` 的提升 PR 并合并。
+- **版本**：Conventional Commits 驱动 [release-please](https://github.com/googleapis/release-please)，它在 `dev` 上维护版本 PR（`chore(dev): release x.y.z`）。合并后先建**草稿** Release，站点构建部署完成、主站快照与 `SHA256SUMS` 上传齐了才取消草稿——失败只留下草稿，Latest 永远是有资产的版本；随后 `promote.yml` 自动把 `dev` 提升到 `main`。
 - **账号同步**：在仓库 Variables 配置 `VITE_SUPABASE_URL` 与 `VITE_SUPABASE_ANON_KEY` 即启用；不配就是纯游客模式。数据库脚本见 [supabase/schema.sql](supabase/schema.sql)，细节见 [docs/supabase-sync.md](docs/supabase-sync.md)。
 - **改仓库名**：同步修改 `vite.config.ts` 的 `base` 与 deploy workflow 的 `SITE_BASE`，否则 Pages 会白屏。
 
