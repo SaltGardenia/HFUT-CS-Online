@@ -34,16 +34,6 @@ jobs:
       # 贡献者加/删资料后忘跑 npm run catalog:supplement，这一步会指出要更新哪些文件。
       - name: 资料目录生成物是否最新
         run: node scripts/build-catalog.mjs --supplement-only --check
-      # 课程历史只对「内容变了的课程」重跑，靠这份缓存拿到上次生成的结果。
-      # key 跟着内容走：内容没变就命中缓存，脚本自己也会跳过所有 API 调用；
-      # 内容变了则恢复最近一份，只对变化的课程拉提交历史。
-      - name: 恢复课程历史缓存
-        uses: actions/cache@v6
-        with:
-          path: public/course-history.json
-          key: course-history-${{ runner.os }}-${{ hashFiles('src/content/**/*.ts', 'src/courses/registry.ts', 'public/attachments/*.json', 'scripts/build-course-history.mjs') }}
-          restore-keys: |
-            course-history-${{ runner.os }}-
       - name: 生成课程 Git 历史数据
         env:
           GITHUB_TOKEN: ${{ github.token }}

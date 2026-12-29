@@ -60,16 +60,6 @@ jobs:
       - name: 安装依赖
         run: npm ci
 
-      # 课程历史增量构建：恢复最近一份生成结果，脚本只对内容变了的课程拉提交历史。
-      # 主站、PR 预览与发版部署共用同一份缓存。
-      - name: 恢复课程历史缓存
-        uses: actions/cache@v6
-        with:
-          path: public/course-history.json
-          key: course-history-${{ runner.os }}-${{ hashFiles('src/content/**/*.ts', 'src/courses/registry.ts', 'public/attachments/*.json', 'scripts/build-course-history.mjs') }}
-          restore-keys: |
-            course-history-${{ runner.os }}-
-
       - name: 类型检查与测试
         run: |
           npx tsc -b

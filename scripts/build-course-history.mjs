@@ -4,8 +4,12 @@
  *
  * 增量：每门课算一个「内容指纹」（本仓库的课程源码 + 该课附件清单），指纹没变的
  * 课程直接复用上次生成的条目，一次 API 都不打；只有内容变了的课程才重新拉提交历史。
- * 上游仓库自身的新提交靠 COURSE_HISTORY_MAX_AGE_HOURS（默认 168 小时）整份重建来收。
- * 手动重跑：`npm run course-history -- --force`（全部）或 `--course=/mv,/os`（指定课程）。 */
+ *
+ * 生成结果随仓库入库（和 catalog.ts、attachments json 一样），它同时是「基线」：
+ * 任何新分支 / 新 tag 的构建都能从一个完整的旧版本出发只补增量，不依赖 CI 缓存
+ * （actions/cache 按 ref 隔离，只有 default 分支的缓存对所有 ref 可见）。
+ * 上游仓库自己的新提交不会自动进来——需要时 `npm run course-history -- --force`
+ * 整份重建后把生成物一起提交。 */
 import { createHash } from 'node:crypto';
 import {
   existsSync,
@@ -24,7 +28,6 @@ const OUTPUT_FILE = join(ROOT, '..', 'public', 'course-history.json');
 const PAGE_SIZE = 100;
 const MAX_PAGES = 1000;
 const CONCURRENCY = 4;
-const DEFAULT_UPSTREAM_REFRESH_HOURS = 168;
 const HISTORY_SCHEMA_VERSION = 6;
 const CHAPTER_HISTORY_LIMIT = 8;
 
@@ -561,22 +564,6 @@ function parseCourseSelection(argv) {
   return bases.length > 0 ? new Set(bases) : null;
 }
 
-function upstreamRefreshMs() {
-  const raw = process.env.COURSE_HISTORY_MAX_AGE_HOURS;
-  if (raw === undefined || raw.trim() === '') {
-    return DEFAULT_UPSTREAM_REFRESH_HOURS * 60 * 60 * 1000;
-  }
-  const hours = Number(raw);
-  if (!Number.isFinite(hours) || hours < 0) {
-    console.warn(
-      '[course-history] COURSE_HISTORY_MAX_AGE_HOURS 无效，回退到默认 '
-        + DEFAULT_UPSTREAM_REFRESH_HOURS + ' 小时',
-    );
-    return DEFAULT_UPSTREAM_REFRESH_HOURS * 60 * 60 * 1000;
-  }
-  return hours * 60 * 60 * 1000;
-}
-
 function readCachedManifest() {
   if (!existsSync(OUTPUT_FILE)) return null;
   try {
@@ -600,11 +587,6 @@ async function main() {
     );
   }
 
-  // 上游仓库的提交历史会自己往前走，本地内容没变也可能有新记录：
-  // 超过这个窗口就整份重建一次，平时只按指纹增量。
-  const refreshedAt = cachedUsable ? Date.parse(cached.fullRefreshAt ?? cached.generatedAt) : NaN;
-  const upstreamStale = !Number.isFinite(refreshedAt) || Date.now() - refreshedAt >= upstreamRefreshMs();
-
   // 指纹只算本地文件，不消耗 API。
   const fingerprints = new Map(courses.map((course) => [course.base, courseFingerprint(course)]));
 
@@ -618,8 +600,7 @@ async function main() {
       else reused.set(course.base, entry);
       continue;
     }
-    if (!force && !upstreamStale
-      && canReuseCourseEntry(entry, fingerprints.get(course.base), { hasToken })) {
+    if (!force && canReuseCourseEntry(entry, fingerprints.get(course.base), { hasToken })) {
       reused.set(course.base, entry);
       continue;
     }
@@ -740,7 +721,7 @@ async function main() {
   const manifest = {
     version: HISTORY_SCHEMA_VERSION,
     generatedAt: new Date().toISOString(),
-    // 整份重建的时间；增量运行沿用上次的值，用来判断什么时候该重收上游的新提交
+    // 最近一次整份重建（--force / 首次无基线）的时间，纯记录用途
     fullRefreshAt: pending.length === courses.length
       ? new Date().toISOString()
       : (cachedUsable && cached.fullRefreshAt) || new Date().toISOString(),
