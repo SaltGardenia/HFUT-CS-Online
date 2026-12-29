@@ -8,6 +8,9 @@ name: promote
 #
 # 判定「这是版本提交」用内容而不是提交标题：比较 version.txt 在本次 push 的
 # before..after 之间是否变化。这样即使改了 pull-request-title-pattern 也不会漏触发。
+#
+# 提升 PR 会打上 skip-changelog：版本 PR 的 release notes 由 GitHub 按合并进
+# 默认分支的 PR 生成，不打标签的话每一次提升都会作为一条 chore 混进下一次版本 PR。
 on:
   push:
     branches: [dev]
@@ -20,6 +23,7 @@ concurrency:
 permissions:
   contents: write
   pull-requests: write
+  issues: write        # 建 skip-changelog 标签、给提升 PR 打标签走的是 issues API
 
 jobs:
   promote:
@@ -145,6 +149,16 @@ jobs:
             fi
           } > /tmp/pr-body.md
 
+          # 复用时也要保证标签在位：早于本改动创建的提升 PR 还没有标签。
+          # 版本 PR 的 release notes 由 GitHub 按合并进默认分支的 PR 生成，没打标签
+          # 的 PR 会落进 .github/release.yml 的通配分组「其他改动」，于是每次提升
+          # 都作为一条 chore 混进下一次版本 PR 的正文。skip-changelog 已在
+          # release.yml 的 exclude 里，打上即从 notes 中剔除。
+          gh label create skip-changelog \
+            --color ededed \
+            --description '不进入 Release notes' \
+            --force >/dev/null
+
           # 复用已存在的提升 PR，避免重跑时反复开关。
           number="$(gh pr list --base main --head dev --state open --json number --jq '.[0].number // empty')"
 
@@ -153,10 +167,12 @@ jobs:
               --base main \
               --head dev \
               --title "chore: promote dev to main (${version})" \
+              --label skip-changelog \
               --body-file /tmp/pr-body.md
             number="$(gh pr list --base main --head dev --state open --json number --jq '.[0].number')"
             echo "created #$number"
           else
+            gh pr edit "$number" --add-label skip-changelog >/dev/null
             echo "reusing #$number"
           fi
 

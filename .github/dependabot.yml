@@ -1,8 +1,13 @@
 version: 2
 
+# 所有依赖 PR 一律提到 dev，和功能 PR 走同一条集成线：
+# 不提 dev 就会落到默认分支 main 上，而 main 只接受 promote 的整分支合并，
+# 直接合进去会让 main 出现 dev 缺失的提交，下一次「版本 PR → promote」因
+# 「main 上存在 dev 没有的内容」或 package-lock 冲突而失败。
 updates:
   # 运行依赖：只按 minor/patch 分组，major 单独开 PR 便于评估
   - package-ecosystem: npm
+    target-branch: dev
     directory: '/'
     schedule:
       interval: weekly
@@ -21,6 +26,7 @@ updates:
 
   # 工作流里引用的 action 也纳入升级；统一打 ci 前缀，不污染站点 CHANGELOG
   - package-ecosystem: github-actions
+    target-branch: dev
     directory: '/'
     schedule:
       interval: weekly

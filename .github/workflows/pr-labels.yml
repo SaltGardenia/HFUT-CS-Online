@@ -1,8 +1,11 @@
 name: pr-labels
 
-# 两件事：
+# 三件事：
 #   1. 校验 PR 标题符合 Conventional Commits（feat / fix / chore ...）；校验不过直接变红。
 #   2. 按标题类型给 PR 打标签（feat / fix / ...，不加 `type: ` 前缀），并把过期的同类标签摘掉。
+#      解析前把前缀里的全角标点归一成半角，所以 `feat(mv)：xxx` 也能认出类型。
+#   3. 校验失败时补一条中文注解，指出错在哪（全角冒号/括号、缺冒号、类型不认识）
+#      并给出一条可直接复制的建议标题——amannn 的原始报错是英文。
 #
 # 打标签放在校验步骤之后，但只对同仓库 PR 执行：同仓库 PR 可使用可写 token；
 # fork PR 的 token 只读，会跳过此步骤，由 pr-labels-apply.yml（workflow_run）
@@ -49,11 +52,15 @@ jobs:
             revert
           requireScope: false
 
-      # 只有标题校验通过才走到这里；标题被编辑（edited）时会重新跑一遍，
+      # 打标签按归一后的标题判定类型；标题被编辑（edited）时会重新跑一遍，
       # 把旧的类型标签换成新的。
+      #
+      # 用 always()：标题写错（例如全角冒号）时校验是红的，但类型本身
+      # 是确定的，标签照样按归一后的标题打上——release notes 的分组只认 PR
+      # 标签，红 check 已经尽到「提醒改标题」的职责。
       - name: Apply type label
         # Fork PR 的 pull_request token 只读；改由默认分支上的 workflow_run 工作流补标签。
-        if: github.event.pull_request.head.repo.full_name == github.repository
+        if: always() && github.event.pull_request.head.repo.full_name == github.repository
         uses: actions/github-script@v9
         with:
           # 显式钉死 GITHUB_TOKEN，避免将来谁加了 secrets: inherit 就让脚本拿到更大的 token。
@@ -77,15 +84,30 @@ jobs:
             const { owner, repo } = context.repo;
             const number = pr.number;
 
+            // 只归一类型/作用域/breaking 标记与冒号这几处结构性标点：全角冒号会让
+            // 前缀根本匹配不上，全角括号会让作用域解析错位。冒号之后的正文一律不动
+            // （正文里的全角标点是中文的正常写法）。
+            const normalizeStructural = (raw) => raw
+              .replace(/：/g, ':')
+              .replace(/（/g, '(')
+              .replace(/）/g, ')')
+              .replace(/！/g, '!');
+
             // 标题在这里是外部输入，按不可信数据处理：只从字面量开头解析，
             // \w+ 排除了引号、分号等字符，且拿到的 type 必须是 TYPES 的自有键
             // （hasOwnProperty 挡掉 __proto__ / constructor 这类原型污染）。
+            //
+            // 解析前先把「结构性」全角标点归一成半角（中文输入法默认输出全角）：
+            // `feat(mv)：xxx` 这种标题在 release-please 眼里不是 feat 提交，版本号
+            // 与 release notes 都会漏一条。只归一前缀用到的标点，标题正文原样保留，
+            // 也不回写 PR 标题。
             const title = typeof pr.title === 'string' ? pr.title : '';
-            const match = title.match(/^(\w+)(?:\([^)]*\))?!?:/);
+            const structural = normalizeStructural(title);
+            const match = structural.match(/^(\w+)(?:\([^)]*\))?!?:/);
             const type = match ? match[1].toLowerCase() : '';
 
             if (!Object.prototype.hasOwnProperty.call(TYPES, type)) {
-              core.warning(`Title "${title}" has no recognised conventional type; no label applied.`);
+              core.warning(`标题「${title}」看不出符合 Conventional Commits 的类型（feat / fix / …），未打标签。`);
               return;
             }
 
@@ -125,3 +147,74 @@ jobs:
             }
 
             core.info(`#${number} -> "${desired}"`);
+
+      # 校验失败时补一条中文注解：amannn 的报错是英文，只说「没找到类型」，
+      # 而实际最常见的错法是全角冒号 / 全角括号 / 漏冒号，需要说清楚怎么改。
+      # 只加注解，不改变检查结果（红仍然是红，门禁不变）。
+      - name: 标题不合规时给出中文提示
+        if: failure()
+        uses: actions/github-script@v9
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        with:
+          script: |
+            const TYPES = [
+              'feat', 'fix', 'perf', 'docs', 'chore', 'build',
+              'ci', 'refactor', 'style', 'test', 'revert',
+            ];
+
+            // 标题从事件 payload 经环境变量读入，不拼进表达式当代码执行。
+            const raw = process.env.PR_TITLE || '';
+            const normalized = raw
+              .replace(/：/g, ':')
+              .replace(/（/g, '(')
+              .replace(/）/g, ')')
+              .replace(/！/g, '!');
+
+            const problems = [];
+            if (/：/.test(raw)) problems.push('冒号用了全角「：」，要改成半角「:」');
+            if (/[（）]/.test(raw)) problems.push('作用域括号用了全角「（）」，要改成半角「()」');
+
+            const match = normalized.match(/^([A-Za-z]+)(?:\(([^)]*)\))?(!)?:\s*(\S.*)$/);
+            if (!match) {
+              const head = normalized.split(/[\s:(（]/)[0].toLowerCase();
+              if (TYPES.includes(head)) {
+                problems.push('类型后面缺一个半角冒号，形如 `feat(scope): 说明`');
+              } else {
+                problems.push(`开头「${head || raw}」不是认可的类型，可用：${TYPES.join(' / ')}`);
+              }
+            } else if (!TYPES.includes(match[1].toLowerCase())) {
+              problems.push(`类型「${match[1]}」不在白名单内，可用：${TYPES.join(' / ')}`);
+            }
+
+            if (!problems.length) problems.push('标题不符合 `类型(作用域): 说明` 的格式');
+
+            // 给出一条可以直接复制粘贴的建议标题：类型与作用域沿用作者写的，
+            // 正文取第一个冒号之后的内容；类型不在白名单时退回 feat。
+            const subjectOf = (text) => {
+              const colon = text.indexOf(':');
+              return colon >= 0 ? text.slice(colon + 1).trim() : '';
+            };
+            let suggestion = '';
+            if (match) {
+              const matched = match[1].toLowerCase();
+              const type = TYPES.includes(matched) ? matched : 'feat';
+              suggestion = `${type}${match[2] ? `(${match[2]})` : ''}${match[3] ? '!' : ''}: ${
+                match[4].trim() || '一句话说明本次改动'
+              }`;
+            } else {
+              const head = normalized.split(/[\s:(（]/)[0].toLowerCase();
+              const type = TYPES.includes(head) ? head : 'feat';
+              // 没有冒号时先去掉开头那个类型词，避免建议标题里出现两遍
+              const rest = TYPES.includes(head)
+                ? normalized.trim().slice(head.length).replace(/^[\s:]+/, '')
+                : normalized.trim();
+              suggestion = `${type}: ${subjectOf(normalized) || rest || '一句话说明本次改动'}`;
+            }
+
+            core.error([
+              `PR 标题「${raw}」没有通过 Conventional Commits 校验：`,
+              ...problems.map((p) => `- ${p}`),
+              `建议改成：${suggestion}`,
+              '（版本号与 Release notes 由提交/PR 标题推导，标题不合规会导致漏算）',
+            ].join('\n'));

@@ -105,12 +105,20 @@ jobs:
             // 标题在这里是外部输入，按不可信数据处理：只从字面量开头解析，
             // \w+ 排除了引号、分号等字符，且拿到的 type 必须是 TYPES 的自有键
             // （hasOwnProperty 挡掉 __proto__ / constructor 这类原型污染）。
+            //
+            // 与 pr-labels 同一套归一：先把前缀用到的全角标点换成半角再解析
+            // （中文输入法默认输出全角冒号/括号）。
             const title = typeof pr.title === 'string' ? pr.title : '';
-            const match = title.match(/^(\w+)(?:\([^)]*\))?!?:/);
+            const structural = title
+              .replace(/：/g, ':')
+              .replace(/（/g, '(')
+              .replace(/）/g, ')')
+              .replace(/！/g, '!');
+            const match = structural.match(/^(\w+)(?:\([^)]*\))?!?:/);
             const type = match ? match[1].toLowerCase() : '';
 
             if (!Object.prototype.hasOwnProperty.call(TYPES, type)) {
-              core.warning(`Title "${title}" has no recognised conventional type; no label applied.`);
+              core.warning(`标题「${title}」看不出符合 Conventional Commits 的类型（feat / fix / …），未打标签。`);
               return;
             }
 
