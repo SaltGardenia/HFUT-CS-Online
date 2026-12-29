@@ -44,20 +44,29 @@ export interface CourseHistorySummary {
 }
 
 export interface CourseHistoryCacheOptions {
-  now?: number;
-  maxAgeMs?: number;
   hasToken?: boolean;
-  expectedBases?: string[];
+}
+
+/** 复用判定只关心这三个字段，测试里不必拼出完整的课程条目。 */
+export interface CourseHistoryReuseCandidate {
+  fingerprint?: string;
+  unavailable?: boolean;
+  contributorsIncomplete?: boolean;
+}
+
+export interface CourseFingerprintInputs {
+  files: [string, string][];
+  attachmentText: string;
 }
 
 export interface CourseHistoryManifest {
   version?: number;
   generatedAt: string;
+  /** 最近一次整份重建的时间；增量运行沿用旧值，用来判断何时重收上游的新提交。 */
+  fullRefreshAt?: string;
   source?: string;
   anonymous?: boolean;
-  complete?: boolean;
-  chaptersComplete?: boolean;
-  courses: Record<string, CourseHistorySummary>;
+  courses: Record<string, CourseHistorySummary & { fingerprint?: string }>;
 }
 
 export interface GitHubCommit {
@@ -83,8 +92,14 @@ export function summarizeCourseHistory(
   results: CourseSourceResult[],
   manifestOk?: boolean,
 ): CourseHistorySummary;
-export function canReuseCourseHistory(
-  manifest: unknown,
+export function canReuseCourseEntry(
+  entry: CourseHistoryReuseCandidate | undefined,
+  fingerprint: string,
   options?: CourseHistoryCacheOptions,
 ): boolean;
+export function fingerprintOf(files: [string, string][], attachmentText?: string): string;
+export function courseFingerprint(course: { id: string; name: string; semester: string; base: string }): string;
+export function courseFingerprintInputs(
+  course: { id: string; name: string; semester: string; base: string },
+): CourseFingerprintInputs;
 export function collectChapterSourcePaths(): Record<string, Record<string, string>>;

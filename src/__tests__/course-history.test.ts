@@ -1,8 +1,9 @@
 /// <reference types="vite/client" />
 import { describe, expect, it } from 'vitest';
 import {
-  canReuseCourseHistory,
+  canReuseCourseEntry,
   collectChapterSourcePaths,
+  fingerprintOf,
   mergeCourseRecords,
   mergeContributors,
   mergeUpdates,
@@ -198,60 +199,37 @@ describe('course history aggregation', () => {
   });
 });
 
-describe('course history build cache', () => {
-  const now = Date.parse('2026-12-29T08:05:00.000Z');
-  const maxAgeMs = 10 * 60 * 1000;
-  const cached = (overrides: Record<string, unknown> = {}) => ({
-    version: 5,
-    generatedAt: '2026-12-29T08:00:00.000Z',
-    anonymous: true,
-    complete: false,
-    chaptersComplete: true,
-    courses: {
-      '/os': { unavailable: false },
-      '/mv': { unavailable: false },
-    },
-    ...overrides,
+describe('course history incremental cache', () => {
+  const files = (): [string, string][] => [['src/content/os/ch1.ts', 'const a = 1;']];
+
+  it('fingerprints content, and changes when any file or the attachment manifest changes', () => {
+    const base = fingerprintOf(files(), '{"cats":[]}');
+    expect(fingerprintOf(files(), '{"cats":[]}')).toBe(base);
+    // 文件内容变了
+    expect(fingerprintOf([['src/content/os/ch1.ts', 'const a = 2;']], '{"cats":[]}')).not.toBe(base);
+    // 新增/删除文件
+    expect(fingerprintOf([...files(), ['src/content/os/ch2.ts', '']], '{"cats":[]}')).not.toBe(base);
+    // 附件清单变了
+    expect(fingerprintOf(files(), '{"cats":[1]}')).not.toBe(base);
+    // 文件顺序不影响结果
+    expect(fingerprintOf([...files()].reverse(), '{"cats":[]}')).toBe(base);
   });
 
-  it('reuses a fresh manifest for repeated anonymous builds', () => {
-    expect(canReuseCourseHistory(cached(), {
-      now,
-      maxAgeMs,
-      hasToken: false,
-      expectedBases: ['/os', '/mv'],
-    })).toBe(true);
+  it('reuses only entries whose fingerprint still matches', () => {
+    const entry = { fingerprint: 'abc', unavailable: false, contributorsIncomplete: false };
+    expect(canReuseCourseEntry(entry, 'abc', { hasToken: true })).toBe(true);
+    expect(canReuseCourseEntry(entry, 'abd', { hasToken: true })).toBe(false);
+    expect(canReuseCourseEntry({ ...entry, fingerprint: undefined }, 'abc', {})).toBe(false);
+    expect(canReuseCourseEntry(undefined, 'abc', {})).toBe(false);
   });
 
-  it('regenerates after expiry, for a missing course, or with an invalid timestamp', () => {
-    const options = { maxAgeMs, hasToken: false, expectedBases: ['/os', '/mv'] };
-    expect(canReuseCourseHistory(cached(), { ...options, now: now + 5 * 60 * 1000 })).toBe(false);
-    expect(canReuseCourseHistory(cached(), { ...options, now: now - 6 * 60 * 1000 })).toBe(false);
-    expect(canReuseCourseHistory(cached(), { ...options, now, expectedBases: ['/os', '/mv', '/ii'] })).toBe(false);
-    expect(canReuseCourseHistory(cached({ generatedAt: 'invalid' }), { ...options, now })).toBe(false);
-    expect(canReuseCourseHistory(cached({ version: 4 }), { ...options, now })).toBe(false);
-    expect(canReuseCourseHistory(cached(), { ...options, now, maxAgeMs: 0 })).toBe(false);
-    expect(canReuseCourseHistory(null, { ...options, now })).toBe(false);
-  });
-
-  it('retries within the cache window when a token can replace anonymous or incomplete data', () => {
-    const options = { now, maxAgeMs, hasToken: true, expectedBases: ['/os', '/mv'] };
-    expect(canReuseCourseHistory(cached(), options)).toBe(false);
-    expect(canReuseCourseHistory(cached({
-      anonymous: false,
-      courses: { '/os': { unavailable: false }, '/mv': { unavailable: true } },
-    }), options)).toBe(false);
-    expect(canReuseCourseHistory(cached({
-      anonymous: false,
-      complete: true,
-      courses: { '/os': { unavailable: false }, '/mv': { unavailable: false } },
-    }), options)).toBe(true);
-    expect(canReuseCourseHistory(cached({
-      anonymous: false,
-      complete: true,
-      chaptersComplete: false,
-      courses: { '/os': { unavailable: false }, '/mv': { unavailable: false } },
-    }), options)).toBe(false);
+  it('retries entries that came back unavailable or incomplete when a token is available', () => {
+    const entry = { fingerprint: 'abc', unavailable: true, contributorsIncomplete: false };
+    expect(canReuseCourseEntry(entry, 'abc', { hasToken: true })).toBe(false);
+    const incomplete = { fingerprint: 'abc', unavailable: false, contributorsIncomplete: true };
+    // 匿名构建没法补全，带 token 的构建应该重试
+    expect(canReuseCourseEntry(incomplete, 'abc', { hasToken: false })).toBe(true);
+    expect(canReuseCourseEntry(incomplete, 'abc', { hasToken: true })).toBe(false);
   });
 });
 

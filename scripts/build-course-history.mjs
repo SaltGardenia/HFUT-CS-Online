@@ -1,6 +1,12 @@
 /* 构建期聚合每门课程的 Git 提交历史，生成 public/course-history.json。
  * 浏览器只读取本站静态 JSON，不再直接请求 GitHub API。
- * GitHub API 仅在构建阶段使用 GITHUB_TOKEN；单个上游不可用时保留其他来源的结果。 */
+ * GitHub API 仅在构建阶段使用 GITHUB_TOKEN；单个上游不可用时保留其他来源的结果。
+ *
+ * 增量：每门课算一个「内容指纹」（本仓库的课程源码 + 该课附件清单），指纹没变的
+ * 课程直接复用上次生成的条目，一次 API 都不打；只有内容变了的课程才重新拉提交历史。
+ * 上游仓库自身的新提交靠 COURSE_HISTORY_MAX_AGE_HOURS（默认 168 小时）整份重建来收。
+ * 手动重跑：`npm run course-history -- --force`（全部）或 `--course=/mv,/os`（指定课程）。 */
+import { createHash } from 'node:crypto';
 import {
   existsSync,
   mkdirSync,
@@ -18,8 +24,8 @@ const OUTPUT_FILE = join(ROOT, '..', 'public', 'course-history.json');
 const PAGE_SIZE = 100;
 const MAX_PAGES = 1000;
 const CONCURRENCY = 4;
-const DEFAULT_CACHE_MINUTES = 10;
-const HISTORY_SCHEMA_VERSION = 5;
+const DEFAULT_UPSTREAM_REFRESH_HOURS = 168;
+const HISTORY_SCHEMA_VERSION = 6;
 const CHAPTER_HISTORY_LIMIT = 8;
 
 /** 个别课程会把旧的源码章节重编号后再组合，不能只按源码里的 id 直接归属。 */
@@ -479,39 +485,96 @@ export function mergeCourseRecords(baseUpdates, chapterEntries) {
     .sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
 }
 
-/** 短期构建复用校验：过期、无效、缺少当前课程，或带 token 却只有匿名/不完整数据时都重新生成。 */
-export function canReuseCourseHistory(manifest, options) {
-  const {
-    now = Date.now(),
-    maxAgeMs = DEFAULT_CACHE_MINUTES * 60 * 1000,
-    hasToken = false,
-    expectedBases = [],
-  } = options ?? {};
-  if (!manifest || typeof manifest !== 'object' || maxAgeMs <= 0) return false;
-  if (manifest.version !== HISTORY_SCHEMA_VERSION) return false;
-  const generatedAt = Date.parse(manifest.generatedAt);
-  if (!Number.isFinite(generatedAt)) return false;
-  const age = now - generatedAt;
-  if (age < 0 || age >= maxAgeMs) return false;
-  if (!manifest.courses || typeof manifest.courses !== 'object' || Array.isArray(manifest.courses)) return false;
+/** 课程内容指纹：只读本仓库能读到的东西（课程源码 + 该课附件清单），不碰网络。
+ *  内容没变 → 指纹不变 → 直接复用上次结果；改了哪门课就只重跑哪门课。 */
+export function fingerprintOf(files, attachmentText = '') {
+  const hash = createHash('sha256');
+  const sorted = [...files].sort((left, right) => (
+    left[0] < right[0] ? -1 : left[0] > right[0] ? 1 : 0
+  ));
+  for (const [path, text] of sorted) {
+    hash.update(path);
+    hash.update('\0');
+    hash.update(text);
+    hash.update('\0');
+  }
+  hash.update('\u0001');
+  hash.update(attachmentText);
+  return hash.digest('hex').slice(0, 16);
+}
 
-  const bases = expectedBases.length > 0 ? expectedBases : Object.keys(manifest.courses);
-  const entries = bases.map((base) => manifest.courses[base]);
-  if (entries.length === 0 || entries.some((entry) => !entry || typeof entry !== 'object')) return false;
-  const complete = entries.every((entry) => !entry.unavailable);
-  if (hasToken && (manifest.anonymous === true || !complete || manifest.chaptersComplete !== true)) return false;
+function walkSourceFiles(relativePath, files = []) {
+  const absolute = join(ROOT, '..', relativePath);
+  if (!existsSync(absolute)) return files;
+  if (statSync(absolute).isFile()) {
+    files.push([relativePath, readFileSync(absolute, 'utf8')]);
+    return files;
+  }
+  for (const name of readdirSync(absolute).sort()) {
+    if (name.startsWith('.')) continue;
+    walkSourceFiles(relativePath + '/' + name, files);
+  }
+  return files;
+}
+
+function attachmentManifestFile(course) {
+  return join(ROOT, '..', 'public', 'attachments', course.semester + '__' + course.name + '.json');
+}
+
+/** 一门课参与指纹计算的输入：它引用的内容路径 + 该课附件清单原文。 */
+export function courseFingerprintInputs(course) {
+  const files = [];
+  for (const contentPath of getContentPaths(course.base)) walkSourceFiles(contentPath, files);
+  const manifestFile = attachmentManifestFile(course);
+  return {
+    files,
+    attachmentText: existsSync(manifestFile) ? readFileSync(manifestFile, 'utf8') : '',
+  };
+}
+
+export function courseFingerprint(course) {
+  const { files, attachmentText } = courseFingerprintInputs(course);
+  return fingerprintOf(files, attachmentText);
+}
+
+/** 单门课是否可以直接复用上次的结果。
+ *  指纹一致、上次不是「取不到」、带 token 时也不允许留着不完整的贡献者统计。 */
+export function canReuseCourseEntry(entry, fingerprint, options) {
+  const { hasToken = false } = options ?? {};
+  if (!entry || typeof entry !== 'object') return false;
+  if (!fingerprint || entry.fingerprint !== fingerprint) return false;
+  if (entry.unavailable) return false;
+  if (hasToken && entry.contributorsIncomplete) return false;
   return true;
 }
 
-function cacheMaxAgeMs() {
-  const raw = process.env.COURSE_HISTORY_CACHE_MINUTES;
-  if (raw === undefined || raw.trim() === '') return DEFAULT_CACHE_MINUTES * 60 * 1000;
-  const minutes = Number(raw);
-  if (!Number.isFinite(minutes) || minutes < 0) {
-    console.warn('[course-history] COURSE_HISTORY_CACHE_MINUTES 无效，回退到默认 ' + DEFAULT_CACHE_MINUTES + ' 分钟');
-    return DEFAULT_CACHE_MINUTES * 60 * 1000;
+/** `--course=/mv,/os` 限定本次重跑的课程；不传则按指纹自动判定。 */
+function parseCourseSelection(argv) {
+  const arg = argv.find((item) => item.startsWith('--course='));
+  if (!arg) return null;
+  const bases = arg
+    .slice('--course='.length)
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean)
+    .map((item) => (item.startsWith('/') ? item : '/' + item));
+  return bases.length > 0 ? new Set(bases) : null;
+}
+
+function upstreamRefreshMs() {
+  const raw = process.env.COURSE_HISTORY_MAX_AGE_HOURS;
+  if (raw === undefined || raw.trim() === '') {
+    return DEFAULT_UPSTREAM_REFRESH_HOURS * 60 * 60 * 1000;
   }
-  return minutes * 60 * 1000;
+  const hours = Number(raw);
+  if (!Number.isFinite(hours) || hours < 0) {
+    console.warn(
+      '[course-history] COURSE_HISTORY_MAX_AGE_HOURS 无效，回退到默认 '
+        + DEFAULT_UPSTREAM_REFRESH_HOURS + ' 小时',
+    );
+    return DEFAULT_UPSTREAM_REFRESH_HOURS * 60 * 60 * 1000;
+  }
+  return hours * 60 * 60 * 1000;
 }
 
 function readCachedManifest() {
@@ -525,27 +588,57 @@ function readCachedManifest() {
 
 async function main() {
   const hasToken = Boolean(process.env.GITHUB_TOKEN || process.env.GH_TOKEN);
-  const maxAgeMs = cacheMaxAgeMs();
+  const force = process.argv.includes('--force');
+  const selection = parseCourseSelection(process.argv);
   const courses = readCourses();
-  const expectedBases = courses.map((course) => course.base);
-  const cached = process.argv.includes('--force') ? null : readCachedManifest();
-  if (canReuseCourseHistory(cached, {
-    now: Date.now(),
-    maxAgeMs,
-    hasToken,
-    expectedBases,
-  })) {
-    const ageMinutes = Math.max(0, Math.floor((Date.now() - Date.parse(cached.generatedAt)) / 60_000));
-    const availableCount = expectedBases.filter(
-      (base) => cached.courses[base] && !cached.courses[base].unavailable,
-    ).length;
+  const cached = force ? null : readCachedManifest();
+  const cachedUsable = cached && cached.version === HISTORY_SCHEMA_VERSION;
+  if (cached && !cachedUsable) {
     console.log(
-      '[course-history] 复用 ' + ageMinutes + ' 分钟前的缓存（可用课程 '
-        + availableCount + '/' + courses.length + '），跳过重新生成；'
-        + '需要刷新请运行 npm run course-history -- --force',
+      '[course-history] 缓存结构版本过旧（' + cached.version + ' → '
+        + HISTORY_SCHEMA_VERSION + '），本次整份重建',
+    );
+  }
+
+  // 上游仓库的提交历史会自己往前走，本地内容没变也可能有新记录：
+  // 超过这个窗口就整份重建一次，平时只按指纹增量。
+  const refreshedAt = cachedUsable ? Date.parse(cached.fullRefreshAt ?? cached.generatedAt) : NaN;
+  const upstreamStale = !Number.isFinite(refreshedAt) || Date.now() - refreshedAt >= upstreamRefreshMs();
+
+  // 指纹只算本地文件，不消耗 API。
+  const fingerprints = new Map(courses.map((course) => [course.base, courseFingerprint(course)]));
+
+  const pending = [];
+  const reused = new Map();
+  for (const course of courses) {
+    const entry = cachedUsable ? cached.courses?.[course.base] : undefined;
+    if (selection) {
+      // 显式点名时只跑这些课，其余原样保留（没有缓存条目的才补跑）。
+      if (selection.has(course.base) || !entry) pending.push(course);
+      else reused.set(course.base, entry);
+      continue;
+    }
+    if (!force && !upstreamStale
+      && canReuseCourseEntry(entry, fingerprints.get(course.base), { hasToken })) {
+      reused.set(course.base, entry);
+      continue;
+    }
+    pending.push(course);
+  }
+
+  if (pending.length === 0) {
+    console.log(
+      '[course-history] ' + courses.length + ' 门课程的内容都没有变化，复用已有数据，未调用 GitHub API；'
+        + '需要强制刷新请运行 npm run course-history -- --force',
     );
     return;
   }
+
+  console.log(
+    '[course-history] 本次重建 ' + pending.length + '/' + courses.length + ' 门课程：'
+      + pending.map((course) => course.base).join(', ')
+      + (reused.size > 0 ? '（其余 ' + reused.size + ' 门复用上次结果）' : ''),
+  );
   if (!hasToken) {
     console.warn('[course-history] 未设置 GITHUB_TOKEN，使用 GitHub 匿名 API（每小时 60 次，课程较多时可能只生成部分数据）；完整数据可配置只读 token，CI 会自动注入');
   }
@@ -564,7 +657,7 @@ async function main() {
     for (const courseKey of courseKeys) source.courseKeys.add(courseKey);
   }
 
-  for (const course of courses) {
+  for (const course of pending) {
     const courseKey = course.base;
     const sourceKeys = [];
     for (const path of getContentPaths(course.base)) {
@@ -591,57 +684,68 @@ async function main() {
   }
 
   const sources = [...sourceMap.values()];
-  console.log('[course-history] ' + courses.length + ' 门课程，' + sources.length + ' 个唯一 Git 路径');
+  console.log('[course-history] 需要请求 ' + sources.length + ' 个 Git 路径');
   const fetched = await mapLimit(sources, CONCURRENCY, fetchSourceHistory);
   const sourceResults = new Map(sources.map((source, index) => [source.key, fetched[index]]));
 
+  // 章节级更新时间也只查这次要重建的课程。
   const chapterSources = collectChapterSourcePaths();
   const chapterPaths = [...new Set(
-    Object.values(chapterSources).flatMap((chapters) => Object.values(chapters)),
+    [...courseSources.keys()].flatMap((courseKey) => Object.values(chapterSources[courseKey] ?? {})),
   )].sort();
-  console.log('[course-history] ' + chapterPaths.length + ' 个唯一章节源码文件');
+  console.log('[course-history] 需要请求 ' + chapterPaths.length + ' 个章节源码文件');
   const chapterFetched = await mapLimit(chapterPaths, CONCURRENCY, fetchChapterHistory);
   const chapterUpdates = new Map(chapterPaths.map((path, index) => [path, chapterFetched[index]]));
 
   const outputCourses = {};
-  let availableCount = 0;
-  let contributorCount = 0;
-  let chapterCount = 0;
-  let missingChapterCount = 0;
+  let retryCount = 0;
+  for (const course of courses) {
+    const kept = reused.get(course.base);
+    if (kept) {
+      outputCourses[course.base] = kept;
+      continue;
+    }
 
-  for (const [courseKey, entry] of courseSources) {
+    const entry = courseSources.get(course.base);
     const results = entry.sourceKeys.map((key) => sourceResults.get(key)).filter(Boolean);
     const summary = summarizeCourseHistory(results, entry.manifestOk);
     const chapterEntries = [];
-    for (const [chapterId, path] of Object.entries(chapterSources[courseKey] ?? {})) {
+    let chapterUnavailable = false;
+    for (const [chapterId, path] of Object.entries(chapterSources[course.base] ?? {})) {
       const records = chapterUpdates.get(path);
-      if (records && records.length > 0) {
-        chapterEntries.push({ chapterId, records });
-        chapterCount += 1;
-      } else {
-        missingChapterCount += 1;
+      // null 表示这次没取到（额度耗尽 / 报错），与「这条路径没有提交」不同
+      if (records === null) {
+        chapterUnavailable = true;
+        continue;
       }
+      if (records && records.length > 0) chapterEntries.push({ chapterId, records });
     }
 
-    outputCourses[courseKey] = {
+    // 没拿全的课程（额度耗尽 / 上游报错）不写指纹，下一次构建会自动重试它。
+    const incomplete = summary.unavailable || summary.contributorsIncomplete || chapterUnavailable;
+    if (incomplete) retryCount += 1;
+    outputCourses[course.base] = {
       id: entry.course.id,
       name: entry.course.name,
       ...summary,
       records: mergeCourseRecords(summary.records, chapterEntries),
+      ...(incomplete ? {} : { fingerprint: fingerprints.get(course.base) }),
     };
-
-    if (!summary.unavailable) availableCount += 1;
-    contributorCount += summary.contributors.length;
   }
 
-  const chaptersComplete = missingChapterCount === 0;
+  const all = Object.values(outputCourses);
+  const availableCount = all.filter((entry) => !entry.unavailable).length;
+  const contributorCount = all.reduce((sum, entry) => sum + entry.contributors.length, 0);
+
   const manifest = {
     version: HISTORY_SCHEMA_VERSION,
     generatedAt: new Date().toISOString(),
+    // 整份重建的时间；增量运行沿用上次的值，用来判断什么时候该重收上游的新提交
+    fullRefreshAt: pending.length === courses.length
+      ? new Date().toISOString()
+      : (cachedUsable && cached.fullRefreshAt) || new Date().toISOString(),
     source: 'GitHub commit history (build-time)',
     anonymous: !hasToken,
-    complete: availableCount === courses.length && chaptersComplete,
-    chaptersComplete,
     courses: outputCourses,
   };
 
@@ -651,7 +755,8 @@ async function main() {
     '[course-history] 已生成 ' + OUTPUT_FILE
       + '；可用课程 ' + availableCount + '/' + courses.length
       + '；贡献者条目合计 ' + contributorCount
-      + '；章节更新时间 ' + chapterCount + '/' + (chapterCount + missingChapterCount),
+      + '；本次重建 ' + pending.length + ' 门'
+      + (retryCount > 0 ? '（其中 ' + retryCount + ' 门没拿全，下次构建会重试）' : ''),
   );
 }
 
