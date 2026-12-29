@@ -277,6 +277,9 @@ describe('chapter source mapping', () => {
       ch8: 'src/content/net/ch7.ts',
     });
     expect(sources['/ai']).toBeUndefined();
-    expect(Object.values(sources).reduce((sum, chapters) => sum + Object.keys(chapters).length, 0)).toBe(251);
+    // 章节总数是内容清单的变更探针：增删章节或课程扩讲后，把这里同步成新总数
+    // （失败信息里「expected <实际值>」就是要填的值）。它挡的是「映射漏掉某门课
+    // 的某个章节文件」，不是课程数量本身。
+    expect(Object.values(sources).reduce((sum, chapters) => sum + Object.keys(chapters).length, 0)).toBe(257);
   });
 });
