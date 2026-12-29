@@ -19,8 +19,7 @@
 
 ## 预览
 
-合并前可以在分支预览里看渲染效果：`https://saltgardenia.github.io/HFUT-CS-Online/preview/`。
-外部 fork 的 PR 需要维护者跑一次预览部署（或等下一次 `main` 推送）后才会出现在索引页。
+PR 打开或更新后会自动构建预览，并把链接回贴到本 PR（`/preview/pr-<编号>/`）；也可以在索引页查看：`https://saltgardenia.github.io/HFUT-CS-Online/preview/`。
 
 ## 关联 issue
 

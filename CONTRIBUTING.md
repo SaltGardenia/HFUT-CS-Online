@@ -1,5 +1,5 @@
 > [!IMPORTANT]
-> 分支请从 `main` 切出，PR 也对 `main`。本仓库没有 `dev` 分支。
+> 分支请从 `dev` 切出，PR 也对 `dev`。`main` 只接受 `promote` workflow 发起的整分支提升，不直接合入功能 PR。
 
 # 🎉 欢迎参与 HFUT-CS-Online
 
@@ -47,7 +47,8 @@ npm ci
 ### 切分支
 
 ```bash
-git checkout -b fix/practice-heatmap
+git fetch origin dev
+git checkout -b fix/practice-heatmap origin/dev
 ```
 
 ## 3. 🎯 常用命令
@@ -56,14 +57,14 @@ git checkout -b fix/practice-heatmap
 | --- | --- |
 | `npm run dev` | 启动开发服务器（`predev` 会先重建目录数据） |
 | `npm run build` | 类型检查 + 产线构建（输出 `dist/`） |
-| `npm test` / `npm run test:watch` | 运行全部 Vitest 测试（当前 20 个测试文件、307 项） |
+| `npm test` / `npm run test:watch` | 运行全部 Vitest 测试（`src/**/*.test.ts*`，数量以输出为准） |
 | `npm run typecheck` | 仅类型检查（`tsc -b`） |
 | `npm run catalog` | 全量重建 `src/content/catalog.ts` 与附件清单（需要本地 `data/`，仅维护者用） |
 | `npm run catalog:supplement` | 只合并 `补充资料/` 的增量重建（不需要 `data/`，贡献者与 CI 用这个） |
 | `npm run catalog:check` | 校验生成物是否最新，不同步时列出要改的文件（CI 会跑） |
 | `npm run migrate` | 重新从源数据生成算法课讲义模块（一般无需手动跑） |
 
-提交 PR 前，请确保 `npm run typecheck`、`npm test` 与 `npm run catalog:check` 全部通过。CI（`.github/workflows/ci.yml`）会在 push 到 `main` 和所有 PR 上跑类型检查、单元测试、资料目录生成物校验与构建，任何一步失败都会挡住合并。
+提交 PR 前，请确保 `npm run typecheck`、`npm test` 与 `npm run catalog:check` 全部通过。CI（`.github/workflows/ci.yml`）会在 push 到 `dev` / `main` 以及所有 PR 上跑类型检查、单元测试、资料目录生成物校验与构建，任何一步失败都会挡住合并。
 
 ## 4. 📁 项目结构
 
@@ -176,22 +177,22 @@ scripts/                     # 目录构建、内容迁移脚本
 - 改动 UI 时附一张改动前后的截图，方便审阅。
 - 发现内容有误但不想改代码？直接开 issue 指出位置，也算贡献。
 
-## 8. 🚀 部署
+## 8. 🚀 分支与部署
 
-站点按「预览先行、发版上线」运行：
+站点按「预览先行、发版上线」运行，集成分支是 `dev`：
 
-- **分支 push → 只刷新预览。** `deploy-preview.yml` 会重建主站（取最近一次 Release 的 tag）与所有符合条件的分支预览，产物在 `/HFUT-CS-Online/preview/<slug>/`，索引页为 `/HFUT-CS-Online/preview/`。
-- **发布 Release → 更新主站。** `deploy-release.yml` 构建该 tag 并发布到 `/HFUT-CS-Online/`。版本由 Conventional Commits 驱动（release-please）：合并 `chore(main): release x.y.z` PR 才会打 tag 并发 Release。
+- **功能 PR 一律进 `dev`。** `main` 只接受 `promote` workflow 发起的 `dev → main` 提升 PR，不直接合入功能 PR。
+- **打开 / 更新 PR → 自动构建该 PR 的预览。** `preview-pr-build.yml` 以只读权限构建整站，`preview-pr-publish.yml` 在默认分支上下文发布，并把链接回贴到 PR 评论（`/preview/pr-<编号>/`，同一条评论随提交原地更新）。
+- **合并版本 PR → 打 tag 发版并上线。** 版本由 Conventional Commits 驱动（release-please）：它在 `dev` 上累积一个版本 PR（标题形如 `chore(dev): release x.y.z`），合并它才会打 tag、发 GitHub Release，并把该 tag 构建后部署到 `/HFUT-CS-Online/`（`release-please.yml` 的 deploy 作业；`deploy-release.yml` 负责手动重发）。
+- **发版后自动提升到 `main`。** `promote.yml` 在版本提交推送到 `dev` 时开一个 `dev → main` 的 PR 并合并，`main` 因此始终与 `dev` 内容一致；提升 PR 打了 `skip-changelog`，不会出现在版本 PR 的 release notes 里。
 - **手动重发 / 回滚**：Actions → `Deploy main site (release)` → Run workflow，填 tag 部署旧版本，填 `main` 部署 main 最新代码。
-- **打开 / 更新 PR → 自动构建该 PR 的预览。** `preview-pr-build.yml` 以只读权限构建，`preview-pr-publish.yml` 在默认分支上下文发布，并把链接回贴到 PR 评论（`/preview/pr-<编号>/`，同一条评论随提交原地更新）。
 - 如果部署后页面空白，优先检查 `vite.config.ts` 的 `base` 是否与仓库名一致；部署工作流最后有冒烟检查（主站与预览索引必须 200），空白会直接红灯。
 
-预览收录规则：同仓库开着 PR 的 head 分支、外部 fork PR（取 `refs/pull/<n>/head`），以及 14 天内推送过且领先 main 的分支，最多 8 个（`PREVIEW_MAX` / `PREVIEW_TTL_DAYS` 在 workflow 的 `env` 里调）。
+预览收录规则：只收**开着的 PR**（同仓库分支直接取，外部 fork 取 `refs/pull/<n>/head`），按最近提交排序取前 8 个（`PREVIEW_MAX` 在 `deploy-site.yml` 的 `env` 里调）。
 
-- `slug`：有 PR 的分支（含外部 fork）统一用 `pr-<编号>`，评论里的链接长期稳定；其余分支由分支名生成（`/` 换成 `--`，非 ASCII 字符丢弃后补 6 位哈希）。
-- 预览构建失败只跳过该预览，主站照常发布；PR 关闭或分支超过 14 天没推送，下一次运行自动下线。
-- 预览随 `main` push、PR 打开/更新、手动 dispatch 重建；PR 关闭后不再重建，它的预览会在下一次任意构建时从索引下线（分支若仍领先 main，还会以分支名出现，删掉分支即可）。
-- 实现方式：预览构建用 `vite build --base=/HFUT-CS-Online/preview/<slug>/` 把整站搬进子目录（CLI 覆盖，分支不必先合入本功能），站内资源与附件清单都走 `BASE_URL` 随之迁移。
+- `slug`：一律用 `pr-<编号>`，PR 评论里回贴的链接长期稳定；与 `main` 没有差异的 PR 不占位。
+- 预览构建失败只跳过该预览，主站照常发布；PR 关闭后不再重建，它的预览会在下一次任意构建时从索引下线。
+- 实现方式：预览构建用 `vite build --base=/HFUT-CS-Online/preview/<slug>/` 把整站搬进子目录，站内资源与附件清单都走 `BASE_URL` 随之迁移。
 
 账号同步是可选能力：在仓库 Variables 配置 `VITE_SUPABASE_URL` 与 `VITE_SUPABASE_ANON_KEY` 即启用；不配置时站点自动退回纯本地游客模式。本地联调时复制 [.env.example](.env.example) 为 `.env.local`，填入 Project URL 与 Publishable Key 即可。
 

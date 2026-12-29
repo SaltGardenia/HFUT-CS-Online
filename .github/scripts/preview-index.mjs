@@ -126,7 +126,7 @@ const html = `<!doctype html>
       <div class="list">
 ${body}
       </div>
-      <p class="foot">未开 PR 且 14 天未推送的分支自动下线；每次 push 重建。</p>
+      <p class="foot">预览只随开着的 PR 生成；PR 关闭后在下一次构建时下线。</p>
     </main>
   </body>
 </html>
