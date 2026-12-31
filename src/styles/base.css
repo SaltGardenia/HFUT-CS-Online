@@ -1386,6 +1386,8 @@ html[data-nav-rail='hidden'] .shell-body > .sidebar {
 @media (max-width: 1020px) {
   .shell-body {
     grid-template-columns: minmax(0, 1fr) !important;
+    /* 同步移除侧栏区域，避免隐式列保留两道 24px 间距。 */
+    grid-template-areas: 'main';
     padding: 16px 14px 48px;
   }
   .nav-rail,
@@ -6173,14 +6175,17 @@ p.src-ai::before,
   .topbar-right > .topbar-ctl:has(.global-fullscreen-toggle) {
     display: none !important;
   }
-  /* 手机字号整体收一档：正文 16 → 15px，标题与卡片同步略收，长段落一屏能多读两三行 */
+  .shell-body {
+    padding: 6px 6px 48px;
+  }
   .page {
-    padding: 18px 14px 40px;
+    padding: 14px 12px 40px;
     font-size: 0.9375rem;
     border-radius: var(--r-l);
   }
   .page h1 {
-    font-size: clamp(1.5rem, 7vw, 1.875rem);
+    font-size: clamp(1.375rem, 6vw, 1.75rem);
+    text-wrap: balance;
   }
   .page h2 {
     margin: 44px 0 14px;
@@ -6191,6 +6196,18 @@ p.src-ai::before,
   }
   .lede {
     font-size: 0.9375rem;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+  }
+  .lede .callout {
+    margin: 12px 0;
+    padding: 9px 11px;
+  }
+  .topic-map {
+    margin-bottom: 16px;
+  }
+  .page h2:first-of-type {
+    margin-top: 18px;
   }
 }
 /* 极窄手机（≤360px）：图标钮再收 4px，顶栏在 320px 下仍有富余 */
